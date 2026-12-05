@@ -1556,6 +1556,10 @@ def make_pair_images():
         for side in ("before", "after"):
             sm = ImageOps.fit(Image.open(case_photo(c["id"], side)).convert("RGB"), (480, 640), Image.LANCZOS)
             sm.save(os.path.join(sm_dir, f"{c['id']}-{side}.jpg"), quality=78, optimize=True, progressive=True)
+        sq_dir = os.path.join(DIST, "images", "cases", "sq")
+        os.makedirs(sq_dir, exist_ok=True)
+        ImageOps.fit(Image.open(case_photo(c["id"], "after")).convert("RGB"), (360, 360), Image.LANCZOS).save(
+            os.path.join(sq_dir, f"{c['id']}.jpg"), quality=78, optimize=True, progressive=True)
         im = Image.new("RGB", (900, 900), "#1c5a3e")
         paste_pair(im, (case_photo(c["id"], "before"), case_photo(c["id"], "after")), (0, 0, 900, 900))
         im.save(os.path.join(out_dir, f"{c['id']}.jpg"), quality=84, optimize=True, progressive=True)
@@ -1711,6 +1715,8 @@ def build_columns(topic_kws, rcol=()):
 
 
 # ---------------------------------------------------------------- 지역·동 키워드 칼럼 (매일 공개, region_columns.py)
+# 2026-12-05 대표: 글마다 도입부와 구성을 다르게 (공감형, 블로그 현장 이야기, '정리하고 왔습니다', 비용부터, 체크리스트부터 …).
+# 현장 이야기는 강산자원 블로그에 실제로 올린 글(제목·사진 설명·날짜)만 쓰고, 그 지역 현장이라고 쓰지 않는다.
 def region_column_photos(seed, cats, n=3):
     """강산자원 네이버 블로그(dqaslope)에서 뽑은 전·후 사진 사례. 주제에 맞는 분류를 먼저, 글마다 시작 위치를 달리한다."""
     blog = [c for c in CASES if c["id"].startswith("a") and c.get("post")]
@@ -1722,76 +1728,202 @@ def region_column_photos(seed, cats, n=3):
 
 
 RC_CATS = {"large-waste": ("household", "moving"), "home-organizing": ("moving", "household", "estate", "trash"),
-           "furniture": ("household",), "estate": ("estate", "moving", "trash")}
+           "furniture": ("household",), "estate": ("estate", "moving"), "trash-house": ("trash", "estate", "moving")}
 
 
-def rc_contact(where):
+def jo(word, pair):
+    """받침에 맞는 조사: jo('대형폐기물', '을를') → '대형폐기물을'."""
+    ch = word[-1] if word else "가"
+    has = "가" <= ch <= "힣" and (ord(ch) - 0xAC00) % 28 != 0
+    return word + (pair[0] if has else pair[1])
+
+
+def img_links(path, links, cls=""):
+    """사진이 붙은 링크 묶음 (네이버 검색 결과에 사진 줄로 펼쳐 보이는 형태). links: (주소, 이름, 사례 id)."""
+    lis = "".join(f'<li><a href="{rel(path, u)}"><img src="{rel(path, "images/cases/sq/" + cid + ".jpg")}" alt="{e(n)}" '
+                  f'width="360" height="360" loading="lazy" decoding="async"><span>{e(n)}</span></a></li>' for u, n, cid in links if cid)
+    return f'<ul class="img-links {cls}">{lis}</ul>' if lis else ""
+
+
+def rc_photo_id(path, topic):
+    ph = region_column_photos(path, RC_CATS[topic], 1)
+    return ph[0]["id"] if ph else None
+
+
+def rc_pick(seed, key, opts):
+    return opts[int(hashlib.md5((seed + "|" + key).encode()).hexdigest(), 16) % len(opts)]
+
+
+def rc_shuffle(seed, key, lst):
+    return sorted(lst, key=lambda x: hashlib.md5((seed + "|" + key + "|" + str(x)[:60]).encode()).hexdigest())
+
+
+def rc_contact(where, seed="", loc="칼럼"):
     """카카오톡 상담과 대표번호를 항상 함께 보여준다 (2026-12-05 대표 요청)."""
-    return (f'<div class="rc-contact"><p><b>사진 몇 장이면 가견적이 나옵니다.</b> {e(where) + ' ' if where else ''}주소(동까지), 층수, 엘리베이터 유무와 함께 '
-            f'카카오톡으로 보내 주시거나 대표번호로 전화 주세요. 상담 24시간, 작업은 예약제입니다.</p>'
-            f'<div class="btn-row">{btn_kakao("카카오톡 상담", "칼럼")}{btn_call(B["phone"] + " 전화", "칼럼")}</div></div>')
+    w = e(where) + " " if where else ""
+    msg = rc_pick(seed, "contact", [
+        f"<b>사진 몇 장이면 가견적이 나옵니다.</b> {w}주소(동까지), 층수, 엘리베이터 유무와 함께 카카오톡으로 보내 주시거나 대표번호로 전화 주세요.",
+        f"<b>지금 상황 그대로 찍어 보내 주세요.</b> 치우지 않은 상태 사진이 견적에 가장 정확합니다. {w}동 이름과 층수만 같이 알려 주세요.",
+        f"<b>견적만 받아 보셔도 됩니다.</b> 카카오톡 ‘강산자원’으로 사진을 보내거나 {e(B['phone'])}로 전화 주시면 24시간 상담합니다.",
+    ])
+    return (f'<div class="rc-contact"><p>{msg} 작업은 예약제입니다.</p>'
+            f'<div class="btn-row">{btn_kakao("카카오톡 상담", loc)}{btn_call(B["phone"] + " 전화", loc)}</div></div>')
 
 
-def region_column_sections(p, r, topic, k, off, where, dong):
-    rid = r["slug"]
-    info = RI.REGION_INFO.get(rid, {}).get("official")
-    dl = [d for _, d in __import__("region_columns").dongs(r)]
-    dong_txt = ", ".join(([dong] if dong else []) + [d for d in dl if d != dong][:5])
-    kw = f"{where} {TOPIC_KW[topic]}"
-    sec = []
-    scope = (f"강산자원의 작업 범위는 <b>분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지</b>입니다. "
-             f"내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내해 드립니다.")
+def rc_case_line(c, posts):
+    post = posts.get(c["post"], {})
+    d = c.get("date", "")[:10]
+    when = f"{int(d[5:7])}월 {int(d[8:10])}일" if len(d) == 10 else ""
+    desc = re.sub(r"\s+", " ", c.get("desc", "")).strip()
+    return post, when, desc
+
+
+def rc_intro(seed, topic, kw, where, off, c, posts):
+    """도입부 스타일을 글마다 다르게."""
+    P = C.PRICE
+    styles = ["empathy", "cost", "check", "direct"]
+    if c:
+        styles += ["story", "done"]
+    st = rc_pick(seed, "intro", styles)
+    scope = "강산자원은 분해해서 1층(건물 밖 정한 장소)까지 내려드립니다."
+    if st == "empathy":
+        first = {"large-waste": f"장롱이나 침대 하나 버리려고 해도 신고는 어디서 하는지, 혼자 들 수는 있는지부터 막막하시죠.",
+                 "furniture": f"쓰던 가구를 버리려고 보니 문으로 빠지기나 할지, 몇 명이 들어야 할지 막막하시죠.",
+                 "home-organizing": f"몇 년 쌓인 짐을 치우려니 어느 방부터 손대야 할지 막막하시죠.",
+                 "estate": f"가족의 짐을 정리하는 일은 마음이 먼저 무겁습니다. 무엇을 남기고 무엇을 정리할지 정하는 것부터 쉽지 않으시죠.",
+                 "trash-house": f"쓰레기가 쌓인 집은 어디서부터 시작해야 할지, 누구에게 말해야 할지부터 막막하시죠."}[topic]
+        return f"<p>{e(first)} {e(where)}에서 {e(jo(kw, '을를'))} 알아보시는 분들이 가장 먼저 묻는 것도 같습니다. 순서대로 정리해 두었습니다.</p><p>{scope}</p>"
+    if st == "cost":
+        return (f"<p>{e(where)} {e(kw)}, 비용부터 궁금하시죠. 강산자원 기준으로 기본 {e(P['base'])}, 1톤 트럭 한 대 분량이면 {e(P['ton1'])}입니다. "
+                f"양, 인원, 층수, 엘리베이터 유무에 따라 달라서 사진으로 가견적을 드리고 현장 확인 후 실견적을 확정합니다.</p><p>{scope}</p>")
+    if st == "check":
+        q = {"large-waste": ["몇 개를 버리는지", "몇 층이고 엘리베이터가 있는지", "직접 내놓을 수 있는 크기인지"],
+             "furniture": ["가구가 문을 지나가는지", "분해할 수 있는 가구인지", "계단이 몇 층인지"],
+             "home-organizing": ["남길 물건이 어디에 있는지", "짐이 몇 방에 걸쳐 있는지", "언제까지 비워야 하는지"],
+             "estate": ["가족이 남길 물건을 정했는지", "가족이 작업 날 올 수 있는지", "언제까지 비워야 하는지"],
+             "trash-house": ["짐이 바닥을 얼마나 덮고 있는지", "작업 시간 제한이 있는 건물인지", "남길 물건이 있는지"]}[topic]
+        return (f"<p>{e(where)} {e(jo(kw, '을를'))} 시작하기 전에 세 가지만 먼저 보세요. " + ", ".join(f"<b>{e(x)}</b>" for x in q) +
+                f". 이 세 가지로 직접 할지, 맡길지가 대부분 정해집니다.</p><p>{scope}</p>")
+    if st in ("story", "done"):
+        post, when, desc = rc_case_line(c, posts)
+        link = f' <a href="{e(post["url"])}" rel="noopener" target="_blank">블로그 원문</a>' if post.get("url") else ""
+        if st == "story":
+            return (f"<p>강산자원 블로그에 올린 현장 이야기부터 할게요. ‘{e(c['title'])}’ 현장입니다. {e(desc)}{link}</p>"
+                    f"<p>{e(where)}에서 {e(jo(kw, '을를'))} 알아보신다면 순서는 이 현장과 같습니다. 사진으로 양을 보고, 날짜를 예약하고, 분해해서 1층까지 내려드립니다.</p>")
+        return (f"<p>‘{e(c['title'])}’ 현장, 정리를 마쳤습니다{(' (' + when + ' 블로그 기록)') if when else ''}. {e(desc)}{link}</p>"
+                f"<p>이 현장은 {e(jo(where, '이가'))} 아니지만, {e(where)} {e(kw)}도 진행 방법은 같습니다. {scope}</p>")
+    lead = {"large-waste": f"{where} 대형폐기물은 {off}에 배출 신고하고 신고필증을 붙여 내놓으면 됩니다. 직접 옮기기 어려우면 강산자원이 분해해 1층까지 내려드립니다.",
+            "furniture": f"{where}에서 가구를 버릴 때는 {off} 대형폐기물 신고가 기본입니다. 큰 가구를 직접 내리기 어려우면 강산자원이 분해해 1층까지 내려드립니다.",
+            "home-organizing": f"{where} 집정리는 사진 몇 장으로 무료 가견적을 받고 예약한 날 진행합니다. 남길 물건을 확인한 뒤 가구·가전·생활짐을 분해해 1층까지 내려드립니다.",
+            "estate": f"{where} 유품정리는 가족이 남길 물건을 먼저 정하고 시작합니다. 강산자원은 서류·귀중품을 따로 모아 확인하고, 정리할 짐을 분해해 1층까지 내려드립니다.",
+            "trash-house": f"{where} 쓰레기집 정리는 사진으로 양을 확인하고 날짜를 예약해 진행합니다. 강산자원은 쌓인 짐을 담고 분해해 1층까지 내려드립니다."}[topic]
+    return f"<p><b>{e(lead)}</b></p>"
+
+
+def rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, photos, posts):
+    """본문 섹션들: (키, 제목, html). 첫 섹션 뒤 순서는 글마다 섞는다."""
+    info = RI.REGION_INFO.get(r["slug"], {}).get("official")
+    P = C.PRICE
+    H = lambda key, opts: rc_pick(seed, "h-" + key, opts)
+    out = []
     if topic in ("large-waste", "furniture"):
-        sec.append(("직접 버릴 때: 신고하고 집 밖에 내놓기", f"""
-<p>{e(kw)}는 보통 {e(off)}에 배출 신고를 하고, 수수료를 낸 뒤 받은 신고필증을 물건에 붙여 정해진 장소에 내놓는 순서입니다. 신고는 {e(off)} 홈페이지나 가까운 동 주민센터에서 합니다.</p>
+        out.append(("main", H("main", ["직접 버릴 때: 신고하고 집 밖에 내놓기", f"{off} 신고 배출 순서", "신고부터 배출까지 네 단계"]), f"""
+<p>{e(jo(kw, '은는'))} 보통 {e(off)}에 배출 신고를 하고, 수수료를 낸 뒤 받은 신고필증을 물건에 붙여 정해진 장소에 내놓는 순서입니다. 신고는 {e(off)} 홈페이지나 가까운 동 주민센터에서 합니다.</p>
 <ol class="plain-steps">
-<li><b>품목과 크기 확인</b> 장롱·침대·소파·식탁처럼 종량제 봉투에 들어가지 않는 물건인지, 가로·세로·높이가 얼마인지 재 둡니다. 크기에 따라 수수료가 달라지는 경우가 많습니다.</li>
+<li><b>품목과 크기 확인</b> 장롱·침대·소파·식탁처럼 종량제 봉투에 들어가지 않는 물건인지, 가로·세로·높이가 얼마인지 재 둡니다.</li>
 <li><b>문 폭 확인</b> 큰 장롱이나 일체형 침대는 방문·현관·계단 회전 구간을 못 지나가는 경우가 있습니다. 나눠지는 가구는 분해하면 옮기기 쉽습니다.</li>
-<li><b>배출 신고와 수수료</b> {e(off)} 홈페이지나 동 주민센터에서 품목을 고르고 수수료를 내면 신고필증(스티커 또는 신고번호)이 나옵니다.</li>
+<li><b>배출 신고와 수수료</b> 품목을 고르고 수수료를 내면 신고필증(스티커 또는 신고번호)이 나옵니다.</li>
 <li><b>배출</b> 신고필증을 잘 보이게 붙여 안내받은 날짜와 장소에 내놓습니다.</li>
 </ol>
-<p>품목별 수수료, 배출 요일, 수거 시간은 지역마다 다르고 바뀌기도 합니다. 이 글에는 확인하지 않은 금액을 적지 않았습니다. 버리기 전에 {e(off)} 공식 안내를 확인하세요.</p>"""))
+<p>품목별 수수료, 배출 요일, 수거 시간은 지역마다 다르고 바뀌기도 합니다. 이 글에는 확인하지 않은 수수료를 적지 않았습니다. {e(off)} 공식 안내를 꼭 확인하세요.</p>"""))
     elif topic == "home-organizing":
-        sec.append(("집정리, 이렇게 진행합니다", f"""
-<p>{e(kw)}는 이사 전후, 오래 쌓인 짐 비우기, 집 내놓기 전처럼 한 번에 많은 물건을 정리할 때 찾습니다. 강산자원은 남길 물건과 정리할 물건을 나누고, 정리할 가구·가전·생활짐을 분해해 1층까지 내려드립니다.</p>
+        out.append(("main", H("main", ["집정리, 이렇게 진행합니다", "사진 한 장에서 빈 방까지", "집정리 네 단계"]), f"""
+<p>{e(jo(kw, '은는'))} 이사 전후, 오래 쌓인 짐 비우기, 집을 내놓기 전처럼 한 번에 많은 물건을 정리할 때 찾습니다.</p>
 <ol class="plain-steps">
 <li><b>사진 보내기</b> 방마다 한두 장, 큰 가구, 현관·복도·계단 사진을 카카오톡으로 보내 주세요.</li>
-<li><b>무료 견적과 예약</b> 사진으로 물건 양과 작업 조건을 보고 견적을 안내합니다. 날짜와 시간은 예약으로 정하고 저녁·주말·공휴일도 예약할 수 있습니다.</li>
-<li><b>남길 물건 표시</b> 남길 물건은 따로 모아 두거나 스티커로 표시해 주세요. 작업 중 서류·귀중품이 나오면 따로 모아 확인합니다.</li>
+<li><b>가견적과 예약</b> 사진으로 양과 작업 조건을 보고 가견적을 안내합니다. 현장 확인 후 실견적을 확정하고, 날짜는 저녁·주말·공휴일도 예약할 수 있습니다.</li>
+<li><b>남길 물건 표시</b> 남길 물건은 따로 모아 두거나 표시해 주세요. 작업 중 서류·귀중품이 나오면 따로 모아 확인합니다.</li>
 <li><b>분해하고 1층까지</b> 가구는 분해하고 생활짐은 담아서 1층까지 내려드립니다. 집에 안 계셔도 사전 협의 후 진행하고 작업 전후 사진을 보내 드립니다.</li>
-</ol>
-<p>{scope}</p>"""))
-    else:
-        sec.append(("유품정리, 이렇게 진행합니다", f"""
-<p>{e(kw)}는 가족이 보존할 물건(사진, 편지, 서류, 귀중품)과 처분할 범위를 먼저 정하는 데서 시작합니다. 멀리 살아 자주 오기 어려운 가족은 사진으로 확인하며 진행할 수 있습니다.</p>
+</ol>"""))
+    elif topic == "estate":
+        out.append(("main", H("main", ["유품정리, 이렇게 진행합니다", "남길 물건부터 정하는 유품정리", "유품정리 네 단계"]), f"""
+<p>{e(jo(kw, '은는'))} 가족이 보존할 물건(사진, 편지, 서류, 귀중품)과 정리할 범위를 먼저 정하는 데서 시작합니다. 멀리 살아 자주 오기 어려운 가족은 사진으로 확인하며 진행할 수 있습니다.</p>
 <ol class="plain-steps">
 <li><b>남길 물건 정하기</b> 가족이 꼭 남길 물건과 확인이 필요한 서류를 먼저 정해 주세요.</li>
-<li><b>사진 견적</b> 방마다 사진과 큰 가구, 현관·계단 사진을 보내 주시면 무료로 견적을 안내합니다.</li>
+<li><b>사진 가견적</b> 방마다 사진과 큰 가구, 현관·계단 사진을 보내 주시면 무료로 가견적을 안내합니다.</li>
 <li><b>예약한 날 작업</b> 작업 중 발견한 서류나 귀중품은 따로 모아 확인합니다. 가족이 오지 못해도 사전 협의 후 진행하고 작업 전후 사진을 보내 드립니다.</li>
 <li><b>1층까지 내려드림</b> 가구·가전·생활짐을 분해해 1층까지 내려드립니다.</li>
-</ol>
-<p>{scope}</p>"""))
+</ol>"""))
+    else:
+        out.append(("main", H("main", ["쓰레기집 정리, 이렇게 진행합니다", "사진 상담부터 빈 바닥까지", "쓰레기집 정리 네 단계"]), f"""
+<p>{e(jo(kw, '은는'))} 짐이 바닥과 가구를 덮고 있어 혼자서는 시작하기 어려운 경우가 많습니다. 사진만으로 상담할 수 있고, 지금 상태 그대로 보내 주시면 됩니다.</p>
+<ol class="plain-steps">
+<li><b>사진 보내기</b> 방마다, 현관, 계단 사진을 카카오톡으로 보내 주세요. 치우지 않은 상태가 견적에 가장 정확합니다.</li>
+<li><b>가견적과 예약</b> 양과 건물 조건을 보고 가견적을 안내하고, 현장 확인 후 실견적을 확정합니다. 저녁·주말 예약도 됩니다.</li>
+<li><b>남길 물건 확인</b> 서류·귀중품은 따로 모아 확인합니다.</li>
+<li><b>담고 분해해 1층까지</b> 쌓인 짐은 담고 가구는 분해해 1층까지 내려드립니다. 청소·소독은 별도 작업이라 필요하면 상담 때 말씀해 주세요.</li>
+</ol>"""))
     if info and topic in ("large-waste", "furniture"):
         pts = "".join(f"<li>{e(x)}</li>" for x in info["points"])
-        sec.append((f"{info['office']} 공식 안내 요약 ({info['checked']} 확인)", f"""
+        out.append(("official", f"{info['office']} 공식 안내 요약 ({info['checked']} 확인)", f"""
 <p>{e(info['office'])} 공식 페이지에서 확인한 내용입니다. 바뀔 수 있으니 신청 전에 <a href="{e(info['url'])}" rel="nofollow noopener" target="_blank">{e(info['title'])}</a>에서 다시 확인하세요.</p>
 <ul>{pts}</ul><p>{e(info.get('contact', ''))}</p>"""))
-    sec.append(("냉장고·세탁기는 무상 방문 서비스도 있습니다", f"""
+    if topic in ("large-waste", "furniture", "home-organizing"):
+        out.append(("appliance", H("appl", ["냉장고·세탁기는 무상 방문 서비스도 있습니다", "가전은 따로 처리하는 방법이 있습니다"]), f"""
 <p>냉장고, 세탁기, 에어컨, TV 같은 대형 폐가전은 폐가전 무상방문수거 서비스(www.edtd.co.kr, 콜센터 1599-0903)를 신청할 수 있습니다. 대상 품목과 조건은 해당 서비스 안내를 따릅니다. 가구와 가전을 함께 정리한다면 가전은 이 서비스로, 가구는 {e(off)} 신고로 나눠 처리하는 방법도 있습니다.</p>"""))
-    sec.append(("직접 할지 맡길지", f"""
-<p>신고는 몇 분이면 끝나지만, 장롱이나 침대를 분해해 계단으로 내리는 일은 다릅니다. 엘리베이터가 없는 빌라, 계단이 좁은 다세대, 짐이 여러 방에 흩어진 집정리에서 특히 그렇습니다.</p>
+    out.append(("compare", H("cmp", ["직접 할지 맡길지", "직접 배출과 1층 내려드림 비교", "어느 쪽이 맞을까요"]), f"""
+<p>신고는 몇 분이면 끝나지만, 장롱이나 침대를 분해해 계단으로 내리는 일은 다릅니다. 엘리베이터가 없는 빌라, 계단이 좁은 다세대, 짐이 여러 방에 흩어진 집에서 특히 그렇습니다.</p>
 <table class="compare"><thead><tr><th></th><th>직접 신고 배출</th><th>강산자원 1층 내려드림</th></tr></thead><tbody>
 <tr><th>신고·수수료</th><td>직접 신청</td><td>내려드린 뒤 배출 방법 안내</td></tr>
 <tr><th>분해·옮기기</th><td>직접</td><td>강산자원이 분해해 1층까지</td></tr>
 <tr><th>잘 맞는 경우</th><td>물건이 한두 개, 옮길 사람이 있을 때</td><td>큰 가구 여러 개, 계단 빌라, 이사·정리 짐</td></tr>
-<tr><th>비용</th><td>{e(off)} 수수료</td><td>기본 10만원부터, 1톤 분량 30~40만원 정도 (<a href="{rel(p, 'price.html')}">비용 기준</a>)</td></tr>
+<tr><th>비용</th><td>{e(off)} 수수료</td><td>기본 {e(P['base'])}, 1톤 분량 {e(P['ton1'])} (<a href="{rel(p, 'price.html')}">비용 기준</a>)</td></tr>
 <tr><th>일정</th><td>배출일에 맞춰</td><td>예약제, 저녁·주말·공휴일 가능</td></tr>
-</tbody></table>
-<p>{e(r['name'])}는 {e(dong_txt) + ' 등 ' if dong_txt else ''}전 지역에 예약으로 방문합니다.</p>"""))
-    return sec, dong_txt
+</tbody></table>"""))
+    rows = "".join(f'<tr><th scope="row">{e(k)}</th><td>{e(v)}</td></tr>' for k, v in rc_shuffle(seed, "fac", P["factors"])[:4])
+    out.append(("cost", H("cost", [f"{where} {TOPIC_KW[topic]} 비용", "비용은 이렇게 정해집니다", "얼마나 드는지 먼저 알고 싶다면"]), f"""
+<p>강산자원 기준으로 기본 {e(P['base'])}({e(P['base_note'])}), {e(P['ton1_note'])} {e(P['ton1'])}입니다. 아래 조건에 따라 달라집니다.</p>
+<div class="table-wrap"><table><tbody>{rows}</tbody></table></div>
+<p>{e(P['how'])}</p>"""))
+    checks = rc_shuffle(seed, "chk", list(RI.CHECKS))[:3]
+    out.append(("checks", H("chk", ["현장에서 먼저 확인하는 것", "상담 때 여쭤보는 세 가지", "작업 전에 같이 보는 조건"]),
+                "<ul>" + "".join(f"<li><b>{e(k)}</b> {e(v)}</li>" for k, v in checks) + "</ul>"
+                + (f"<p>{e(jo(r['name'], '은는'))} {e(dong_txt)} 등 전 지역에 예약으로 방문합니다.</p>" if dong_txt else "")))
+    if photos:
+        figs = ""
+        for c in photos:
+            post = posts.get(c["post"], {})
+            src_link = f' <a href="{e(post["url"])}" rel="noopener" target="_blank">블로그에서 보기</a>' if post.get("url") else ""
+            figs += (f'<figure><img src="{rel(p, "images/pair/" + c["id"] + ".jpg")}" alt="{e(c["title"])} 작업 전후 사진 - 강산자원" '
+                     f'width="900" height="900" loading="lazy" decoding="async"><figcaption>{e(c["title"])}{src_link}</figcaption></figure>')
+        out.append(("photos", H("ph", ["강산자원 작업 전·후 사진", "실제 작업 사진", "비우기 전과 후"]),
+                    f'<p>강산자원 네이버 블로그에 올린 작업 사진입니다. 촬영 장소가 {e(where)}{'이라는' if jo(where, '이가').endswith('이') else '라는'} 뜻은 아니고, 어떤 물건을 어떤 상태까지 비우는지 참고로 보세요.</p><div class="pair-gallery">{figs}</div>'))
+    return out
 
 
-TOPIC_KW = {"large-waste": "대형폐기물", "home-organizing": "집정리", "furniture": "가구 버리기", "estate": "유품정리"}
+TOPIC_KW = {"large-waste": "대형폐기물", "home-organizing": "집정리", "furniture": "가구 버리기", "estate": "유품정리", "trash-house": "쓰레기집 정리"}
+
+
+def rc_faqs(seed, topic, where, kw, off, r, dong_txt):
+    P = C.PRICE
+    pool = [
+        (f"{where} {kw} 비용은 얼마인가요?", C.PRICE_SHORT),
+        (f"{where}까지 방문하나요?", f"네. {r['name']} 전 지역에 예약으로 방문합니다." + (f" {dong_txt} 등입니다." if dong_txt else "")),
+        ("작업 범위는 어디까지인가요?", "분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지입니다. 내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내해 드립니다."),
+        ("집에 없어도 되나요?", "사전에 협의하면 집에 안 계셔도 진행하고 작업 전후 사진을 보내 드립니다."),
+        ("상담은 어떻게 하나요?", f"카카오톡 채널 ‘강산자원’으로 사진을 보내 주시거나 대표번호 {B['phone']}로 전화 주세요. 24시간 상담합니다."),
+        ("사진 견적과 실제 금액이 다를 수 있나요?", "사진 견적은 가견적입니다. 현장을 확인한 뒤 실견적을 확정하고, 확정한 금액으로 작업합니다."),
+        ("저녁이나 주말에도 되나요?", "네. 작업은 100% 예약제이고 저녁·주말·공휴일도 예약할 수 있습니다."),
+        ("짐이 적어도 부르나요?", f"네. 기본 {P['base']}부터이며 짐이 적은 경우에도 사진으로 먼저 안내해 드립니다."),
+    ]
+    if topic in ("large-waste", "furniture"):
+        pool.append((f"{kw} 신고는 어디서 하나요?", f"{off} 홈페이지나 가까운 동 주민센터에서 합니다. 정확한 신청 경로와 수수료는 {off} 공식 안내에서 확인하세요."))
+        pool.append(("냉장고·세탁기도 같은 방법으로 버리나요?", "대형 폐가전은 폐가전 무상방문수거 서비스(www.edtd.co.kr, 1599-0903)를 먼저 확인해 보세요. 대상 품목과 조건은 해당 서비스 안내를 따릅니다."))
+    if topic in ("estate", "home-organizing", "trash-house"):
+        pool.append(("작업 중에 나온 서류나 귀중품은요?", "따로 모아 두었다가 확인해 드립니다. 남길 물건은 미리 표시해 두시면 더 확실합니다."))
+    if topic == "trash-house":
+        pool.append(("청소나 소독도 해 주나요?", "1층까지 내려드리는 작업과 청소·소독은 별도 작업입니다. 필요하면 상담 때 말씀해 주세요."))
+    return rc_shuffle(seed, "faq", pool)[:5]
 
 
 def build_region_columns():
@@ -1806,69 +1938,70 @@ def build_region_columns():
         r = CL.REGION[rid]
         T = RC.TOPICS[topic]
         k, off = RC.short(r), RC.office(r)
-        where = f"{k} {dong}" if dong else k
+        where = f"{r['name']} {dong}" if dong else k
+        kw = f"{where} {T['kw']}"
         p = RC.path(rid, topic, di)
-        title = f"{where} {T['kw']}"
         seed = p
-        h1 = T["h1"][int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(T["h1"])].format(k=where)
-        if topic in ("large-waste", "furniture"):
-            lead = (f"{where} {T['kw']}는 {off}에 배출 신고하고 신고필증을 붙여 내놓으면 됩니다. 직접 옮기기 어려우면 "
-                    f"강산자원이 분해해 1층까지 내려드립니다(기본 10만원부터, 사진 무료 가견적).")
-        else:
-            lead = (f"{where} {T['kw']}, 사진 몇 장으로 무료 견적을 받고 예약한 날 진행합니다. 강산자원은 남길 물건을 확인한 뒤 "
-                    f"가구·가전·생활짐을 분해해 1층까지 내려드립니다. 기본 10만원부터, 1톤 트럭 분량 30~40만원 정도.")
+        title = kw
+        h1 = rc_pick(seed, "h1", T["h1"]).format(k=where)
+        dl = [x for _, x in RC.dongs(r)]
+        others = [x for x in dl if x != dong]
+        dong_txt = ", ".join(([dong] if dong else []) + rc_shuffle(seed, "dong", others)[:5])
         PAGE_REGION[0] = r["name"]
-        sec, dong_txt = region_column_sections(p, r, topic, k, off, where, dong)
         photos = region_column_photos(seed, RC_CATS[topic])
-        figs = ""
-        for c in photos:
-            post = posts.get(c["post"], {})
-            src_link = f' <a href="{e(post["url"])}" rel="noopener" target="_blank">블로그에서 보기</a>' if post.get("url") else ""
-            figs += (f'<figure><img src="{rel(p, "images/pair/" + c["id"] + ".jpg")}" alt="{e(c["title"])} 작업 전후 사진 - 강산자원" '
-                     f'width="900" height="900" loading="lazy" decoding="async"><figcaption>{e(c["title"])}{src_link}</figcaption></figure>')
-        photo_html = (f'<h2>강산자원 작업 전·후 사진</h2><p>강산자원 네이버 블로그에 올린 작업 사진입니다. 촬영 장소가 {e(where)}라는 뜻은 아니고, '
-                      f'어떤 물건을 어떤 상태까지 비우는지 참고로 보세요.</p><div class="pair-gallery">{figs}</div>') if figs else ""
-        faqs = [
-            (f"{where} {T['kw']} 비용은 얼마인가요?", C.PRICE_SHORT + " 구청 신고 수수료는 각 구·시청 안내를 따릅니다."),
-            (f"{where}까지 방문하나요?", f"네. {r['name']} 전 지역에 예약으로 방문합니다." + (f" {dong_txt} 등입니다." if dong_txt else "")),
-            ("작업 범위는 어디까지인가요?", "강산자원은 분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지 작업합니다. 내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내해 드립니다."),
-            ("냉장고·세탁기도 같이 정리할 수 있나요?", "네, 가구와 함께 1층까지 내려드립니다. 직접 버리실 때는 폐가전 무상방문수거 서비스(www.edtd.co.kr, 1599-0903)를 먼저 확인해 보세요."),
-            ("집에 없어도 되나요?", "사전에 협의하면 집에 안 계셔도 진행하고 작업 전후 사진을 보내 드립니다."),
-            ("상담은 어떻게 하나요?", f"카카오톡 채널 ‘강산자원’으로 사진을 보내 주시거나 대표번호 {B['phone']}로 전화 주세요. 24시간 상담합니다."),
-        ]
-        body = "".join(f'<h2>{e(h)}</h2>{x}' for h, x in sec[:1]) + rc_contact(where) + photo_html + \
-            "".join(f'<h2>{e(h)}</h2>{x}' for h, x in sec[1:])
+        story = rc_pick(seed, "story-case", photos) if photos else None
+        intro = rc_intro(seed, topic, T["kw"], where, off, story, posts)
+        secs = rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, [c for c in photos if c is not story] or photos, posts)
+        first, rest = secs[0], rc_shuffle(seed, "order", secs[1:])
+        if any(s[0] == "official" for s in rest):  # 공식 안내 요약은 신고 순서 바로 뒤
+            rest = [s for s in rest if s[0] == "official"] + [s for s in rest if s[0] != "official"]
+        at = rc_pick(seed, "cta-at", [0, 1, 2])
+        body = ""
+        for n, (key, h, x) in enumerate([first] + rest):
+            body += f"<h2>{e(h)}</h2>{x}"
+            if n == at:
+                body += rc_contact(where, seed)
+        faqs = rc_faqs(seed, topic, where, T["kw"], off, r, dong_txt)
+        lead_txt = re.sub(r"<[^>]+>", "", intro).strip()
         items = [("items/wardrobe.html", "장롱"), ("items/bed-mattress.html", "침대·매트리스"), ("items/sofa.html", "소파"),
-                 ("items/fridge.html", "냉장고"), ("items/washer.html", "세탁기"), (f"services/{T['service']}.html", "서비스 안내")]
-        # 같은 지역의 다른 글 (공개된 것만): 동별 글, 다른 주제
-        sib_r = [(RC.path(rid, t2), f"{k} {RC.TOPICS[t2]['kw']}") for t2 in RC.TOPICS if t2 != topic or dong]
-        sib_d = [(RC.path(rid, topic, i), f"{d2} {T['kw']}") for i, d2 in RC.dongs(r) if i != di]
-        sib = [(u, n) for u, n in sib_r + sib_d if u in published]
-        near = [x for x in sched if x[1] != rid and x[2] == topic and x[3] is None and CL.REGION[x[1]]["area"] == r["area"]][:6]
+                 ("items/fridge.html", "냉장고"), ("items/washer.html", "세탁기")]
+        items = rc_shuffle(seed, "items", items)[:4] + [(f"services/{T['service']}.html", "서비스 안내"), ("price.html", "비용 기준")]
         chips = lambda lst: '<ul class="chips chips-lg">' + "".join(f'<li><a href="{rel(p, u)}">{e(n)}</a></li>' for u, n in lst) + "</ul>"
-        more = f'<h2>{e(k)} 다른 안내</h2>' + chips([(f"local/{rid}.html", f"{r['name']} 지역 안내")] + sib)
+        # 같은 지역의 공개된 다른 글: 지역 주제 글, 같은 주제 동별 글, 같은 동 다른 주제
+        sib_r = [(RC.path(rid, t2), f"{k} {RC.TOPICS[t2]['kw']}") for t2 in RC.TOPICS if t2 != topic or dong]
+        sib_same = [(RC.path(rid, t2, di), f"{dong} {RC.TOPICS[t2]['kw']}") for t2 in RC.DONG_TOPICS if t2 != topic] if dong else []
+        sib_d = [(RC.path(rid, topic, i), f"{d2} {T['kw']}") for i, d2 in RC.dongs(r) if i != di]
+        lst = [(u, n) for u, n in sib_same + sib_r if u in published]
+        lst_d = [(u, n) for u, n in sib_d if u in published]
+        tp = {RC.path(x[1], x[2], x[3]): x[2] for x in sched}
+        il = lambda lst: img_links(p, [(u, n, rc_photo_id(u, tp[u])) for u, n in lst])
+        more = f'<h2>{e(where)} 다른 안내</h2>' + (il(lst) if lst else "") + chips([(f"local/{rid}.html", f"{r['name']} 지역 안내")])
+        if lst_d:
+            lst_d = rc_shuffle(seed, "dl", lst_d)
+            more += f'<h2>{e(r["name"])} 동별 {e(T["kw"])}</h2>' + il(lst_d[:10]) + (chips(lst_d[10:]) if lst_d[10:] else "")
+        near = [x for x in sched if x[1] != rid and x[2] == topic and x[3] is None and CL.REGION[x[1]]["area"] == r["area"]][:5]
         if near:
-            more += f'<h2>가까운 지역 {e(T["kw"])}</h2>' + chips([(RC.path(x[1], topic), f"{RC.short(CL.REGION[x[1]])} {T['kw']}") for x in near])
+            more += f'<h2>가까운 지역 {e(T["kw"])}</h2>' + il([(RC.path(x[1], topic), f"{RC.short(CL.REGION[x[1]])} {T['kw']}") for x in near])
         main = f"""<section class="section"><div class="wrap"><article class="prose">
 <p class="tag meta"><span>지역 칼럼</span><span>{e(r['name'])}{(' ' + e(dong)) if dong else ''}</span><time datetime="{d.isoformat()}">{d.year}년 {d.month}월 {d.day}일</time></p>
-<p class="lead"><b>{e(lead)}</b></p>
+<div class="rc-intro">{intro}</div>
 <div class="btn-row">{btn_kakao("카카오톡 상담", "칼럼 상단")}{btn_call(B["phone"] + " 전화", "칼럼 상단")}</div>
 {body}
-<h2>품목별로 더 보기</h2>{chips(items)}
-<h2>자주 묻는 질문</h2>{faq_html(faqs, open_first=True)}
+<h2>{e(rc_pick(seed, "h-faq", ["자주 묻는 질문", f"{where} {T['kw']} 질문과 답", "상담 때 많이 받는 질문"]))}</h2>{faq_html(faqs, open_first=True)}
 {cta_card()}
+<h2>품목·비용 더 보기</h2>{chips(items)}
 {more}
 </article></div></section>"""
         imgs = [f"images/pair/{c['id']}.jpg" for c in photos]
-        ld = [{"@type": "Article", "headline": title, "description": lead, "inLanguage": "ko-KR",
+        ld = [{"@type": "Article", "headline": title, "description": lead_txt[:150], "inLanguage": "ko-KR",
                "image": [url(x) for x in imgs], "datePublished": d.isoformat(),
                "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
                "dateModified": TODAY, "mainEntityOfPage": url(p)}, faq_ld(faqs)]
-        sub = "사진 무료 견적 · 1층까지 내려드림"
-        page(p, title, lead, main, head(h1, f"카카오톡 ‘강산자원’ · {B['phone']} · 24시간 상담", "지역 칼럼"),
+        desc = f"{kw}. 기본 {C.PRICE['base']}, 사진 무료 가견적. 분해해서 1층까지 내려드립니다. 카카오톡·{B['phone']} 24시간 상담."
+        page(p, title, desc, main, head(h1, f"카카오톡 ‘강산자원’ · {B['phone']} · 24시간 상담", "지역 칼럼"),
              crumbs=[("column/index.html", "폐기물 칼럼"), (p, title)], ld=ld,
              head_title=f"{title} 업체 · 사진 무료 견적 | 강산자원",
-             og_photo=case_photo(photos[0]["id"]) if photos else None, og_sub=sub, images=imgs, lead_thumb=False)
+             og_photo=case_photo(photos[0]["id"]) if photos else None, og_sub="사진 무료 가견적 · 1층까지 내려드림", images=imgs, lead_thumb=False)
         out.append((d, rid, topic, di, dong, p, title))
     PAGE_REGION[0] = ""
     return out
@@ -1990,18 +2123,30 @@ def build_locals(region_kws, rcol=()):
             near_head = f"{r['area']} 다른 지역"
         dongs = clean_dongs(r)
         qa7 = RS.qa(r, CL.office(r), loc_details, loc_cards, info)
+        import region_columns as RC
+        _pub = {x[5]: x for x in rcol}
+        _dl = RC.dongs(r) if r["slug"] in RC.ORDER else [(None, d) for d in dongs]
+        _chips = []
+        for _i, _d in _dl:
+            _u = next((RC.path(r["slug"], t, _i) for t in RC.DONG_TOPICS if _i is not None and RC.path(r["slug"], t, _i) in _pub), None)
+            _chips.append(f'<li><a href="{rel(p, _u)}">{e(_d)}</a></li>' if _u else f'<li><span>{e(_d)}</span></li>')
+        dong_chips = f'<ul class="chips chips-lg dong-chips">{"".join(_chips)}</ul>' if _chips else ""
+        _tp = {x[5]: x[2] for x in rcol}
+        _dl_pub = [(u, f"{x[4]} {RC.TOPICS[x[2]]['kw']}") for u, x in _pub.items() if x[1] == r["slug"] and x[3] is not None]
+        if _dl_pub:
+            dong_chips = img_links(p, [(u, n, rc_photo_id(u, _tp[u])) for u, n in _dl_pub[:10]]) + dong_chips
         _mine = sorted([x for x in rcol if x[1] == r["slug"]], key=lambda x: (x[3] is not None, x[3] or 0, x[2]))
-        rc_links = (f'<h3>{e(r["name"])} 동별·주제별 칼럼</h3><ul class="chips chips-lg">' +
-                    "".join(f'<li><a href="{rel(p, x[5])}">{e(x[6])}</a></li>' for x in _mine) + "</ul>") if _mine else ""
+        _reg = [x for x in _mine if x[3] is None]
+        rc_links = (f'<h3>{e(r["name"])} 주제별 안내</h3>' + img_links(p, [(x[5], x[6], rc_photo_id(x[5], x[2])) for x in _reg])) if _reg else ""
         main = f"""
 <section class="section">
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>① 요약</strong> {e(lead_text)}</p>
       <p class="muted"><b>수거</b>는 집 안에서 물건을 꺼내 분해하는 것, <b>운반</b>은 계단·엘리베이터·사다리차로 1층(건물 밖 정한 장소)까지 내려드리는 것, <b>철거</b>는 붙박이장·주방·가벽 같은 실내철거와 잔재 내림입니다. 내려드린 폐기물의 배출·처리 방법은 상담 때 안내합니다.</p>
-      <h2>② 서비스 가능 동네</h2>
-      {f'<ul class="chips">{"".join(f"<li>{e(d)}</li>" for d in dongs)}</ul>' if dongs else ""}
-      <p class="muted">{e(r['name'])} 전 지역으로 출동합니다. 목록은 대표 동 이름이며 목록에 없는 동도 출동합니다. 이 목록은 작업 이력을 뜻하지 않습니다.</p>
+      <h2>② {e(r['name'])} 동별 안내</h2>
+      {dong_chips}
+      <p class="muted">{e(r['name'])} 전 지역으로 출동합니다. 동 이름을 누르면 그 동의 집정리·대형폐기물·유품정리 안내로 넘어갑니다(밑줄 없는 동은 안내 글을 차례로 올리는 중). 이 목록은 작업 이력을 뜻하지 않습니다.</p>
       {off_html}
       {rc_links}
       <h2>③ 현장 상담 때 확인할 조건</h2>

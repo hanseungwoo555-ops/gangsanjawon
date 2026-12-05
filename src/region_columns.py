@@ -12,8 +12,8 @@
 import datetime
 
 START = datetime.date(2026, 12, 5)
-FIRST_DAY = 20
-PER_DAY = 12
+FIRST_DAY = 20  # 2026-12-05 첫날 공개분 (이미 공개됨, 바꾸지 말 것)
+PER_DAY = 5     # 2026-12-05 대표: 어뷰징으로 보이지 않게 천천히 (하루 12편 → 5편)
 
 ORDER = [
     "namyangju", "mapo", "hanam", "uijeongbu", "gwangmyeong", "gimpo", "bucheon", "goyang", "eunpyeong",
@@ -25,7 +25,7 @@ ORDER = [
 ]
 
 SHORT = {"jung": "서울 중구", "incheon-seo": "인천 서구", "songdo": "송도", "yeongjong": "영종도"}
-OFFICE = {"jung": "서울 중구청", "incheon-seo": "인천 서구청", "songdo": "연수구청", "yeongjong": "인천 중구청"}
+OFFICE = {"jung": "서울 중구청", "incheon-seo": "인천 서구청", "songdo": "연수구청", "yeongjong": "영종구청"}  # 영종: 2026-07-01 인천 중구에서 영종구로 분리
 
 # 대표가 보내 준 경쟁 페이지 화면에 나온 마포구 동 이름 (local_data 에 없는 것만 뒤에 붙인다)
 EXTRA_DONGS = {
@@ -51,6 +51,10 @@ TOPICS = {
                       h1=["{k} 가구 버리기, 큰 가구는 문을 지나가는지부터 보세요",
                           "{k}에서 장롱·침대·소파 버리는 순서",
                           "{k} 가구 버리기 전에 사진 몇 장으로 확인할 것"]),
+    "trash-house": dict(kw="쓰레기집 정리", service="trash-house",
+                        h1=["{k} 쓰레기집 정리, 혼자 시작하기 어려운 이유",
+                            "{k} 쓰레기집 정리, 이웃 모르게 진행할 수 있을까요",
+                            "{k} 쓰레기집 정리 순서와 미리 할 일"]),
     "estate": dict(kw="유품정리", service="estate",
                    h1=["{k} 유품정리, 남길 물건을 먼저 정하고 시작하세요",
                        "{k} 유품정리 순서와 가족이 미리 할 일",
@@ -73,26 +77,46 @@ def dong_name(d):
 
 
 def dongs(r):
-    """(순번, 동 이름). 순번이 주소에 들어가므로 목록 뒤에만 붙인다."""
-    raw = list(r["dongs"]) + [d for d in EXTRA_DONGS.get(r["slug"], []) if d not in r["dongs"]]
-    return [(i, dong_name(d)) for i, d in enumerate(raw) if not dong_name(d).endswith(NOT_DONG)]
+    """(순번, 동 이름). 순번이 주소에 들어가므로 목록 뒤에만 붙인다.
+    local_data 의 동 → 행정동 전체(dong_data, 행정안전부 자료) → EXTRA_DONGS 순서, 이름이 겹치면 한 번만."""
+    import dong_data
+    raw, seen = [], set()
+    for d in list(r["dongs"]) + dong_data.DONGS.get(r["slug"], []) + EXTRA_DONGS.get(r["slug"], []):
+        n = dong_name(d)
+        if n.endswith(NOT_DONG) or n in seen or n in ("검단", "교하", "배곧", "목감", "을지로", "원효로", "광교"):
+            continue
+        seen.add(n)
+        raw.append(n)
+    return list(enumerate(raw))
 
 
 def path(slug, topic, dong_i=None):
     return f"column/{slug}-{topic}.html" if dong_i is None else f"column/{slug}/d{dong_i}-{topic}.html"
 
 
+DONG_TOPICS = ("home-organizing", "large-waste", "estate")
+REGION_MORE = ("estate", "trash-house", "furniture")
+
+
 def plan(regions):
-    """공개 순서대로 (지역 slug, 주제, 동 순번 또는 None, 동 이름 또는 None)."""
+    """공개 순서대로 (지역 slug, 주제, 동 순번 또는 None, 동 이름 또는 None).
+    ① 모든 지역 × 대형폐기물·집정리 (2026-12-05 첫날 20편이 여기 앞부분)
+    ② 지역을 돌아가며 한 편씩: 지역의 나머지 주제 → 그 지역 동별 글(집정리·대형폐기물·유품정리)."""
     rs = [regions[s] for s in ORDER if s in regions]
     out = []
     for r in rs:
         out += [(r["slug"], "large-waste", None, None), (r["slug"], "home-organizing", None, None)]
+    queues = []
     for r in rs:
-        for i, d in dongs(r):
-            out += [(r["slug"], "home-organizing", i, d), (r["slug"], "large-waste", i, d)]
-    for r in rs:
-        out += [(r["slug"], "furniture", None, None), (r["slug"], "estate", None, None)]
+        # 동마다 먼저 한 편씩(집정리) 올려 지역 안내의 동 목록이 빨리 링크로 바뀌게 하고, 지역 주제 글은 사이사이에
+        q = [(r["slug"], t, i, d) for t in DONG_TOPICS for i, d in dongs(r)]
+        for n, t in enumerate(REGION_MORE):
+            q.insert(min(len(q), 3 + n * 8), (r["slug"], t, None, None))
+        queues.append(q)
+    while any(queues):
+        for q in queues:
+            if q:
+                out.append(q.pop(0))
     return out
 
 
