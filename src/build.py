@@ -351,7 +351,7 @@ def menu_groups():
         ("폐기물 칼럼", "column/index.html", col, True),
         ("지역별 안내", "local/index.html", loc, True),
         ("소식", "videos.html", [("videos.html", "현장 영상", "인스타그램 릴스")], False),
-        ("이용안내", "estimate.html", [("estimate.html", "무료견적·작업 절차", "7단계 절차와 비용 기준"), ("areas/index.html", "출동지역", "서울·경기·인천 전 지역"),
+        ("이용안내", "estimate.html", [("estimate.html", "무료견적·작업 절차", "7단계 절차와 비용 기준"), ("price.html", "폐기물 처리 비용", "기본 10만원부터, 1톤 기준"), ("areas/index.html", "출동지역", "서울·경기·인천 전 지역"),
                                     ("guide/index.html", "폐기물 배출 가이드", f"현장 경험으로 쓴 안내 {len(GUIDES)}편"), ("faq.html", "자주 묻는 질문", "견적·일정·작업 범위"),
                                     ("reviews.html", "고객 후기", "당근·플레이스 후기")], False),
         ("회사소개", "about.html", [("about.html", "강산자원 소개", "30년 경력, 근거와 운영 방식"),
@@ -540,6 +540,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         <li><a href="{r("cases/index.html")}">작업사례 (전후 사진)</a></li>
         <li><a href="{r("videos.html")}">작업 영상</a></li>
         <li><a href="{r("estimate.html")}">무료견적·작업 절차</a></li>
+        <li><a href="{r("price.html")}">폐기물 처리 비용</a></li>
         <li><a href="{r("guide/index.html")}">폐기물 배출 가이드</a></li>
         <li><a href="{r("faq.html")}">자주 묻는 질문</a></li>
         <li><a href="{r("reviews.html")}">고객 후기</a></li>
@@ -1019,7 +1020,7 @@ def build_services():
       <h2>작업 전에 알아두시면 좋은 점</h2>
       <div class="why why-2">{notes}</div>
       <h2>비용 안내</h2>
-      <p>{e(s['name'])} 비용은 물량, 품목, 층수와 엘리베이터 유무, 분해·철거 여부, 1층에 내려놓을 공간에 따라 달라집니다. 그래서 고정 가격표 대신 현장 사진을 보고 무료로 견적을 안내합니다. 무료인 것은 견적이며 작업 비용은 견적에서 포함 범위와 함께 안내합니다. <a href="../estimate.html#cost">비용이 정해지는 기준</a>과 <a href="../estimate.html#process">단계별 진행 절차</a>를 참고해 주세요.</p>
+      <p>{e(s['name'])} 비용은 물량, 품목, 층수와 엘리베이터 유무, 분해·철거 여부, 1층에 내려놓을 공간에 따라 달라집니다. {'' if s['slug'] in ('demolition', 'store') else '폐기물 내려드림은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도입니다. '}현장 사진으로 무료 가견적을 드리고, 현장 확인 후 실견적을 확정합니다. <a href="../price.html">비용 기준 보기</a>. <a href="../estimate.html#cost">비용이 정해지는 기준</a>과 <a href="../estimate.html#process">단계별 진행 절차</a>를 참고해 주세요.</p>
     </article>
     <aside class="aside">
       {cta_card()}
@@ -1360,6 +1361,50 @@ def build_daily():
 
 
 # ---------------------------------------------------------------- 견적, 회사, 지역, 가이드, 기타
+def build_price():
+    """폐기물 처리 비용 안내 (2026-12-05 대표가 알려준 기준). 숫자는 content.PRICE 한 곳에서 바꾼다."""
+    p = "price.html"
+    P = C.PRICE
+    rows = "".join(f'<tr><th scope="row">{e(k)}</th><td>{e(v)}</td></tr>' for k, v in P["factors"])
+    faqs = [
+        ("폐기물 처리 비용은 얼마부터인가요?", f"기본 {P['base']}입니다({P['base_note']}). 짐이 적은 경우에도 이 비용부터 시작합니다."),
+        ("1톤 트럭 한 대 분량이면 얼마인가요?", f"{P['ton1_note']}으로 {P['ton1']}입니다. 같은 양이라도 층수와 엘리베이터 유무, 필요한 인원에 따라 달라집니다."),
+        ("사진으로 받은 견적이 최종 금액인가요?", "사진 견적은 가견적입니다. 현장을 확인한 뒤 실견적을 확정하고, 확정한 금액으로 작업합니다."),
+        ("견적 받으면 꼭 맡겨야 하나요?", "아닙니다. 사진 가견적은 무료이고 견적만 받아 보셔도 됩니다."),
+        ("작업 범위는 어디까지인가요?", "분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지입니다. 내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내합니다."),
+        ("철거 비용도 같은가요?", "실내철거·원상복구는 철거 범위와 자재에 따라 따로 견적을 드립니다. 사진과 평수를 보내 주세요."),
+    ]
+    main = f"""<section class="section"><div class="wrap split"><article class="prose">
+<p class="lead"><b>강산자원 폐기물 처리 비용은 기본 {e(P['base'])}, 1톤 트럭 한 대 분량 기준 {e(P['ton1'])}입니다.</b>
+폐기물 양, 차량 대수, 인원, 층수, 엘리베이터 유무에 따라 달라지므로 사진으로 무료 가견적을 드리고 현장 확인 후 실견적을 확정합니다.</p>
+<div class="btn-row">{btn_kakao("카카오톡으로 사진 보내기", "비용 상단")}{btn_call(B["phone"] + " 전화", "비용 상단")}</div>
+<h2>기본 비용</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">비용</th><th scope="col">설명</th></tr></thead><tbody>
+<tr><th scope="row">기본</th><td><b>{e(P['base'])}</b></td><td>{e(P['base_note'])}</td></tr>
+<tr><th scope="row">1톤 트럭 한 대 분량</th><td><b>{e(P['ton1'])}</b></td><td>원룸 이사 짐, 가구 여러 개를 정리하는 경우가 많습니다</td></tr>
+<tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
+</tbody></table></div>
+<p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
+<h2>비용이 달라지는 다섯 가지</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{rows}</tbody></table></div>
+<h2>견적은 이렇게 나옵니다</h2>
+<ol class="plain-steps">
+<li><b>사진 보내기</b> 카카오톡 채널 ‘강산자원’으로 방마다 사진, 큰 가구, 현관·계단 사진과 주소(동까지), 층수, 엘리베이터 유무를 보내 주세요.</li>
+<li><b>무료 가견적</b> 사진으로 양과 작업 조건을 보고 예상 금액을 안내합니다.</li>
+<li><b>현장 확인과 실견적</b> 현장을 확인한 뒤 실견적을 확정합니다.</li>
+<li><b>예약한 날 작업</b> 분해해서 1층까지 내려드리고 작업 전후 사진을 보내 드립니다.</li>
+</ol>
+{rc_contact("")}
+<h2>자주 묻는 질문</h2>{faq_html(faqs, open_first=True)}
+<h2>함께 보면 좋은 글</h2>
+{link_cards(p, [("estimate.html", "무료견적·작업 절차", "7단계 절차와 사진 찍는 법"), ("column/cost-company.html", "폐기물 처리 비용과 업체 고르는 법", "업체 고를 때 확인할 것"), ("column/index.html", "폐기물 칼럼", "지역별·품목별 버리는 법")])}
+</article><aside class="aside">{cta_card()}</aside></div></section>"""
+    ld = [faq_ld(faqs)]
+    page(p, "폐기물 처리 비용", f"폐기물 처리 비용 기본 {P['base']}, 1톤 트럭 기준 {P['ton1']}. 양·인원·층수·엘리베이터에 따라 달라져 사진 무료 가견적 후 현장 실견적.",
+         main, head("폐기물 처리 비용 안내", f"기본 {P['base']} · 1톤 트럭 기준 {P['ton1']} · 사진 무료 가견적", "비용"),
+         crumbs=[(p, "폐기물 처리 비용")], ld=ld, head_title="폐기물 처리 비용 1톤 기준 안내 | 강산자원", og_sub=f"기본 {P['base']} · 1톤 기준 {P['ton1']}")
+
+
 def build_estimate():
     p = "estimate.html"
     guide = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in C.PHOTO_GUIDE)
@@ -1384,7 +1429,7 @@ def build_estimate():
 <section class="section">
   <div class="wrap split">
     <article class="prose">
-      <p class="note"><strong>요약</strong> 강산자원은 작업마다 물량과 현장 조건이 달라 고정 가격표를 두지 않습니다. 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 견적을 무료로 안내합니다. 무료인 것은 견적이며 작업 비용은 견적에서 포함 범위와 함께 안내합니다. 작업은 1층(건물 밖 정한 장소)까지 내려드리는 데까지이고 내려드린 뒤 배출 방법은 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
+      <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 작업은 1층(건물 밖 정한 장소)까지 내려드리는 데까지이고 내려드린 뒤 배출 방법은 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
       <h2 id="process">진행 절차 7단계</h2>
       <p>단계마다 고객이 준비할 것, 강산자원이 확인하거나 하는 일, 다음 단계로 가기 전에 함께 정할 것을 나눠 적었습니다.</p>
       <ol class="proc">{steps}</ol>
@@ -1405,7 +1450,7 @@ def build_estimate():
       <h2 id="cost">비용은 이런 기준으로 정해집니다</h2>
       <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{factors}</tbody></table></div>
       <div class="why why-2">{cost}</div>
-      <p>같은 원룸 짐이라도 엘리베이터가 있는 건물과 4층 계단 건물은 필요한 인원이 다릅니다. 고정 가격표보다 사진 견적이 정확한 이유입니다.</p>
+      <p>같은 원룸 짐이라도 엘리베이터가 있는 건물과 4층 계단 건물은 필요한 인원이 다릅니다. 그래서 사진으로 가견적을 드리고 현장을 확인한 뒤 실견적을 확정합니다.</p>
       <h2>단계별로 참고할 실제 사례</h2>
       <ul class="checklist">{ex_links}</ul>
     </article>
@@ -1552,9 +1597,26 @@ def pair_gallery(path, cases, place):
 
 
 # ---------------------------------------------------------------- 폐기물 칼럼 (주제별)
-def build_columns(topic_kws):
+def build_columns(topic_kws, rcol=()):
     p = "column/index.html"
     blocks = ""
+    if rcol:  # 지역·동 칼럼: 최근 공개 글, 그리고 지역별 목록
+        recent = link_cards(p, [(x[5], x[6], f"{x[0].month}월 {x[0].day}일 공개") for x in rcol[:8]])
+        by = {}
+        for x in rcol:
+            by.setdefault(x[1], []).append(x)
+        rows = ""
+        for area in ("서울", "경기", "인천"):
+            lis = ""
+            for rid, xs in by.items():
+                r = CL.REGION[rid]
+                if r["area"] != area:
+                    continue
+                xs = sorted(xs, key=lambda x: (x[3] is not None, x[3] or 0, x[2]))
+                lis += f'<li><b>{e(r["name"])}</b> ' + " ".join(f'<a href="{rel(p, x[5])}">{e(x[6])}</a>' for x in xs) + "</li>"
+            if lis:
+                rows += f'<h3>{area}</h3><ul class="rc-index">{lis}</ul>'
+        blocks += f'<h2 style="margin-top:32px">새로 올라온 지역 칼럼</h2>{recent}<h2 style="margin-top:32px">지역·동별 칼럼</h2><p>매일 새 지역 글이 올라옵니다.</p>{rows}'
     for g, gname in CL.CD.GROUPS:
         ts = [t for t in CL.TOPIC.values() if t["group"] == g]
         blocks += f'<h2 style="margin-top:32px">{e(gname)}</h2>' + link_cards(p, [("column/" + t["slug"] + ".html", t["title"], t["lead"]) for t in ts])
@@ -1648,6 +1710,170 @@ def build_columns(topic_kws):
              og_photo=case_photo(cs[0]["id"]), og_sub=t["lead"][:60], images=imgs)
 
 
+# ---------------------------------------------------------------- 지역·동 키워드 칼럼 (매일 공개, region_columns.py)
+def region_column_photos(seed, cats, n=3):
+    """강산자원 네이버 블로그(dqaslope)에서 뽑은 전·후 사진 사례. 주제에 맞는 분류를 먼저, 글마다 시작 위치를 달리한다."""
+    blog = [c for c in CASES if c["id"].startswith("a") and c.get("post")]
+    hit = [c for c in blog if c["cat"] in cats]
+    rest = [c for c in blog if c not in hit]
+    k = int(hashlib.md5(seed.encode()).hexdigest(), 16)
+    hit = hit[k % max(1, len(hit)):] + hit[:k % max(1, len(hit))]
+    return (hit + rest)[:n]
+
+
+RC_CATS = {"large-waste": ("household", "moving"), "home-organizing": ("moving", "household", "estate", "trash"),
+           "furniture": ("household",), "estate": ("estate", "moving", "trash")}
+
+
+def rc_contact(where):
+    """카카오톡 상담과 대표번호를 항상 함께 보여준다 (2026-12-05 대표 요청)."""
+    return (f'<div class="rc-contact"><p><b>사진 몇 장이면 가견적이 나옵니다.</b> {e(where) + ' ' if where else ''}주소(동까지), 층수, 엘리베이터 유무와 함께 '
+            f'카카오톡으로 보내 주시거나 대표번호로 전화 주세요. 상담 24시간, 작업은 예약제입니다.</p>'
+            f'<div class="btn-row">{btn_kakao("카카오톡 상담", "칼럼")}{btn_call(B["phone"] + " 전화", "칼럼")}</div></div>')
+
+
+def region_column_sections(p, r, topic, k, off, where, dong):
+    rid = r["slug"]
+    info = RI.REGION_INFO.get(rid, {}).get("official")
+    dl = [d for _, d in __import__("region_columns").dongs(r)]
+    dong_txt = ", ".join(([dong] if dong else []) + [d for d in dl if d != dong][:5])
+    kw = f"{where} {TOPIC_KW[topic]}"
+    sec = []
+    scope = (f"강산자원의 작업 범위는 <b>분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지</b>입니다. "
+             f"내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내해 드립니다.")
+    if topic in ("large-waste", "furniture"):
+        sec.append(("직접 버릴 때: 신고하고 집 밖에 내놓기", f"""
+<p>{e(kw)}는 보통 {e(off)}에 배출 신고를 하고, 수수료를 낸 뒤 받은 신고필증을 물건에 붙여 정해진 장소에 내놓는 순서입니다. 신고는 {e(off)} 홈페이지나 가까운 동 주민센터에서 합니다.</p>
+<ol class="plain-steps">
+<li><b>품목과 크기 확인</b> 장롱·침대·소파·식탁처럼 종량제 봉투에 들어가지 않는 물건인지, 가로·세로·높이가 얼마인지 재 둡니다. 크기에 따라 수수료가 달라지는 경우가 많습니다.</li>
+<li><b>문 폭 확인</b> 큰 장롱이나 일체형 침대는 방문·현관·계단 회전 구간을 못 지나가는 경우가 있습니다. 나눠지는 가구는 분해하면 옮기기 쉽습니다.</li>
+<li><b>배출 신고와 수수료</b> {e(off)} 홈페이지나 동 주민센터에서 품목을 고르고 수수료를 내면 신고필증(스티커 또는 신고번호)이 나옵니다.</li>
+<li><b>배출</b> 신고필증을 잘 보이게 붙여 안내받은 날짜와 장소에 내놓습니다.</li>
+</ol>
+<p>품목별 수수료, 배출 요일, 수거 시간은 지역마다 다르고 바뀌기도 합니다. 이 글에는 확인하지 않은 금액을 적지 않았습니다. 버리기 전에 {e(off)} 공식 안내를 확인하세요.</p>"""))
+    elif topic == "home-organizing":
+        sec.append(("집정리, 이렇게 진행합니다", f"""
+<p>{e(kw)}는 이사 전후, 오래 쌓인 짐 비우기, 집 내놓기 전처럼 한 번에 많은 물건을 정리할 때 찾습니다. 강산자원은 남길 물건과 정리할 물건을 나누고, 정리할 가구·가전·생활짐을 분해해 1층까지 내려드립니다.</p>
+<ol class="plain-steps">
+<li><b>사진 보내기</b> 방마다 한두 장, 큰 가구, 현관·복도·계단 사진을 카카오톡으로 보내 주세요.</li>
+<li><b>무료 견적과 예약</b> 사진으로 물건 양과 작업 조건을 보고 견적을 안내합니다. 날짜와 시간은 예약으로 정하고 저녁·주말·공휴일도 예약할 수 있습니다.</li>
+<li><b>남길 물건 표시</b> 남길 물건은 따로 모아 두거나 스티커로 표시해 주세요. 작업 중 서류·귀중품이 나오면 따로 모아 확인합니다.</li>
+<li><b>분해하고 1층까지</b> 가구는 분해하고 생활짐은 담아서 1층까지 내려드립니다. 집에 안 계셔도 사전 협의 후 진행하고 작업 전후 사진을 보내 드립니다.</li>
+</ol>
+<p>{scope}</p>"""))
+    else:
+        sec.append(("유품정리, 이렇게 진행합니다", f"""
+<p>{e(kw)}는 가족이 보존할 물건(사진, 편지, 서류, 귀중품)과 처분할 범위를 먼저 정하는 데서 시작합니다. 멀리 살아 자주 오기 어려운 가족은 사진으로 확인하며 진행할 수 있습니다.</p>
+<ol class="plain-steps">
+<li><b>남길 물건 정하기</b> 가족이 꼭 남길 물건과 확인이 필요한 서류를 먼저 정해 주세요.</li>
+<li><b>사진 견적</b> 방마다 사진과 큰 가구, 현관·계단 사진을 보내 주시면 무료로 견적을 안내합니다.</li>
+<li><b>예약한 날 작업</b> 작업 중 발견한 서류나 귀중품은 따로 모아 확인합니다. 가족이 오지 못해도 사전 협의 후 진행하고 작업 전후 사진을 보내 드립니다.</li>
+<li><b>1층까지 내려드림</b> 가구·가전·생활짐을 분해해 1층까지 내려드립니다.</li>
+</ol>
+<p>{scope}</p>"""))
+    if info and topic in ("large-waste", "furniture"):
+        pts = "".join(f"<li>{e(x)}</li>" for x in info["points"])
+        sec.append((f"{info['office']} 공식 안내 요약 ({info['checked']} 확인)", f"""
+<p>{e(info['office'])} 공식 페이지에서 확인한 내용입니다. 바뀔 수 있으니 신청 전에 <a href="{e(info['url'])}" rel="nofollow noopener" target="_blank">{e(info['title'])}</a>에서 다시 확인하세요.</p>
+<ul>{pts}</ul><p>{e(info.get('contact', ''))}</p>"""))
+    sec.append(("냉장고·세탁기는 무상 방문 서비스도 있습니다", f"""
+<p>냉장고, 세탁기, 에어컨, TV 같은 대형 폐가전은 폐가전 무상방문수거 서비스(www.edtd.co.kr, 콜센터 1599-0903)를 신청할 수 있습니다. 대상 품목과 조건은 해당 서비스 안내를 따릅니다. 가구와 가전을 함께 정리한다면 가전은 이 서비스로, 가구는 {e(off)} 신고로 나눠 처리하는 방법도 있습니다.</p>"""))
+    sec.append(("직접 할지 맡길지", f"""
+<p>신고는 몇 분이면 끝나지만, 장롱이나 침대를 분해해 계단으로 내리는 일은 다릅니다. 엘리베이터가 없는 빌라, 계단이 좁은 다세대, 짐이 여러 방에 흩어진 집정리에서 특히 그렇습니다.</p>
+<table class="compare"><thead><tr><th></th><th>직접 신고 배출</th><th>강산자원 1층 내려드림</th></tr></thead><tbody>
+<tr><th>신고·수수료</th><td>직접 신청</td><td>내려드린 뒤 배출 방법 안내</td></tr>
+<tr><th>분해·옮기기</th><td>직접</td><td>강산자원이 분해해 1층까지</td></tr>
+<tr><th>잘 맞는 경우</th><td>물건이 한두 개, 옮길 사람이 있을 때</td><td>큰 가구 여러 개, 계단 빌라, 이사·정리 짐</td></tr>
+<tr><th>비용</th><td>{e(off)} 수수료</td><td>기본 10만원부터, 1톤 분량 30~40만원 정도 (<a href="{rel(p, 'price.html')}">비용 기준</a>)</td></tr>
+<tr><th>일정</th><td>배출일에 맞춰</td><td>예약제, 저녁·주말·공휴일 가능</td></tr>
+</tbody></table>
+<p>{e(r['name'])}는 {e(dong_txt) + ' 등 ' if dong_txt else ''}전 지역에 예약으로 방문합니다.</p>"""))
+    return sec, dong_txt
+
+
+TOPIC_KW = {"large-waste": "대형폐기물", "home-organizing": "집정리", "furniture": "가구 버리기", "estate": "유품정리"}
+
+
+def build_region_columns():
+    import region_columns as RC
+    from datetime import datetime, timedelta, timezone
+    today = datetime.now(timezone(timedelta(hours=9))).date()
+    sched = RC.schedule(CL.REGION, today)
+    posts = {x["id"]: x for x in BLOG}
+    published = {RC.path(s, t, i) for _, s, t, i, _ in sched}
+    out = []
+    for d, rid, topic, di, dong in sched:
+        r = CL.REGION[rid]
+        T = RC.TOPICS[topic]
+        k, off = RC.short(r), RC.office(r)
+        where = f"{k} {dong}" if dong else k
+        p = RC.path(rid, topic, di)
+        title = f"{where} {T['kw']}"
+        seed = p
+        h1 = T["h1"][int(hashlib.md5(seed.encode()).hexdigest(), 16) % len(T["h1"])].format(k=where)
+        if topic in ("large-waste", "furniture"):
+            lead = (f"{where} {T['kw']}는 {off}에 배출 신고하고 신고필증을 붙여 내놓으면 됩니다. 직접 옮기기 어려우면 "
+                    f"강산자원이 분해해 1층까지 내려드립니다(기본 10만원부터, 사진 무료 가견적).")
+        else:
+            lead = (f"{where} {T['kw']}, 사진 몇 장으로 무료 견적을 받고 예약한 날 진행합니다. 강산자원은 남길 물건을 확인한 뒤 "
+                    f"가구·가전·생활짐을 분해해 1층까지 내려드립니다. 기본 10만원부터, 1톤 트럭 분량 30~40만원 정도.")
+        PAGE_REGION[0] = r["name"]
+        sec, dong_txt = region_column_sections(p, r, topic, k, off, where, dong)
+        photos = region_column_photos(seed, RC_CATS[topic])
+        figs = ""
+        for c in photos:
+            post = posts.get(c["post"], {})
+            src_link = f' <a href="{e(post["url"])}" rel="noopener" target="_blank">블로그에서 보기</a>' if post.get("url") else ""
+            figs += (f'<figure><img src="{rel(p, "images/pair/" + c["id"] + ".jpg")}" alt="{e(c["title"])} 작업 전후 사진 - 강산자원" '
+                     f'width="900" height="900" loading="lazy" decoding="async"><figcaption>{e(c["title"])}{src_link}</figcaption></figure>')
+        photo_html = (f'<h2>강산자원 작업 전·후 사진</h2><p>강산자원 네이버 블로그에 올린 작업 사진입니다. 촬영 장소가 {e(where)}라는 뜻은 아니고, '
+                      f'어떤 물건을 어떤 상태까지 비우는지 참고로 보세요.</p><div class="pair-gallery">{figs}</div>') if figs else ""
+        faqs = [
+            (f"{where} {T['kw']} 비용은 얼마인가요?", C.PRICE_SHORT + " 구청 신고 수수료는 각 구·시청 안내를 따릅니다."),
+            (f"{where}까지 방문하나요?", f"네. {r['name']} 전 지역에 예약으로 방문합니다." + (f" {dong_txt} 등입니다." if dong_txt else "")),
+            ("작업 범위는 어디까지인가요?", "강산자원은 분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지 작업합니다. 내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내해 드립니다."),
+            ("냉장고·세탁기도 같이 정리할 수 있나요?", "네, 가구와 함께 1층까지 내려드립니다. 직접 버리실 때는 폐가전 무상방문수거 서비스(www.edtd.co.kr, 1599-0903)를 먼저 확인해 보세요."),
+            ("집에 없어도 되나요?", "사전에 협의하면 집에 안 계셔도 진행하고 작업 전후 사진을 보내 드립니다."),
+            ("상담은 어떻게 하나요?", f"카카오톡 채널 ‘강산자원’으로 사진을 보내 주시거나 대표번호 {B['phone']}로 전화 주세요. 24시간 상담합니다."),
+        ]
+        body = "".join(f'<h2>{e(h)}</h2>{x}' for h, x in sec[:1]) + rc_contact(where) + photo_html + \
+            "".join(f'<h2>{e(h)}</h2>{x}' for h, x in sec[1:])
+        items = [("items/wardrobe.html", "장롱"), ("items/bed-mattress.html", "침대·매트리스"), ("items/sofa.html", "소파"),
+                 ("items/fridge.html", "냉장고"), ("items/washer.html", "세탁기"), (f"services/{T['service']}.html", "서비스 안내")]
+        # 같은 지역의 다른 글 (공개된 것만): 동별 글, 다른 주제
+        sib_r = [(RC.path(rid, t2), f"{k} {RC.TOPICS[t2]['kw']}") for t2 in RC.TOPICS if t2 != topic or dong]
+        sib_d = [(RC.path(rid, topic, i), f"{d2} {T['kw']}") for i, d2 in RC.dongs(r) if i != di]
+        sib = [(u, n) for u, n in sib_r + sib_d if u in published]
+        near = [x for x in sched if x[1] != rid and x[2] == topic and x[3] is None and CL.REGION[x[1]]["area"] == r["area"]][:6]
+        chips = lambda lst: '<ul class="chips chips-lg">' + "".join(f'<li><a href="{rel(p, u)}">{e(n)}</a></li>' for u, n in lst) + "</ul>"
+        more = f'<h2>{e(k)} 다른 안내</h2>' + chips([(f"local/{rid}.html", f"{r['name']} 지역 안내")] + sib)
+        if near:
+            more += f'<h2>가까운 지역 {e(T["kw"])}</h2>' + chips([(RC.path(x[1], topic), f"{RC.short(CL.REGION[x[1]])} {T['kw']}") for x in near])
+        main = f"""<section class="section"><div class="wrap"><article class="prose">
+<p class="tag meta"><span>지역 칼럼</span><span>{e(r['name'])}{(' ' + e(dong)) if dong else ''}</span><time datetime="{d.isoformat()}">{d.year}년 {d.month}월 {d.day}일</time></p>
+<p class="lead"><b>{e(lead)}</b></p>
+<div class="btn-row">{btn_kakao("카카오톡 상담", "칼럼 상단")}{btn_call(B["phone"] + " 전화", "칼럼 상단")}</div>
+{body}
+<h2>품목별로 더 보기</h2>{chips(items)}
+<h2>자주 묻는 질문</h2>{faq_html(faqs, open_first=True)}
+{cta_card()}
+{more}
+</article></div></section>"""
+        imgs = [f"images/pair/{c['id']}.jpg" for c in photos]
+        ld = [{"@type": "Article", "headline": title, "description": lead, "inLanguage": "ko-KR",
+               "image": [url(x) for x in imgs], "datePublished": d.isoformat(),
+               "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
+               "dateModified": TODAY, "mainEntityOfPage": url(p)}, faq_ld(faqs)]
+        sub = "사진 무료 견적 · 1층까지 내려드림"
+        page(p, title, lead, main, head(h1, f"카카오톡 ‘강산자원’ · {B['phone']} · 24시간 상담", "지역 칼럼"),
+             crumbs=[("column/index.html", "폐기물 칼럼"), (p, title)], ld=ld,
+             head_title=f"{title} 업체 · 사진 무료 견적 | 강산자원",
+             og_photo=case_photo(photos[0]["id"]) if photos else None, og_sub=sub, images=imgs, lead_thumb=False)
+        out.append((d, rid, topic, di, dong, p, title))
+    PAGE_REGION[0] = ""
+    return out
+
+
 # ---------------------------------------------------------------- 지역별 안내
 def local_title(r, items):
     """지역 페이지 제목. 지역마다 직접 쓴 제목을 쓰고, 없으면 예전 규칙으로 만든다."""
@@ -1695,7 +1921,7 @@ def region_cards(r, items):
     return cards
 
 
-def build_locals(region_kws):
+def build_locals(region_kws, rcol=()):
     p = "local/index.html"
     blocks = ""
     for area in ("서울", "경기", "인천"):
@@ -1764,6 +1990,9 @@ def build_locals(region_kws):
             near_head = f"{r['area']} 다른 지역"
         dongs = clean_dongs(r)
         qa7 = RS.qa(r, CL.office(r), loc_details, loc_cards, info)
+        _mine = sorted([x for x in rcol if x[1] == r["slug"]], key=lambda x: (x[3] is not None, x[3] or 0, x[2]))
+        rc_links = (f'<h3>{e(r["name"])} 동별·주제별 칼럼</h3><ul class="chips chips-lg">' +
+                    "".join(f'<li><a href="{rel(p, x[5])}">{e(x[6])}</a></li>' for x in _mine) + "</ul>") if _mine else ""
         main = f"""
 <section class="section">
   <div class="wrap split">
@@ -1774,6 +2003,7 @@ def build_locals(region_kws):
       {f'<ul class="chips">{"".join(f"<li>{e(d)}</li>" for d in dongs)}</ul>' if dongs else ""}
       <p class="muted">{e(r['name'])} 전 지역으로 출동합니다. 목록은 대표 동 이름이며 목록에 없는 동도 출동합니다. 이 목록은 작업 이력을 뜻하지 않습니다.</p>
       {off_html}
+      {rc_links}
       <h2>③ 현장 상담 때 확인할 조건</h2>
       <p>건물 종류와 내리는 여건에 따라 필요한 인원과 작업 방법이 달라집니다. 상담 때 아래 항목을 확인합니다.</p>
       <div class="table-wrap"><table><thead><tr><th scope="col">확인 항목</th><th scope="col">확인할 내용</th></tr></thead><tbody>{check_html}</tbody></table></div>
@@ -2042,12 +2272,14 @@ if __name__ == "__main__":
     build_videos()
     # build_daily()  # 2026-11-10: 블로그 원문(수거·운반 표현 포함)을 홈페이지에 옮겨 싣지 않음
     build_estimate()
+    build_price()
     build_about()
     build_areas()
     build_guides()
     build_misc()
-    build_columns(TOPIC_KWS)
-    build_locals(REGION_KWS)
+    REGION_COL = build_region_columns()
+    build_columns(TOPIC_KWS, REGION_COL)
+    build_locals(REGION_KWS, REGION_COL)
     build_text_files()
     for _gone in ("cases/detail/eunpyeong-after-move-furniture.html", "cases/detail/cheongdam-office-chairs-evening.html"):
         # 2026-11-10 내린 사례: 옛 주소로 들어오면 작업사례 목록으로 보낸다 (색인 제외)

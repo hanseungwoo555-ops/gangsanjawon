@@ -616,3 +616,18 @@ h2 { letter-spacing: -.01em; }
 .case-single { display: block; border-radius: var(--radius); overflow: hidden; background: var(--line); }
 .case-single img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 .case-insta .tag { color: var(--muted, #6b7280); font-size: .85rem; }
+
+/* 2026-12-05 지역·동 칼럼, 비용 안내 */
+.rc-contact { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding: 16px 0; margin: 28px 0; }
+.rc-contact p { margin: 0 0 12px; }
+.prose .btn-row { margin: 14px 0 22px; }
+.plain-steps { padding-left: 1.3em; }
+.plain-steps li { margin: 0 0 10px; }
+.plain-steps b { margin-right: 6px; }
+.compare { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.compare th, .compare td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+.compare thead th { border-bottom: 2px solid var(--ink); }
+.rc-index { list-style: none; padding: 0; margin: 0; }
+.rc-index li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.rc-index li b { display: inline-block; min-width: 6em; }
+.rc-index a { margin-right: 14px; white-space: nowrap; }
