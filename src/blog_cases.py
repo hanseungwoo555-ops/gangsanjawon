@@ -120,6 +120,11 @@ CAPTION_PAIRS = {
     "224476835008": (2, 5), "224465344566": (2, 6), "224476829356": (2, 6), "224465341767": (3, 6),
     "224465340097": (2, 6), "224465337802": (2, 6), "224465337296": (2, 6), "224465335758": (2, 5),
 }
+# 같은 글의 두 번째 전·후 쌍 (2026-12-05, 사진을 한 장씩 보고 같은 공간인지 확인. 인물이 보이는 사진·구도가 다른 사진은 뺐다)
+CAPTION_PAIRS_MORE = {
+    "224465359314": [(4, 5)], "224465358274": [(2, 3)], "224476840548": [(3, 5)],
+    "224465345544": [(3, 6)], "224465337296": [(3, 7)], "224465337802": [(3, 5)],
+}
 
 
 def _caption(post, src):
@@ -140,10 +145,12 @@ def find_pairs_caption(post):
     if not pick:
         return []
     srcs = {int(b["src"].rsplit("-", 1)[1].split(".")[0]): b["src"] for b in post["blocks"] if b["t"] == "img"}
-    if pick[0] not in srcs or pick[1] not in srcs:
-        return []
-    bs, as_ = srcs[pick[0]], srcs[pick[1]]
-    return [(bs, None, _caption(post, bs), as_, None, _caption(post, as_))]
+    out = []
+    for a, b in [pick] + CAPTION_PAIRS_MORE.get(post["id"], []):
+        if a in srcs and b in srcs:
+            bs, as_ = srcs[a], srcs[b]
+            out.append((bs, None, _caption(post, bs), as_, None, _caption(post, as_)))
+    return out
 
 
 def extract(blog, is_dup=lambda src, post_id: False):
