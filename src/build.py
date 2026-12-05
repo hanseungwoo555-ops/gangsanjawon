@@ -596,10 +596,10 @@ def business_ld():
     return {
         "@type": "LocalBusiness", "@id": url("index.html") + "#business",
         "name": B["name"], "alternateName": B["name_en"],
-        "description": "서울·경기·인천 수도권 폐기물 내려드림·실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 1층까지 내려드리고 실내철거·부분철거 후 잔재를 1층까지 내려드림. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제, 사진을 보고 무료로 견적 안내.",
+        "description": "서울·경기·인천 수도권 폐기물 내려드림·실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 1층까지 내려드리고 실내철거·부분철거 후 잔재를 1층까지 내려드림. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
         "url": url("index.html"), "telephone": B["phone_intl"],
         "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
-        "priceRange": "사진 무료 견적",
+        "priceRange": "₩100,000~",
         "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "00:00", "closes": "23:59"}],
         "areaServed": [{"@type": "AdministrativeArea", "name": n} for n in ("서울특별시", "경기도", "인천광역시")],
         "knowsAbout": ["가구 1층 내려드림", "가전 내려드림", "이사 짐 내려드림", "유품정리", "쓰레기집 정리", "실내철거", "부분철거", "상가 원상복구 철거", "사무실 집기 철거"],
@@ -888,6 +888,7 @@ def build_home():
       <div><dt>누적 현장</dt><dd>10,000건 이상</dd></div>
       <div><dt>상담</dt><dd>24시간</dd></div>
       <div><dt>작업</dt><dd>100% 예약제</dd></div>
+      <div><dt><a href="price.html">비용</a></dt><dd>10만원부터</dd></div>
     </dl>
   </div>
 </section>
@@ -2071,7 +2072,7 @@ def build_locals(region_kws, rcol=()):
         title = local_title(r, items)
         cp = RS.get(r["slug"]) or {}
         h1_text = cp.get("h1") or title
-        desc = cp.get("desc") or f"{r['name']} 가구·가전·짐 1층까지 내려드림, 실내철거. 확인할 조건, 지역 사례, 견적 준비사항. 강산자원 사진 무료 견적."
+        desc = cp.get("desc") or f"{r['name']} 가구·가전·짐 1층까지 내려드림, 실내철거. 기본 10만원부터, 동별 안내와 지역 사례. 강산자원 사진 무료 가견적."
         lead_text = cp.get("lead") or f"강산자원은 {r['name']} 가정집·사무실·상가에서 폐기물 수거와 1층까지 내려드림, 실내철거 작업을 합니다. 사진으로 무료 견적을 안내하고 작업은 예약한 날짜에 진행합니다."
         PAGE_REGION[0] = r["name"]
         cards = region_cards(r, items)
@@ -2288,6 +2289,7 @@ def build_text_files():
 
 ## 안내
 - [무료견적·작업 절차]({url("estimate.html")})
+- [폐기물 처리 비용]({url("price.html")}): 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도
 - [현장 영상]({url("videos.html")})
 - [고객 후기]({url("reviews.html")})
 - [자주 묻는 질문]({url("faq.html")})
