@@ -31,6 +31,7 @@ SKIP_POSTS = {"224444069357", "224444047796", "224444905249", "224458237063"}  #
 CAT_RULES = [
     ("estate", ("유품",)), ("trash", ("쓰레기",)),
     ("office", ("사무실", "사무용", "파티션", "학원", "책상수거")),
+    ("household", ("가전제품철거", "소파철거", "장롱철거", "선반철거")),  # 가구·가전을 뜯어 내리는 글은 실내철거가 아니다
     ("demolition", ("철거", "인테리어", "공사폐기물", "공사 폐기물")),
     ("outdoor", ("화분", "옥상", "지하창고", "창고", "놀이기구", "베란다")),
     ("moving", ("이사", "이삿짐")),
@@ -107,13 +108,51 @@ def find_pairs(post):
     return pairs
 
 
+# 2026-11 이후 글은 사진 설명이 문장형이라 자동으로 전·후를 가리기 어렵다.
+# 사진 설명을 사람이 읽고 같은 공간의 (작업 전 사진 번호, 작업 후 사진 번호)를 골라 둔다. (2026-12-05)
+# 제외: 트럭·작업 중 사진만 있는 글, 설명에 '라벨·연락처·인물 가림 필요'라고 적힌 사진
+CAPTION_PAIRS = {
+    "224465360510": (2, 3), "224465360103": (2, 3), "224465359314": (2, 3), "224465358274": (4, 7),
+    "224465357667": (2, 3), "224465355037": (2, 3), "224465354327": (2, 3), "224465353898": (2, 3),
+    "224465352583": (2, 3), "224465352123": (2, 3), "224465350998": (2, 3), "224465349655": (2, 3),
+    "224476846182": (2, 3), "224465349181": (2, 3), "224476844666": (3, 4), "224465347829": (2, 3),
+    "224476842384": (2, 3), "224476840548": (2, 4), "224476838675": (4, 5), "224465345544": (2, 5),
+    "224476835008": (2, 5), "224465344566": (2, 6), "224476829356": (2, 6), "224465341767": (3, 6),
+    "224465340097": (2, 6), "224465337802": (2, 6), "224465337296": (2, 6), "224465335758": (2, 5),
+}
+
+
+def _caption(post, src):
+    bl = post["blocks"]
+    i = next(k for k, b in enumerate(bl) if b.get("src") == src)
+    nxt = next((c for c in bl[i + 1:i + 3] if c["t"] != "img"), {})
+    cap = (nxt.get("text") or "").strip()
+    cap = re.sub(r"^사진 ?\d+ ?· ?", "", cap)
+    cap = re.sub(r"^[^|·,]{0,12}(전|후|뒤|상태|사진)[^|·,]{0,6} ?[|·,] ?", "", cap)
+    cap = re.split(r"(?<=[.。])\s", cap)[0].rstrip(".")
+    for a, b in (("전자료", "모습"), ("전사진", "모습"), ("후사진", "모습"), ("후전경", "전경"), ("실내 모습", "실내"), ("수납가구이", "수납가구가")):
+        cap = cap.replace(a, b)
+    return _clean(cap)
+
+
+def find_pairs_caption(post):
+    pick = CAPTION_PAIRS.get(post["id"])
+    if not pick:
+        return []
+    srcs = {int(b["src"].rsplit("-", 1)[1].split(".")[0]): b["src"] for b in post["blocks"] if b["t"] == "img"}
+    if pick[0] not in srcs or pick[1] not in srcs:
+        return []
+    bs, as_ = srcs[pick[0]], srcs[pick[1]]
+    return [(bs, None, _caption(post, bs), as_, None, _caption(post, as_))]
+
+
 def extract(blog, is_dup=lambda src, post_id: False):
     """블로그 글 목록 → 자동 사례 목록 (최신 글 먼저). is_dup(사진, 글 id)가 참이면 그 쌍은 건너뛴다."""
     out = []
     for post in blog:
         if post["id"] in SKIP_POSTS:
             continue
-        pairs = [p for p in find_pairs(post) if not (is_dup(p[0], post["id"]) or is_dup(p[3], post["id"]))
+        pairs = [p for p in (find_pairs(post) or find_pairs_caption(post)) if not (is_dup(p[0], post["id"]) or is_dup(p[3], post["id"]))
                  and not SF.DROP.search(p[2] + " " + p[5])]  # 차량·적재 장면은 빼기
         if not pairs:
             continue
