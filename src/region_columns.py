@@ -98,21 +98,34 @@ DONG_TOPICS = ("home-organizing", "large-waste", "estate")
 REGION_MORE = ("estate", "trash-house", "furniture")
 
 
+PUBLISHED_PREFIX = 30  # 2026-12-05~07 에 이미 공개된 앞부분(지역 15곳 × 대형폐기물·집정리). 순서를 바꾸지 말 것.
+EXTRA = {datetime.date(2026, 12, 7): 6}  # 2026-12-07 대표 요청: 동 페이지가 바로 보이도록 마포구 동 글을 하루 더 얹음
+
+
 def plan(regions):
     """공개 순서대로 (지역 slug, 주제, 동 순번 또는 None, 동 이름 또는 None).
-    ① 모든 지역 × 대형폐기물·집정리 (2026-12-05 첫날 20편이 여기 앞부분)
-    ② 지역을 돌아가며 한 편씩: 지역의 나머지 주제 → 그 지역 동별 글(집정리·대형폐기물·유품정리)."""
+    ① 이미 공개된 30편 (지역 × 대형폐기물·집정리, ORDER 앞 15곳)
+    ② 마포구 동 집정리 6편 (12/7 추가분)
+    ③ 지역을 돌아가며 한 편씩. 지역마다: 아직 없는 지역 글(대형폐기물·집정리) → 동별 집정리 → 동별 대형폐기물 → 동별 유품정리,
+       지역의 나머지 주제(유품정리·쓰레기집·가구)는 사이사이에."""
     rs = [regions[s] for s in ORDER if s in regions]
-    out = []
+    base = []
     for r in rs:
-        out += [(r["slug"], "large-waste", None, None), (r["slug"], "home-organizing", None, None)]
+        base += [(r["slug"], "large-waste", None, None), (r["slug"], "home-organizing", None, None)]
+    out = base[:PUBLISHED_PREFIX]
+    done = set(out)
+    mapo = regions.get("mapo")
+    if mapo:
+        out += [("mapo", "home-organizing", i, d) for i, d in dongs(mapo)[:6]]
+    done |= set(out)
     queues = []
     for r in rs:
-        # 동마다 먼저 한 편씩(집정리) 올려 지역 안내의 동 목록이 빨리 링크로 바뀌게 하고, 지역 주제 글은 사이사이에
-        q = [(r["slug"], t, i, d) for t in DONG_TOPICS for i, d in dongs(r)]
+        q = [x for x in base if x[0] == r["slug"] and x not in done]
+        dq = [(r["slug"], t, i, d) for t in DONG_TOPICS for i, d in dongs(r)]
+        dq = [x for x in dq if x not in done]
         for n, t in enumerate(REGION_MORE):
-            q.insert(min(len(q), 3 + n * 8), (r["slug"], t, None, None))
-        queues.append(q)
+            dq.insert(min(len(dq), 3 + n * 8), (r["slug"], t, None, None))
+        queues.append(q + dq)
     while any(queues):
         for q in queues:
             if q:
@@ -121,10 +134,16 @@ def plan(regions):
 
 
 def pub_date(n):
-    """n 번째 글(0부터)의 공개일."""
+    """n 번째 글(0부터)의 공개일. 첫날 FIRST_DAY 편, 이후 하루 PER_DAY 편 (EXTRA 날은 그만큼 더)."""
     if n < FIRST_DAY:
         return START
-    return START + datetime.timedelta(days=1 + (n - FIRST_DAY) // PER_DAY)
+    d, left = START + datetime.timedelta(days=1), n - FIRST_DAY
+    while True:
+        cap = PER_DAY + EXTRA.get(d, 0)
+        if left < cap:
+            return d
+        left -= cap
+        d += datetime.timedelta(days=1)
 
 
 def schedule(regions, today):
