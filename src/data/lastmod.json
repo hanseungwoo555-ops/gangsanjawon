@@ -272,8 +272,8 @@
 "date": "2026-12-05"
 },
 "column/index.html": {
-"hash": "16356155de7f503d",
-"date": "2026-12-06"
+"hash": "87c012d2f51a56e5",
+"date": "2026-12-07"
 },
 "column/interior-demo.html": {
 "hash": "5824716ac40db657",
@@ -292,12 +292,36 @@
 "date": "2026-12-05"
 },
 "column/mapo-home-organizing.html": {
-"hash": "f96ee307b887e2c7",
-"date": "2026-12-06"
+"hash": "86b348d010d08b42",
+"date": "2026-12-07"
 },
 "column/mapo-large-waste.html": {
 "hash": "1ea8921610f7193d",
 "date": "2026-12-06"
+},
+"column/mapo/d0-home-organizing.html": {
+"hash": "048cdd43c9fa1678",
+"date": "2026-12-07"
+},
+"column/mapo/d1-home-organizing.html": {
+"hash": "c1e63fb57abff386",
+"date": "2026-12-07"
+},
+"column/mapo/d2-home-organizing.html": {
+"hash": "5c98e48803eb1cf8",
+"date": "2026-12-07"
+},
+"column/mapo/d3-home-organizing.html": {
+"hash": "fccb57885b970d0e",
+"date": "2026-12-07"
+},
+"column/mapo/d4-home-organizing.html": {
+"hash": "46f403029d5ef10a",
+"date": "2026-12-07"
+},
+"column/mapo/d5-home-organizing.html": {
+"hash": "4ad0d5aa6c8be37a",
+"date": "2026-12-07"
 },
 "column/massage-chair.html": {
 "hash": "a7dfdff806888fb6",
@@ -640,8 +664,8 @@
 "date": "2026-12-05"
 },
 "local/mapo.html": {
-"hash": "75bff72af9200783",
-"date": "2026-12-05"
+"hash": "6a65f69089487f83",
+"date": "2026-12-07"
 },
 "local/namdong.html": {
 "hash": "109fb43e9054c360",
