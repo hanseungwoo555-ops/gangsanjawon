@@ -73,3 +73,22 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
     }
   }, { passive: true });
 })();
+
+// 카카오톡 채널 추가 팝업: 닫으면 오늘 하루 안 보임 (2026-12-11 대표 요청)
+(function () {
+  var pop = document.getElementById("kakao-popup");
+  if (!pop) return;
+  var key = "gs-popup-hide";
+  var today = new Date().toISOString().slice(0, 10);
+  try { if (localStorage.getItem(key) === today) return; } catch (e) {}
+  function close() {
+    pop.hidden = true;
+    try { localStorage.setItem(key, today); } catch (e) {}
+  }
+  setTimeout(function () { pop.hidden = false; }, 1200);
+  pop.addEventListener("click", function (ev) {
+    if (ev.target === pop || ev.target.hasAttribute("data-popup-close")) close();
+  });
+  pop.querySelector("a").addEventListener("click", function () { setTimeout(close, 300); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !pop.hidden) close(); });
+})();

@@ -175,58 +175,91 @@ def case_pair(photo):
     return case_photo(m.group(1), "before"), case_photo(m.group(1), "after")
 
 
-def paste_pair(im, pair, box):
-    """box 영역에 작업 전·후 사진을 나란히 붙이고 라벨을 단다. pair 세 번째 값이 있으면 그 라벨을 쓴다."""
+def paste_pair(im, pair, box, big=False):
+    """box 영역에 작업 전·후 사진을 나란히 붙이고 라벨을 단다. pair 세 번째 값이 있으면 그 라벨을 쓴다.
+    big=True 면 검색 결과 작은 카드에서도 읽히도록 라벨을 크게, 가운데 선 가까이에 단다 (정사각형으로 잘려도 남게)."""
     labels = pair[2] if len(pair) > 2 else ("작업 전", "작업 후")
     pair = pair[:2]
     x0, y0, x1, y1 = box
     half = (x1 - x0) // 2
     d = ImageDraw.Draw(im)
-    fl = ImageFont.truetype(FONT_B, max(18, (y1 - y0) // 26))
-    for i, (src, label) in enumerate(zip(pair, labels)):
+    fl = ImageFont.truetype(FONT_D if big else FONT_B, max(18, (y1 - y0) // (11 if big else 26)))
+    for i, src in enumerate(pair):
         ph = ImageOps.fit(Image.open(src).convert("RGB"), (half, y1 - y0), Image.LANCZOS)
         im.paste(ph, (x0 + i * half, y0))
+    d.rectangle((x0 + half - 4, y0, x0 + half + 4, y1), fill="#f6c945")
+    for i, label in enumerate(labels):
         tw = d.textlength(label, font=fl)
-        bx, by = x0 + i * half + 16, y0 + 16
-        d.rounded_rectangle((bx, by, bx + tw + 24, by + fl.size + 16), radius=8, fill="#f6c945" if i else "#15211b")
-        d.text((bx + 12, by + 6), label, font=fl, fill="#1b1600" if i else "#ffffff")
-    d.rectangle((x0 + half - 3, y0, x0 + half + 3, y1), fill="#f6c945")
+        pad = fl.size // 3
+        bw, bh = tw + pad * 2, fl.size + pad * 2
+        if big:  # 가운데 선 양옆
+            bx = x0 + half - 10 - bw if i == 0 else x0 + half + 10
+        else:
+            bx = x0 + i * half + 16
+        by = y0 + 16
+        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=pad, fill="#f6c945" if i else "#15211b")
+        d.text((bx + pad, by + pad - fl.size // 10), label, font=fl, fill="#1b1600" if i else "#ffffff")
+
+
+def photo_band(im, title, sub, band_h):
+    """사진 아래쪽 밝은 띠에 제목·전화번호를 크게 넣는다 (모바일 검색 결과에서도 눈에 띄게)."""
+    W, H = im.size
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, H - band_h, W, H), fill="#f6c945")
+    t = title.split(":")[0].replace("·", ", ").replace("\n", " ").strip()  # 긴 사례 제목은 앞부분만
+    maxw = min(W - 64, H - 40)  # 정사각형으로 잘려도 제목이 다 보이도록 가운데 정사각형 폭 안에
+    size = int(band_h * 0.42)
+    ft = ImageFont.truetype(FONT_D, size)
+    while d.textlength(t, font=ft) > maxw and size > int(band_h * 0.34):
+        size -= 2; ft = ImageFont.truetype(FONT_D, size)
+    while d.textlength(t, font=ft) > maxw and ", " in t:  # 길면 쉼표 앞까지만 (글자를 작게 줄이기보다 크게 보이게)
+        t = t.rsplit(", ", 1)[0]
+    while d.textlength(t, font=ft) > maxw and size > 36:
+        size -= 2; ft = ImageFont.truetype(FONT_D, size)
+    if d.textlength(t, font=ft) > maxw:
+        while d.textlength(t + "…", font=ft) > maxw:
+            t = t[:-1]
+        t += "…"
+    # 검색 결과가 가운데를 정사각형으로 잘라 보여주므로 글자는 가운데 정렬
+    d.text((W // 2, H - band_h + int(band_h * 0.36)), t, font=ft, fill="#15211b", anchor="mm")
+    fs = ImageFont.truetype(FONT_B, int(band_h * 0.18))
+    while d.textlength(sub, font=fs) > W - 64:
+        fs = ImageFont.truetype(FONT_B, fs.size - 2)
+    d.text((W // 2, H - int(band_h * 0.22)), sub, font=fs, fill="#3b3200", anchor="mm")
+
+
+_BRIGHT = []
+
+
+def bright_cases():
+    """검색 결과에서 눈에 띄도록 작업 전·후 사진이 둘 다 밝은 사례만 고른다 (어두운 지하·야간 사진 제외)."""
+    if not _BRIGHT:
+        for c in CASES:
+            try:
+                m = min(ImageStat.Stat(Image.open(case_photo(c["id"], sd)).convert("L").resize((64, 64))).mean[0] for sd in ("before", "after"))
+            except OSError:
+                continue
+            if m > 120:
+                _BRIGHT.append(c)
+        if not _BRIGHT:
+            _BRIGHT.extend(CASES)
+    return _BRIGHT
 
 
 def make_og(key, title, sub, photo):
-    """1200x630 공유 이미지. 사례 사진이면 작업 전·후를 나란히 넣는다. 네이버·카카오·구글 썸네일에 쓰인다."""
+    """1200x630 공유 이미지. 작업 전·후 사진을 화면 가득 넣고 아래 밝은 띠에 제목을 넣는다.
+    네이버 검색 결과는 이 이미지를 정사각형으로 잘라 보여주므로, 어느 부분이 잘려도 사진과 라벨이 보이게 한다."""
     out_rel = f"images/og/{key}.jpg"
     out = os.path.join(DIST, out_rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     pair = case_pair(photo)
-    W, H = 1200, 630
-    PW = 660 if pair else 520
+    W, H, band = 1200, 630, 150
     im = Image.new("RGB", (W, H), "#1c5a3e")
     if pair:
-        paste_pair(im, pair, (W - PW, 0, W, H))
+        paste_pair(im, pair, (0, 0, W, H - band), big=True)
     elif isinstance(photo, str) and os.path.exists(photo):
-        im.paste(ImageOps.fit(Image.open(photo).convert("RGB"), (PW, H), Image.LANCZOS), (W - PW, 0))
-    d = ImageDraw.Draw(im)
-    x, maxw = 56, W - PW - 56 - 36
-    d.text((x, 52), "강산자원", font=ImageFont.truetype(FONT_D, 38), fill="#f6c945")
-    title = title.replace("·", ", ")  # 제목 글꼴에 가운뎃점이 없다
-    size = 60
-    while True:
-        ft = ImageFont.truetype(FONT_D, size)
-        lines = [ln for part in title.split("\n") for ln in wrap_px(d, part, ft, maxw)]
-        if len(lines) <= 3 or size <= 40:
-            break
-        size -= 4
-    y = 132
-    for ln in lines[:3]:
-        d.text((x, y), ln, font=ft, fill="#ffffff"); y += int(size * 1.22)
-    fs = ImageFont.truetype(FONT_B, 24)
-    y += 12
-    for ln in wrap_px(d, sub, fs, maxw)[:3]:
-        d.text((x, y), ln, font=fs, fill="#d9eadf"); y += 36
-    d.text((x, H - 128), "30년 경력 · 사진 무료 견적", font=ImageFont.truetype(FONT_B, 22), fill="#cfe3d8")
-    d.rounded_rectangle((x, H - 92, x + 320, H - 40), radius=26, fill="#f6c945")
-    d.text((x + 160, H - 66), "전화 010-6338-4016", font=ImageFont.truetype(FONT_B, 26), fill="#1b1600", anchor="mm")
+        im.paste(ImageOps.fit(Image.open(photo).convert("RGB"), (W, H - band), Image.LANCZOS), (0, 0))
+    photo_band(im, title, "강산자원 · 30년 경력 · 사진 무료 견적 010-6338-4016", band)
     im.save(out, quality=86, optimize=True, progressive=True)
     return out_rel
 
@@ -239,17 +272,10 @@ def make_thumb(key, title, photo):
     out_rel = f"images/thumb/{key}.jpg"
     out = os.path.join(DIST, out_rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    S, band = 1000, 150
+    S, band = 1000, 190
     im = Image.new("RGB", (S, S), "#1c5a3e")
-    paste_pair(im, pair, (0, 0, S, S - band))
-    d = ImageDraw.Draw(im)
-    t = title.replace("·", ", ")
-    size = 52
-    ft = ImageFont.truetype(FONT_D, size)
-    while d.textlength(t, font=ft) > S - 80 and size > 30:
-        size -= 4; ft = ImageFont.truetype(FONT_D, size)
-    d.text((40, S - band + 26), t, font=ft, fill="#ffffff")
-    d.text((40, S - 52), "강산자원 · 30년 경력 · 010-6338-4016", font=ImageFont.truetype(FONT_B, 26), fill="#f6c945")
+    paste_pair(im, pair, (0, 0, S, S - band), big=True)
+    photo_band(im, title, "강산자원 · 사진 무료 견적 010-6338-4016", band)
     im.save(out, quality=86, optimize=True, progressive=True)
     return out_rel
 
@@ -407,6 +433,9 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         full_title = fit(title, 40 - len(" | 강산자원")) + " | 강산자원"
     desc = fit(desc, 80)
     og_key = "home" if path == "index.html" else re.sub(r"[^a-z0-9]+", "-", path.replace(".html", "").lower()).strip("-")
+    if not og_photo and path != "index.html" and CASES:  # 대표 사진이 없는 페이지는 페이지마다 다른 실제 전후 사진을 쓴다
+        pool = bright_cases()
+        og_photo = case_photo(pool[int(hashlib.md5(path.encode()).hexdigest(), 16) % len(pool)]["id"], "after")
     og_rel = make_og(og_key, title if path != "index.html" else "버리기 힘든 짐,\n한 번에 비워드립니다",
                      og_sub or desc[:70], og_photo or DEFAULT_PHOTO)
     thumb_rel = None
@@ -567,6 +596,12 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
   </div>
 </footer>
 <div class="actionbar">{btn_call("전화하기", loc="고정")}{btn_kakao("카톡 사진견적", loc="고정")}</div>
+<div class="popup" id="kakao-popup" role="dialog" aria-modal="true" aria-label="카카오톡 채널 추가 안내" hidden>
+  <div class="popup-box">
+    <a href="{B["kakao_channel"]}" target="_blank" rel="noopener" data-loc="팝업"><img src="{r("images/popup/kakao-plus.jpg")}" alt="강산자원 카톡플친 추가하고 무료 견적 받자. 사진만 보내면 견적 받기 가능, 100% 예약제" width="720" height="720"></a>
+    <button type="button" class="popup-close" data-popup-close>닫기 · 오늘 하루 보지 않기</button>
+  </div>
+</div>
 <script src="{r("assets/site.js")}" defer></script>
 </body>
 </html>
@@ -606,6 +641,7 @@ def business_ld():
         "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
         "priceRange": "₩100,000~",
         "taxID": B["biz_no"],
+        "aggregateRating": {"@type": "AggregateRating", "ratingValue": B["daangn_rating"][0], "reviewCount": B["daangn_rating"][1], "bestRating": "5", "worstRating": "1"},
         "identifier": {"@type": "PropertyValue", "propertyID": "사업자등록번호", "value": B["biz_no"]},
         "employee": {"@type": "Person", "name": B["ceo"], "jobTitle": "대표"},
         "address": [{"@type": "PostalAddress", "addressRegion": a, "addressLocality": b, "addressCountry": "KR"} for a, b in B["locations"]],
@@ -1691,10 +1727,11 @@ def make_pair_images():
             sm.save(os.path.join(sm_dir, f"{c['id']}-{side}.jpg"), quality=78, optimize=True, progressive=True)
         sq_dir = os.path.join(DIST, "images", "cases", "sq")
         os.makedirs(sq_dir, exist_ok=True)
-        ImageOps.fit(Image.open(case_photo(c["id"], "after")).convert("RGB"), (360, 360), Image.LANCZOS).save(
-            os.path.join(sq_dir, f"{c['id']}.jpg"), quality=78, optimize=True, progressive=True)
+        sq = Image.new("RGB", (360, 360), "#1c5a3e")  # 검색 사진 카드용: 작은 크기에서도 전·후가 보이게
+        paste_pair(sq, (case_photo(c["id"], "before"), case_photo(c["id"], "after"), ("전", "후")), (0, 0, 360, 360), big=True)
+        sq.save(os.path.join(sq_dir, f"{c['id']}.jpg"), quality=80, optimize=True, progressive=True)
         im = Image.new("RGB", (900, 900), "#1c5a3e")
-        paste_pair(im, (case_photo(c["id"], "before"), case_photo(c["id"], "after")), (0, 0, 900, 900))
+        paste_pair(im, (case_photo(c["id"], "before"), case_photo(c["id"], "after")), (0, 0, 900, 900), big=True)
         im.save(os.path.join(out_dir, f"{c['id']}.jpg"), quality=84, optimize=True, progressive=True)
 
 
@@ -2393,7 +2430,7 @@ def build_misc():
     reviews = "".join(f'<blockquote class="review"><p>{e(t)}</p><footer>네이버 플레이스 후기, {e(k)}</footer></blockquote>' for k, t in C.NAVER_REVIEWS)
     reviews += "".join(f'<blockquote class="review"><p>{e(t)}</p><footer>당근 동네업체 후기, {e(k)}</footer></blockquote>' for k, t in C.REVIEWS)
     page(p, "고객 후기", f"강산자원 고객 후기. 네이버 플레이스 평점 {B['naver_rating']}, 네이버 플레이스·당근 동네업체에 고객들이 남긴 후기를 원문 그대로 옮겼습니다.",
-         f"""<section class="section"><div class="wrap"><div class="prose" style="margin-bottom:24px"><p class="note"><strong>네이버 플레이스 평점 {B['naver_rating']}</strong> (2026년 12월 11일 확인)</p><p>네이버 플레이스와 당근 동네업체에 고객이 남긴 후기 중 일부를 원문 그대로 옮겼습니다. 작성자 닉네임과 프로필 사진은 싣지 않았습니다.</p></div><div class="reviews">{reviews}</div>
+         f"""<section class="section"><div class="wrap"><div class="prose" style="margin-bottom:24px"><p class="note"><strong>네이버 플레이스 평점 {B['naver_rating']} · 당근 동네업체 평점 {B['daangn_rating'][0]} (후기 {B['daangn_rating'][1]}개)</strong> (2026년 12월 11일 확인)</p><p>네이버 플레이스와 당근 동네업체에 고객이 남긴 후기 중 일부를 원문 그대로 옮겼습니다. 작성자 닉네임과 프로필 사진은 싣지 않았습니다.</p></div><div class="reviews">{reviews}</div>
 <div class="btn-row" style="margin-top:28px"><a class="btn btn-ghost" href="{B['daangn']}" target="_blank" rel="noopener">당근에서 후기 더 보기</a><a class="btn btn-ghost" href="{B['naver_place']}" target="_blank" rel="noopener">네이버 플레이스 리뷰 보기</a><a class="btn btn-ghost" href="{B['google_map']}" target="_blank" rel="noopener">구글 지도 리뷰 보기</a></div></div></section>""",
          head("고객 후기", "강산자원에 작업을 맡긴 고객분들이 남겨주신 이야기입니다."), crumbs=[(p, "고객 후기")], og_sub="당근·네이버 플레이스 고객 후기")
 
