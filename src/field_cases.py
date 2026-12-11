@@ -1188,3 +1188,64 @@ _C4 = [
         ["소파 크기(인용)를 알려 주세요."]),
 ]
 DETAILS += _C4
+
+
+# 세 번째·네 번째 묶음: 대표가 확인해 준 동네·작업 인원·작업 시간 (2026-12-11)
+_INFO3 = {
+    "booth-front-plant-pots-clear": ("seodaemun", "서울 서대문구", "연희동", 1, "30분"),  # 2025-12-31
+    "oneroom-sliding-mirror-wardrobe": ("eunpyeong", "서울 은평구", "진관동", 2, "1시간"),  # 2026-01-07
+    "apartment-move-out-whole-house": ("eunpyeong", "서울 은평구", "수색동", 5, "3시간"),  # 2026-01-18
+    "bed-mattress-storage-frame": ("eunpyeong", "서울 은평구", "갈현동", 2, "1시간"),  # 2026-01-23
+    "window-metal-rack-bags-clear": ("eunpyeong", "서울 은평구", "불광동", 2, "1시간"),  # 2026-01-26
+    "apartment-white-leather-corner-sofa": ("yangcheon", "서울 양천구", "목동", 2, "1시간"),  # 2026-01-27
+    "kids-room-wardrobe-desk-chair": ("yangcheon", "서울 양천구", "신정동", 3, "1시간"),  # 2026-01-29
+    "apartment-elevator-hall-clutter": ("yangcheon", "서울 양천구", "신월동", 2, "1시간"),  # 2026-02-03
+    "house-wardrobe-bed-mattress-cabinet": ("mapo", "서울 마포구", "아현동", 3, "2시간"),  # 2026-02-04
+    "carved-wood-wardrobe-stone-bed": ("mapo", "서울 마포구", "동교동", 4, "1시간"),  # 2026-02-07
+    "villa-piloti-bags-junk-clear": ("mapo", "서울 마포구", "서강동", 2, "1시간"),  # 2026-02-07
+    "leather-sofa-bed-living-room": ("mapo", "서울 마포구", "대흥동", 2, "1시간"),  # 2026-02-08
+    "newbuild-white-storage-bed-sliding-wardrobe": ("mapo", "서울 마포구", "용강동", 2, "1시간"),  # 2026-02-10
+    "oneroom-move-bed-chair-trash-bags": ("yeongdeungpo", "서울 영등포구", "여의도동", 2, "1시간"),  # 2026-02-11
+    "pine-bookshelf-desk-mesh-chair": ("yeongdeungpo", "서울 영등포구", "당산동", 3, "1시간"),  # 2026-02-11
+    "living-room-hoarding-bags-boxes": ("yeongdeungpo", "서울 영등포구", "문래동", 2, "1시간"),  # 2026-02-15
+    "fabric-sofa-bookcase-wardrobe-rooms": ("yeongdeungpo", "서울 영등포구", "양평동", 3, "1시간"),  # 2026-02-19
+    "books-stacks-empty-bookcase-clear": ("yeongdeungpo", "서울 영등포구", "여의동", 3, "2시간"),  # 2026-02-24
+    "kids-room-bunk-bed-desks": ("yeongdeungpo", "서울 영등포구", "대림동", 3, "1시간 30분"),  # 2026-03-01
+    "villa-room-chair-drying-rack-boxes": ("yeongdeungpo", "서울 영등포구", "영등포동", 2, "1시간"),  # 2026-03-01
+    "large-apartment-move-out-fridge-washer-racks": ("yeongdeungpo", "서울 영등포구", "도림동", 3, "2시간"),  # 2026-03-05
+    "office-corridor-books-documents": ("seocho", "서울 서초구", "서초동", 3, "2시간"),  # 2026-03-11
+    "academy-office-locker-shelf-clear": ("seocho", "서울 서초구", "반포동", 2, "1시간"),  # 2026-03-11
+    "builtin-style-large-wardrobe-drawers": ("seocho", "서울 서초구", "방배동", 2, "1시간"),  # 2026-03-14
+    "office-desks-chairs-cables-clear": ("seocho", "서울 서초구", "양재동", 2, "1시간 30분"),  # 2024-11-14
+    "crowded-house-fridge-bathroom-hallway": ("seocho", "서울 서초구", "잠원동", 4, "1시간 30분"),  # 2024-12-14
+    "villa-mold-room-bookcase-veranda": ("seocho", "서울 서초구", "내곡동", 4, "2시간"),  # 2025-01-02
+    "large-apartment-kids-items-kitchen-bath": ("seocho", "서울 서초구", "우면동", 2, "2시간"),  # 2025-02-08
+    "small-room-single-bed": ("seocho", "서울 서초구", "반포본동", 2, "1시간 30분"),  # 2025-02-15
+    "carved-brown-wardrobe-drawer-chest": ("seocho", "서울 서초구", "방배본동", 2, "1시간 30분"),  # 2025-02-17
+    "apartment-bed-leather-sofa-balcony-boxes": ("gangseo", "서울 강서구", "화곡동", 3, "2시간"),  # 2025-03-09
+    "white-dresser-wardrobe-bed-frame-rooms": ("gangseo", "서울 강서구", "마곡동", 3, "1시간 30분"),  # 2025-03-19
+    "desk-drawer-bookcase-room": ("gangseo", "서울 강서구", "발산동", 3, "1시간"),  # 2025-03-21
+    "oneroom-kitchen-bathroom-living-clear": ("gangseo", "서울 강서구", "염창동", 3, "2시간"),  # 2025-04-05
+    "rooftop-furniture-bags-exercise-bike": ("goyang", "서울 고양시 덕양구", "화정동", 3, "1시간"),  # 2025-04-27
+    "apartment-bed-tall-wardrobe-rooms": ("goyang", "서울 고양시 일산동구", "백석동", 3, "2시간"),  # 2025-05-08
+    "apartment-bed-frame-drawer-rack": ("goyang", "서울 고양시 일산동구", "풍산동", 3, "1시간 30분"),  # 2025-05-30
+    "house-room-big-chair-nightstand": ("gwangmyeong", "경기 광명시", "철산동", 3, "1시간"),  # 2025-07-09
+    "bedroom-storage-bed-frame-dismantle": ("gwangmyeong", "경기 광명시", "하안동", 3, "1시간"),  # 2025-12-06
+    "studio-gray-sofa-shelves-closet": ("yongsan", "서울 용산구", "한남동", 3, "2시간"),  # 2025-12-09
+    "dressroom-system-hanger-wardrobe-frames": ("yongsan", "서울 용산구", "이태원동", 3, "1시간"),  # 2025-12-13
+    "low-wood-bed-frame-room": ("yongsan", "서울 용산구", "이촌동", 2, "1시간"),  # 2025-12-23
+    "pine-wardrobe-white-drawers-leather-sofa": ("yongsan", "서울 용산구", "효창동", 3, "2시간"),  # 2025-12-26
+}
+for _d in DETAILS:
+    if _d["slug"] not in _INFO3:
+        continue
+    _rid, _gu, _dong, _n, _h = _INFO3[_d["slug"]]
+    _gu_short = " ".join(_gu.split()[1:])
+    _d["region"], _d["dong"] = _rid, _dong
+    _d["place"] = f"{_gu} {_dong} {_d['place']}"
+    _d["title"] = f"{_gu_short} {_dong} " + _d["title"]
+    _d["summary"] = _d["summary"].replace("일 ", f"일 {_gu} {_dong} ", 1).rstrip(".").removesuffix("입니다") + f"입니다. {_n}명이 {_h} 동안 작업했습니다."
+    _d["site"] = [(k, (f"{_gu} {_dong}" if k == "지역" else f"{_n}명" if k == "작업 인원" else _h if k == "작업 시간" else v))
+                  for k, v in _d["site"]]
+    _d["site"].insert(2, ("장소", _d["place"].split(_dong, 1)[1].strip()))
+    _d["scope_note"] = _d["scope_note"].replace(NOTE_FILE, NOTE_FILE2)
