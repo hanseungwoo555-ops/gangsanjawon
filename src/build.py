@@ -104,6 +104,11 @@ def has_img(cid):
 
 CASES = [dict(id=i, title=t, cat=c, service=s, desc=d) for i, t, c, s, d in M.CASES if has_img(i)]
 CDT.DETAILS[:0] = FC.DETAILS  # 현장 촬영 사진 사례를 맨 앞에
+
+
+def n_cases():
+    """전체 작업사례 수: 전후 사진 사례 + 현장 촬영 상세 사례(서로 다른 현장이라 겹치지 않음)."""
+    return len(CASES) + len(FC.DETAILS)
 CDT.DETAIL.update({d['slug']: d for d in FC.DETAILS})
 CASE = {c["id"]: c for c in CASES}
 CATS = [(k, n, d) for k, n, d in M.CASE_CATS if any(c["cat"] == k for c in CASES)]
@@ -376,7 +381,7 @@ def menu_groups():
     return [
         ("서비스", "services/index.html", [(f"services/{s['slug']}.html", s["name"], SVC_SUB[s["slug"]]) for s in SERVICES], False),
         ("품목별 안내", "items/index.html", [(f"items/{i['slug']}.html", i["name"], i["sub"]) for i in ITEMS], False),
-        ("작업사례", "cases/index.html", [("cases/index.html", "전체 사례", f"전후 사진 {len(CASES)}건"), ("cases/index.html#detail", "현장 상세 기록", f"과정까지 정리한 {len(CDT.DETAILS)}건")] +
+        ("작업사례", "cases/index.html", [("cases/index.html", "전체 사례", f"전체 {n_cases()}건"), ("cases/index.html#detail", "현장 상세 기록", f"과정까지 정리한 {len(CDT.DETAILS)}건")] +
          [(f"cases/{k}.html", n, f"{sum(1 for c in CASES if c['cat'] == k)}건") for k, n, _ in CATS], False),
         ("폐기물 칼럼", "column/index.html", col, True),
         ("지역별 안내", "local/index.html", loc, True),
@@ -953,7 +958,7 @@ def build_home():
 <section class="section">
   <div class="wrap">
     <div class="sec-head sec-head-split"><h2>작업 전과 후</h2>
-      <p>강산자원이 작업한 현장 사진입니다. 전후 사진 {len(CASES)}건은 <a href="cases/index.html">작업사례</a>에 모아 두었습니다.</p></div>
+      <p>강산자원이 작업한 현장 사진입니다. 작업사례 {n_cases()}건은 <a href="cases/index.html">작업사례</a>에 모아 두었습니다.</p></div>
     <div class="work-bento">{"".join(case_card(p, c) for c in home_cases[:5])}</div>
     <h3 class="index-title">현장 기록과 안내 바로가기</h3>
     <ol class="index-list">{index_rows}</ol>
@@ -1182,18 +1187,20 @@ def build_cases():
 <section class="section band"><div class="wrap">
   <div class="section-head"><h2>분류별로 보기</h2></div>
   {link_cards(p, cat_links)}
+  <h3 class="sub-title">품목별 현장 사례</h3>
+  <ul class="chips chips-lg">{"".join(f'<li><a href="{rel(p, "items/" + it["slug"] + ".html")}">{e(it["name"])} 사례 {n}건</a></li>' for it, n in ((it, len(details_where(lambda d, s=it["slug"]: s in d["items"]))) for it in ITEMS) if n)}</ul>
 </div></section>
 <section class="section"><div class="wrap">
-  <div class="section-head"><h2>전체 작업사례 {len(CASES)}건</h2><p>강산자원이 작업한 현장의 전후 사진입니다. 지역과 세부 조건까지 적어 둔 현장은 위쪽 상세 기록에 있습니다.</p></div>
+  <div class="section-head"><h2>전체 작업사례 {n_cases()}건</h2><p>강산자원이 작업한 현장의 전후 사진입니다. 위쪽 현장 상세 기록 {len(FC.DETAILS)}건과 아래 전후 사진 {len(CASES)}건을 합친 수입니다.</p></div>
   <div class="filters" data-filter-group="case-list" role="group" aria-label="작업 종류로 보기">{filters}</div>
   <div class="cases" id="case-list">{cards}</div>
 </div></section>"""
     gallery = [{"@type": "ImageObject", "contentUrl": url(f"images/cases/{c['id']}-{side}.jpg"), "name": f"{c['title']} {lab}", "description": c["desc"]}
                for c in CASES for side, lab in (("before", "작업 전"), ("after", "작업 후"))]
-    page(p, "작업사례", f"강산자원이 작업한 현장 {len(CASES)}곳의 작업 전후 사진. 가구·가전 내려드림, 이사 짐, 유품정리, 쓰레기집 정리, 사무실, 철거.",
-         main, head("작업사례", f"강산자원이 직접 작업한 현장의 작업 전과 후 사진 {len(CASES)}건입니다."),
+    page(p, "작업사례", f"강산자원이 작업한 현장 {n_cases()}곳의 작업 전후 사진. 가구·가전 내려드림, 이사 짐, 유품정리, 쓰레기집 정리, 사무실, 철거.",
+         main, head("작업사례", f"강산자원이 직접 작업한 현장의 작업 전과 후 사진 {n_cases()}건입니다."),
          crumbs=[(p, "작업사례")], ld=[{"@type": "ImageGallery", "name": "강산자원 작업사례", "image": gallery}],
-         og_photo=case_photo("g000"), og_sub=f"직접 작업한 현장 전후 사진 {len(CASES)}건", images=case_imgs(CASES))
+         og_photo=case_photo("g000"), og_sub=f"직접 작업한 현장 전후 사진 {n_cases()}건", images=case_imgs(CASES))
     for k, n, d in CATS:
         p = f"cases/{k}.html"
         cs = [c for c in CASES if c["cat"] == k]
