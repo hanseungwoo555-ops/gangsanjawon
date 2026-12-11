@@ -1751,6 +1751,41 @@ def rc_photo_id(path, topic):
     return ph[0]["id"] if ph else None
 
 
+def rc_stats_html(seed, r, dong, kw):
+    """동별 인구·세대수 (행정안전부 주민등록 통계). 동마다 숫자가 달라 글 내용이 달라진다."""
+    import dong_stats as DS
+    reg = DS.STATS.get(r["slug"], {})
+    v = reg.get(dong)
+    tot = reg.get("_total")
+    if not v or not tot:
+        return ""
+    pop, hh, n = v
+    pp, rpp = pop / hh, tot[0] / tot[1]
+    others = sorted(((k, x[1]) for k, x in reg.items() if k != "_total"), key=lambda x: -x[1])
+    rank = [k for k, _ in others].index(dong) + 1
+    y, m = DS.MONTH.split("-")
+    area = r["name"]
+    rows = (f'<tr><th scope="row">인구</th><td>{pop:,}명</td></tr>'
+            f'<tr><th scope="row">세대수</th><td>{hh:,}세대 ({e(area)} {len(others)}개 동 중 {rank}번째)</td></tr>'
+            f'<tr><th scope="row">세대당 인구</th><td>{pp:.2f}명 ({e(area)} 전체 {rpp:.2f}명)</td></tr>')
+    merged = f" {e(dong)}은 주민센터 {n}곳으로 나뉘어 있어 합계로 적었습니다." if n > 1 else ""
+    if pp < rpp - 0.12:
+        note = rc_pick(seed, "st-small", [
+            f"세대당 인구가 {e(area)} 평균보다 적습니다. 1~2인 가구 비중이 높은 동네로 볼 수 있어, 원룸·투룸처럼 짐이 많지 않은 집이 상대적으로 많을 수 있습니다. 짐이 1톤 트럭 한 대 분량 안쪽이면 비용은 30~40만원 정도입니다.",
+            f"{e(area)} 평균보다 세대당 인구가 적은 동네입니다. 혼자 사는 집의 {e(kw)}는 가구 몇 개와 생활짐이 대부분이라, 사진 몇 장으로도 가견적이 꽤 정확하게 나옵니다."])
+    elif pp > rpp + 0.12:
+        note = rc_pick(seed, "st-big", [
+            f"세대당 인구가 {e(area)} 평균보다 많아 가족 단위 세대가 많은 동네로 볼 수 있습니다. 장롱·침대·식탁처럼 큰 가구가 여러 개인 집이라면 분해해서 내리는 시간이 길어지므로 방마다 사진을 보내 주세요.",
+            f"{e(area)} 평균보다 세대당 인구가 많은 동네입니다. 가족이 살던 집은 방마다 짐이 있어 1톤 트럭 한 대를 넘을 수 있습니다. 양이 많을수록 사진으로 먼저 범위를 정하는 게 비용을 줄이는 방법입니다."])
+    else:
+        note = rc_pick(seed, "st-mid", [
+            f"세대당 인구는 {e(area)} 평균과 비슷합니다. 1인 가구와 가족 세대가 섞여 있는 동네라 집마다 짐 양 차이가 큽니다. 사진으로 양을 먼저 보고 가견적을 드립니다.",
+            f"{e(area)} 평균과 비슷한 세대 구성입니다. 같은 동네라도 원룸과 가족 집의 짐 양은 몇 배 차이가 나서, 사진 견적이 가장 정확합니다."])
+    return (f"<p>{e(dong)}에는 {hh:,}세대, {pop:,}명이 삽니다.{merged} {note}</p>"
+            f'<div class="table-wrap"><table><tbody>{rows}</tbody></table></div>'
+            f'<p class="muted">출처: {DS.SOURCE} ({y}년 {int(m)}월 기준). 통계는 동네 이해를 돕는 참고 자료이며 강산자원의 작업 이력을 뜻하지 않습니다.</p>')
+
+
 def rc_pick(seed, key, opts):
     return opts[int(hashlib.md5((seed + "|" + key).encode()).hexdigest(), 16) % len(opts)]
 
@@ -1890,6 +1925,9 @@ def rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, photos, posts
     out.append(("checks", H("chk", ["현장에서 먼저 확인하는 것", "상담 때 여쭤보는 세 가지", "작업 전에 같이 보는 조건"]),
                 "<ul>" + "".join(f"<li><b>{e(k)}</b> {e(v)}</li>" for k, v in checks) + "</ul>"
                 + (f"<p>{e(jo(r['name'], '은는'))} {e(dong_txt)} 등 전 지역에 예약으로 방문합니다.</p>" if dong_txt else "")))
+    st = rc_stats_html(seed, r, dong, TOPIC_KW[topic]) if dong else ""
+    if st:
+        out.append(("stats", H("st", [f"{dong} 동네 통계로 보는 정리 규모", f"숫자로 본 {dong}", f"{dong}은 어떤 동네일까요"]), st))
     if photos:
         figs = ""
         for c in photos:

@@ -13,6 +13,8 @@ import datetime
 
 START = datetime.date(2026, 12, 5)
 FIRST_DAY = 20  # 2026-12-05 첫날 공개분 (이미 공개됨, 바꾸지 말 것)
+FAST_FROM = datetime.date(2026, 12, 12)  # 2026-12-11 대표: 동별 통계를 넣고 하루 15~20편으로
+FAST_PER_DAY = 18
 PER_DAY = 5     # 2026-12-05 대표: 어뷰징으로 보이지 않게 천천히 (하루 12편 → 5편)
 
 ORDER = [
@@ -24,8 +26,8 @@ ORDER = [
     "namdong", "songdo", "yeongjong",
 ]
 
-SHORT = {"jung": "서울 중구", "incheon-seo": "인천 서구", "songdo": "송도", "yeongjong": "영종도"}
-OFFICE = {"jung": "서울 중구청", "incheon-seo": "인천 서구청", "songdo": "연수구청", "yeongjong": "영종구청"}  # 영종: 2026-07-01 인천 중구에서 영종구로 분리
+SHORT = {"jung": "서울 중구", "incheon-seo": "인천 서해구", "songdo": "송도", "yeongjong": "영종도"}
+OFFICE = {"jung": "서울 중구청", "incheon-seo": "인천 서해구청", "songdo": "연수구청", "yeongjong": "영종구청"}  # 영종: 2026-07-01 인천 중구에서 영종구로 분리
 
 # 대표가 보내 준 경쟁 페이지 화면에 나온 마포구 동 이름 (local_data 에 없는 것만 뒤에 붙인다)
 EXTRA_DONGS = {
@@ -169,7 +171,7 @@ def pub_date(n):
         return START
     d, left = START + datetime.timedelta(days=1), n - FIRST_DAY
     while True:
-        cap = PER_DAY + EXTRA.get(d, 0)
+        cap = (FAST_PER_DAY if d >= FAST_FROM else PER_DAY) + EXTRA.get(d, 0)
         if left < cap:
             return d
         left -= cap
