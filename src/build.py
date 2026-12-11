@@ -1276,7 +1276,7 @@ def build_insta_cases():
   </div>
 </section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>다른 인스타그램 현장 기록</h2></div>
-<div class="cases">{"".join(insta_case_card(p, x) for x in IC.INSTA_CASES if x is not c)}</div></div></section>"""
+<div class="cases">{"".join(insta_case_card(p, x) for x in ([x for x in IC.INSTA_CASES if x is not c and x["cat"] == c["cat"]] + [x for x in IC.INSTA_CASES if x is not c and x["cat"] != c["cat"]])[:6])}</div></div></section>"""
         ld = [{"@type": "Article", "headline": c["title"], "description": c["summary"], "inLanguage": "ko-KR",
                "datePublished": c["date"], "dateModified": c["date"],
                "image": [url(f"images/insta/{c['code']}.jpg")],
