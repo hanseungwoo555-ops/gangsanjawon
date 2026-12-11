@@ -436,6 +436,8 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     full_title = fit(head_title or f"{title} | 강산자원", 40)
     if not full_title.endswith("강산자원") and not full_title.startswith("강산자원"):
         full_title = fit(title, 40 - len(" | 강산자원")) + " | 강산자원"
+    if len(desc) < 55:  # 설명이 너무 짧으면 검색 결과에서 정보가 부족해 제목과 상담 안내를 덧붙인다
+        desc = f"{desc.rstrip()} {title}. 강산자원 사진 무료 견적 010-6338-4016"
     desc = fit(desc, 80)
     og_key = "home" if path == "index.html" else re.sub(r"[^a-z0-9]+", "-", path.replace(".html", "").lower()).strip("-")
     if not og_photo and path != "index.html" and CASES:  # 대표 사진이 없는 페이지는 페이지마다 다른 실제 전후 사진을 쓴다
