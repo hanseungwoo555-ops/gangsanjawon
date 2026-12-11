@@ -125,6 +125,8 @@ def sync_blog():
             got = [p for p in old.values() if p.get("blog", BLOG_IDS[0]) == blog_id]
             print(f"blog {blog_id}: RSS 실패, 저장본 {len(got)}개 사용:", e, file=sys.stderr)
         posts += got
+    # 블로그가 지워지거나 글이 내려가도 홈페이지 현장 기록은 남도록, 저장해 둔 글은 계속 보관한다 (2026-12-11)
+    posts += list(old.values())
     seen, merged = set(), []
     for p in sorted(posts, key=lambda p: (p["date"], p["id"]), reverse=True):
         if p["id"] not in seen:
