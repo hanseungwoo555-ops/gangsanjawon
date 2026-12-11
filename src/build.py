@@ -2285,7 +2285,7 @@ def build_locals(region_kws, rcol=()):
         cards = region_cards(r, items)
         # 이 지역으로 확인된 사례 (서울·경기·인천 큰 지역 페이지는 그 권역 전체)
         if r["slug"] in ("seoul", "gyeonggi", "incheon"):
-            loc_details = details_where(lambda d: CL.REGION[d["region"]]["area"] == r["area"])
+            loc_details = details_where(lambda d: d["region"] in CL.REGION and CL.REGION[d["region"]]["area"] == r["area"])
         else:
             loc_details = details_where(lambda d: d["region"] == r["slug"])
         loc_cards = [CASE[cid] for cid, rs in CASE_REGION_ALL.items() if rs == r["slug"] and cid in CASE and cid not in CDT.CARD_TO_DETAIL]
@@ -2295,7 +2295,7 @@ def build_locals(region_kws, rcol=()):
             case_html = "".join(detail_card(p, d) for d in loc_details) + "".join(case_card(p, c) for c in loc_cards)
         else:
             area_label = {"서울": "서울 지역", "경기": "수도권", "인천": "수도권"}[r["area"]]
-            sim = details_where(lambda d: d["region"] != r["slug"] and (CL.REGION[d["region"]]["area"] == r["area"] or r["area"] != "서울"))[:3]
+            sim = details_where(lambda d: d["region"] in CL.REGION and d["region"] != r["slug"] and (CL.REGION[d["region"]]["area"] == r["area"] or r["area"] != "서울"))[:3]
             case_head = f"{area_label}의 유사 사례"
             case_note = f"{r['name']}에서 공개한 내려드림 작업 기록은 아직 없습니다. 아래는 다른 지역 현장이며 각 사례에 실제 지역을 적었습니다."
             case_html = "".join(detail_card(p, d) for d in sim)
