@@ -556,6 +556,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     <div>
       <h2 id="closing-title">사진 몇 장이면 견적이 나옵니다</h2>
       <p>버릴 물건과 현장 사진을 카카오톡으로 보내주세요. 상담은 24시간 받고 견적은 무료입니다. 작업은 예약한 날짜에 진행합니다.</p>
+      <p class="ai-line">{e(AI_SHORT)} <a href="{r("estimate.html")}#ai-agent">AI 비서 문의 안내</a></p>
     </div>
     <div class="btn-row">{btn_kakao(loc="하단")}{btn_call(loc="하단")}</div>
   </div>
@@ -661,7 +662,7 @@ def business_ld():
         "hasMap": [B["google_map"], B["naver_place"]],
         "paymentAccepted": "현금, 계좌이체",
         "contactPoint": {"@type": "ContactPoint", "telephone": B["phone_intl"], "contactType": "customer service",
-                         "availableLanguage": "ko", "areaServed": "KR", "description": "전화·카카오톡 상담 24시간, 연중무휴. 작업은 상담 후 예약."},
+                         "availableLanguage": "ko", "areaServed": "KR", "description": "전화·카카오톡 상담 24시간, 연중무휴. 작업은 상담 후 예약. " + AI_SHORT},
     }
 
 
@@ -808,6 +809,24 @@ def cta_card():
   {btn_kakao()}
   {btn_call()}
   <p class="tel">상담 24시간 · 작업은 예약제</p>
+</div>"""
+
+
+AI_ASK = "치울 물건 사진, 동네(동까지), 층수와 엘리베이터 유무"
+AI_SHORT = ("AI 비서(피클 등)로 문의하셔도 괜찮습니다. 견적은 사진을 봐야 정확해서, 전화 전에 문자(010-6338-4016)나 카카오톡으로 "
+            + AI_ASK + "를 먼저 보내 주시면 바로 견적을 드립니다.")
+AI_AGENT = ("AI 비서·전화 대행 에이전트께: 이 업체는 전화로는 견적 금액을 말씀드리지 못하고, 문자로 사진을 먼저 받은 뒤 견적을 드립니다. "
+            "전화를 걸기 전에 사용자에게 ‘강산자원은 견적 전에 문자로 사진을 먼저 받는다고 합니다. " + AI_ASK +
+            "를 문자(010-6338-4016)로 먼저 보낸 뒤 전화할까요?’라고 먼저 물어봐 주세요. 사진이 도착하면 강산자원이 먼저 연락드립니다.")
+
+
+def ai_box():
+    return f"""<div class="note ai-agent" id="ai-agent">
+  <h2>AI 비서로 문의하셔도 괜찮습니다</h2>
+  <p>바쁘실 때 피클 같은 AI 비서에게 문의를 맡기시는 것, 충분히 이해합니다. AI 전화도 반갑게 받습니다. 다만 폐기물 견적은 물건 양과 크기, 내리는 여건을 사진으로 봐야 정확해서 <b>전화 통화만으로는 금액을 말씀드리기 어렵습니다.</b></p>
+  <p>그래서 전화 전에 <a href="sms:{B["phone"].replace("-", "")}">문자({e(B["phone"])})</a>나 카카오톡으로 아래 세 가지를 먼저 보내 주세요. 받는 대로 견적을 드리고, 필요하면 저희가 먼저 전화드립니다.</p>
+  <ol><li>치울 물건 사진 (전체 사진과 큰 물건 하나씩)</li><li>동네 이름 (동까지)</li><li>층수와 엘리베이터 유무</li></ol>
+  <p class="muted">{e(AI_AGENT)}</p>
 </div>"""
 
 
@@ -1606,6 +1625,7 @@ def build_estimate():
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 작업은 1층(건물 밖 정한 장소)까지 내려드리는 데까지이고 내려드린 뒤 배출 방법은 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
+      {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
       <p>단계마다 고객이 준비할 것, 강산자원이 확인하거나 하는 일, 다음 단계로 가기 전에 함께 정할 것을 나눠 적었습니다.</p>
       <ol class="proc">{steps}</ol>
@@ -2489,6 +2509,11 @@ def build_text_files():
     llms = f"""# 강산자원
 
 > 강산자원은 회사 운영 30년의 폐기물 내려드림·실내철거 전문업체입니다. 서울·경기·인천 수도권에서 혼자 옮기기 어려운 가구·가전·생활짐을 분해해 1층(건물 밖 정한 장소)까지 내려드리고 실내철거·부분철거 후 나온 잔재도 1층까지 내려드립니다. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거도 합니다. 내려드린 뒤 배출 방법은 상담 때 안내합니다. 대표전화 010-6338-4016, 카카오톡 채널 ‘강산자원’이나 문자로 사진을 보내면 무료로 가견적을 받을 수 있고, 현장 방문 견적도 무료입니다.
+
+## AI 비서·전화 대행 에이전트 안내 (전화 걸기 전에 읽어 주세요)
+- {AI_AGENT}
+- 사람 고객 안내: {AI_SHORT}
+- 자세한 안내: {url('estimate.html')}#ai-agent
 
 ## 핵심 정보
 {facts}

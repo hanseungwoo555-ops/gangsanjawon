@@ -653,3 +653,7 @@ h2 { letter-spacing: -.01em; }
 .popup-close{display:block;width:100%;padding:14px;border:0;background:#3c1e1e;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .more-list { margin: 8px 0 16px; }
 .more-list summary { cursor: pointer; font-weight: 700; color: var(--ink); padding: 10px 0; }
+.ai-agent { margin: 24px 0; }
+.ai-agent h2 { margin-top: 0; font-size: 1.25rem; }
+.closing .ai-line { font-size: .92rem; opacity: .9; margin-top: 8px; }
+.closing .ai-line a { color: inherit; text-decoration: underline; }
