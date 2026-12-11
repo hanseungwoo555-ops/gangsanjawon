@@ -2319,7 +2319,9 @@ def build_locals(region_kws, rcol=()):
         exp_items = [f'<li>{e(x)} <a href="../cases/detail/{d["slug"]}.html">({e(d["place"])}, {d["date"]})</a></li>' for d, x in exp]
         exp_items += [f'<li>{e(c["desc"] or c["title"])} (블로그 현장 기록, {c["date"]})</li>'
                       for c in loc_cards if c.get("post")][:6]
-        exp_html = ("<ul class=\"checklist\">" + "".join(exp_items) + "</ul>") if exp_items \
+        _ul = lambda xs: "<ul class=\"checklist\">" + "".join(xs) + "</ul>"
+        exp_html = ((f'<p>{e(r["name"])} 현장 {len(loc_details)}곳에서 실제로 한 작업 순서입니다. 괄호 안 링크를 누르면 그 현장의 전후 사진으로 이동합니다.</p>' if loc_details else "")
+                    + _ul(exp_items[:8]) + (f'<details class="more-list"><summary>작업 기록 {len(exp_items) - 8}개 더 보기</summary>{_ul(exp_items[8:])}</details>' if len(exp_items) > 8 else "")) if exp_items \
             else f'<p class="muted">{e(r["name"])}에서 공개한 내려드림 작업 기록은 아직 없습니다. ' + (f'{e(cp["record"])} ' if cp.get("record") else "") + '위 표는 상담 때 확인하는 항목이며 이 지역 작업 이력을 뜻하지 않습니다.</p>'
         # 지자체 공식 안내
         off = info.get("official")
@@ -2371,13 +2373,8 @@ def build_locals(region_kws, rcol=()):
       <h2>③ 현장 상담 때 확인할 조건</h2>
       <p>건물 종류와 내리는 여건에 따라 필요한 인원과 작업 방법이 달라집니다. 상담 때 아래 항목을 확인합니다.</p>
       <div class="table-wrap"><table><thead><tr><th scope="col">확인 항목</th><th scope="col">확인할 내용</th></tr></thead><tbody>{check_html}</tbody></table></div>
-      <h3>{e(r['name'])}에서 실제로 수행한 작업</h3>
-      {exp_html}
-      <h2>④ {e(r['name'])} 폐기물 수거 업체에게 자주 묻는 7가지</h2>
-      <p class="muted">출동과 예약, 품목과 범위, 무거운 가구 반출, 엘리베이터가 없을 때 확인할 점, 사진 견적에 필요한 자료, 구청 신고 배출과의 차이, {e(r['name'])} 실제 사례를 순서대로 정리했습니다.</p>
-      <div class="qa-block">{"".join(f'<div class="qa-item" id="q{_i + 1}"><h3>{e(_q)}</h3><p>{e(_a)}</p></div>' for _i, (_q, _a) in enumerate(qa7))}</div>
-      <h2>⑤ {e(case_head)}</h2>
-      <p>{e(case_note)}</p>
+      <h2 id="cases">④ {e(case_head)}</h2>
+      <p>{e(case_note)} 사진을 누르면 작업 전후 사진과 과정을 크게 볼 수 있습니다.</p>
     </article>
     <aside class="aside">{cta_card()}</aside>
   </div>
@@ -2388,19 +2385,24 @@ def build_locals(region_kws, rcol=()):
 </div></section>
 <section class="section"><div class="wrap split">
   <article class="prose">
-    <h2>⑥ {e(r['name'])} 관련 품목과 서비스</h2>
+    <h2>⑤ {e(r['name'])}에서 실제로 수행한 작업</h2>
+    {exp_html}
+    <h2>⑥ {e(r['name'])} 폐기물 수거 업체에게 자주 묻는 7가지</h2>
+    <p class="muted">출동과 예약, 품목과 범위, 무거운 가구 반출, 엘리베이터가 없을 때 확인할 점, 사진 견적에 필요한 자료, 구청 신고 배출과의 차이, {e(r['name'])} 실제 사례를 순서대로 정리했습니다.</p>
+    <div class="qa-block">{"".join(f'<div class="qa-item" id="q{_i + 1}"><h3>{e(_q)}</h3><p>{e(_a)}</p></div>' for _i, (_q, _a) in enumerate(qa7))}</div>
+    <h2>⑦ {e(r['name'])} 관련 품목과 서비스</h2>
     {link_cards(p, cards)}
     <p>품목별 안내: <a href="../items/wardrobe.html">장롱</a>, <a href="../items/bed-mattress.html">침대·매트리스</a>, <a href="../items/sofa.html">소파</a>, <a href="../items/fridge.html">냉장고</a>, <a href="../items/office-furniture.html">사무용 가구</a></p>
-    <h2>⑦ {e(r['name'])} 자주 묻는 질문</h2>
+    <h2>⑧ {e(r['name'])} 자주 묻는 질문</h2>
     {faq_html(faqs, open_first=True)}
-    <h2>⑧ 견적 준비사항과 문의</h2>
+    <h2>⑨ 견적 준비사항과 문의</h2>
     <ul class="checklist"><li>버릴 물건 전체 사진과 큰 물건 하나씩 찍은 사진</li><li>동네 이름(동까지), 층수, 엘리베이터 유무</li><li>1층에 짐을 내려놓을 장소와 작업 시간 제한</li><li>희망 날짜와 시간대, 남길 물건</li></ul>
     <p>단계별 준비사항과 비용 기준은 <a href="../estimate.html">무료견적·작업 절차</a>에 정리해 두었습니다.</p>
     <div class="btn-row">{btn_kakao()}{btn_call()}</div>
-    <h2>⑨ {e(near_head)}</h2>
+    <h2>⑩ {e(near_head)}</h2>
     <ul>{"".join(f'<li><a href="{x["slug"]}.html">{e(x["name"])} 폐기물·철거 안내</a></li>' for x in near)}</ul>
   </article>
-  <aside class="aside"><div class="note"><strong>이 지역 안내 순서</strong><ol><li>요약</li><li>서비스 가능 동네</li><li>확인할 조건</li><li>자주 묻는 7가지</li><li>작업사례</li><li>품목과 서비스</li><li>FAQ</li><li>견적 준비</li><li>인근 지역</li></ol></div></aside>
+  <aside class="aside"><div class="note"><strong>이 지역 안내 순서</strong><ol><li>요약</li><li>동별 안내</li><li>확인할 조건</li><li>전후 사진 작업사례</li><li>실제로 수행한 작업</li><li>자주 묻는 7가지</li><li>품목과 서비스</li><li>FAQ</li><li>견적 준비</li><li>인근 지역</li></ol></div></aside>
 </div></section>"""
         imgs = ([x["src"] for d in loc_details for x in DETAIL_PHOTOS[d["slug"]]] + [f"images/pair/{c['id']}.jpg" for c in cs] + case_imgs(cs))
         ld = [{"@type": "Service", "name": h1_text, "description": desc,
