@@ -318,7 +318,7 @@ def _case(slug, title, summary, date, wd, place, cat, service, services, items, 
         slug=slug, cover=(0, 1), title=title, summary=summary, date=date, updated="2026-12-11",
         region="", place=place, cat=cat, service=service, services=services, items=items, columns=columns,
         source="", request=request,
-        site=[("작업일", f"{y}년 {int(m)}월 {int(d)}일 ({wd})"), ("현장", place), ("품목", items_text),
+        site=[("작업일", f"{y}년 {int(m)}월 {int(d)}일 ({wd})"), ("지역", place), ("품목", items_text),
               ("작업 인원", ""), ("작업 시간", "")],
         problems=problems, process=process, scope=scope,
         scope_note=(note + " " if note else "") + NOTE_FILE,
@@ -504,3 +504,40 @@ DETAILS += [
          ("room-wardrobe-2.jpg", "after", "같은 방 창문 쪽, 가구를 정리한 뒤")],
         ["남길 가구는 미리 알려 주세요.", "방 전체 사진과 계단·현관 사진을 함께 보내 주세요."]),
 ]
+
+
+# 대표가 2026-12-11 알려 준 동네·인원·작업 시간 (두 번째 사진 묶음)
+_INFO = {
+    "villa-parking-fridge-water-purifier-chair": ("eunpyeong", "서울 은평구", "응암동", 3, "1시간 30분"),
+    "wardrobe-light-wood-room-clear": ("gangnam", "서울 강남구", "역삼동", 2, "1시간"),
+    "wardrobe-blue-door-10-panel": ("gangnam", "서울 강남구", "삼성동", 2, "30분"),
+    "garden-leaf-bags-branch-cleanup": ("gangnam", "서울 강남구", "청담동", 3, "2시간"),
+    "house-full-clear-cabinet-bed-hallway": ("gangnam", "서울 강남구", "개포동", 5, "5시간"),
+    "office-desk-chair-monitor-clear": ("gangnam", "서울 강남구", "도곡동", 4, "2시간"),
+    "apartment-bed-mattress-room-clear": ("gangnam", "서울 강남구", "압구정동", 3, "1시간"),
+    "rooftop-furniture-boards-bulk-clear": ("gangnam", "서울 강남구", "수서동", 3, "2시간"),
+    "room-wardrobe-chairs-drawer-clear": ("gangnam", "서울 강남구", "일원동", 3, "2시간"),
+}
+NOTE_FILE2 = "작업일은 사진 파일에 기록된 날짜 기준입니다. 동네·작업 인원·작업 시간은 강산자원이 작업 기록으로 확인한 값입니다."
+for _d in DETAILS:
+    if _d["slug"] not in _INFO:
+        continue
+    _rid, _gu, _dong, _n, _h = _INFO[_d["slug"]]
+    _gu_short = _gu.split()[-1]
+    _d["region"], _d["dong"] = _rid, _dong
+    _d["place"] = f"{_gu} {_dong} {_d['place']}"
+    _d["title"] = f"{_gu_short} {_dong} " + _d["title"]
+    _d["summary"] = _d["summary"].replace("일 ", f"일 {_gu_short} {_dong} ", 1).rstrip(".") .removesuffix("입니다") + f"입니다. {_n}명이 {_h} 동안 작업했습니다."
+    _d["site"] = [(k, (f"{_gu} {_dong}" if k == "지역" else f"{_n}명" if k == "작업 인원" else _h if k == "작업 시간" else v))
+                  for k, v in _d["site"]]
+    _d["site"].insert(2, ("장소", _d["place"].split(_dong, 1)[1].strip()))
+    _d["scope_note"] = _d["scope_note"].replace(NOTE_FILE, NOTE_FILE2)
+
+# 첫 번째 묶음도 동 이름(법정동)을 붙여 동별 칼럼에서 찾을 수 있게 한다
+for _d in DETAILS:
+    if "dong" not in _d:
+        import re as _re
+        _m = _re.search(r"(\S+?)\d*동\b", _d["place"].split()[2] if len(_d["place"].split()) > 2 else "")
+        if _d["place"].startswith("경기"):
+            _m = _re.search(r"(\S+?)\d*동\b", _d["place"].split()[3])
+        _d["dong"] = (_m.group(1) + "동") if _m else ""

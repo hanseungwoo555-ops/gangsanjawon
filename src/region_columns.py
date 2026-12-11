@@ -159,8 +159,18 @@ def plan(regions):
     phase2 = [[x for x in [(r["slug"], t, None, None) for t in REGION_MORE]
                + [(r["slug"], "large-waste", i, d) for i, d in dongs(r)] if x not in done] for r in rs]
     phase3 = [[x for x in [(r["slug"], "estate", i, d) for i, d in dongs(r)] if x not in done] for r in rs]
+    rest = []
     for ph in (phase1, phase2, phase3):
-        out += rr(ph)
+        rest += rr(ph)
+    # 2026-12-11: 실제 현장 사진 사례가 있는 동의 집정리 글을 맨 앞으로 (12/12부터 공개)
+    try:
+        import field_cases as _FC
+        case_dongs = [(d["region"], d.get("dong")) for d in _FC.DETAILS if d.get("region") and d.get("dong")]
+    except Exception:
+        case_dongs = []
+    first = [x for rd in case_dongs for x in rest if x[1] == "home-organizing" and (x[0], x[3]) == rd]
+    first = list(dict.fromkeys(first))
+    out += first + [x for x in rest if x not in first]
     assert len(set(out)) == len(out) == len(old)
     return out
 

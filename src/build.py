@@ -2165,6 +2165,10 @@ def build_region_columns():
             rest = [s for s in rest if s[0] == "official"] + [s for s in rest if s[0] != "official"]
         at = rc_pick(seed, "cta-at", [0, 1, 2])
         body = ""
+        here = [x for x in CDT.DETAILS if dong and x["region"] == rid and x.get("dong") == dong]
+        if here:  # 이 동에서 실제로 한 현장 기록 (전후 사진)
+            body += (f'<h2>{e(where)} 실제 현장 기록</h2><p>{e(where)}에서 강산자원이 직접 작업하고 찍은 전후 사진입니다.</p>'
+                     f'<div class="cases">{"".join(detail_card(p, x) for x in here[:3])}</div>')
         for n, (key, h, x) in enumerate([first] + rest):
             body += f"<h2>{e(h)}</h2>{x}"
             if n == at:
