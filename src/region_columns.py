@@ -102,7 +102,7 @@ PUBLISHED_PREFIX = 30  # 2026-12-05~07 에 이미 공개된 앞부분(지역 15�
 EXTRA = {datetime.date(2026, 12, 7): 6}  # 2026-12-07 대표 요청: 동 페이지가 바로 보이도록 마포구 동 글을 하루 더 얹음
 
 
-def plan(regions):
+def plan_v1(regions):
     """공개 순서대로 (지역 slug, 주제, 동 순번 또는 None, 동 이름 또는 None).
     ① 이미 공개된 30편 (지역 × 대형폐기물·집정리, ORDER 앞 15곳)
     ② 마포구 동 집정리 6편 (12/7 추가분)
@@ -130,6 +130,36 @@ def plan(regions):
         for q in queues:
             if q:
                 out.append(q.pop(0))
+    return out
+
+
+FROZEN = 56  # 2026-12-11 까지 공개된 글 수 (plan_v1 순서). 이 앞부분은 날짜·주소를 바꾸지 않는다.
+
+
+def plan(regions):
+    """2026-12-11 이후 순서: 이미 공개된 FROZEN 편은 그대로 두고,
+    ① 모든 동의 집정리 글을 먼저 (지역을 돌아가며 한 편씩, 아직 없는 지역 글 대형폐기물·집정리도 이 사이에)
+    ② 동별 대형폐기물 + 지역 유품정리·쓰레기집·가구  ③ 동별 유품정리."""
+    old = plan_v1(regions)
+    out = old[:FROZEN]
+    done = set(out)
+    rs = [regions[s] for s in ORDER if s in regions]
+
+    def rr(queues):
+        res = []
+        while any(queues):
+            for q in queues:
+                if q:
+                    res.append(q.pop(0))
+        return res
+    phase1 = [[x for x in [(r["slug"], "large-waste", None, None), (r["slug"], "home-organizing", None, None)]
+               + [(r["slug"], "home-organizing", i, d) for i, d in dongs(r)] if x not in done] for r in rs]
+    phase2 = [[x for x in [(r["slug"], t, None, None) for t in REGION_MORE]
+               + [(r["slug"], "large-waste", i, d) for i, d in dongs(r)] if x not in done] for r in rs]
+    phase3 = [[x for x in [(r["slug"], "estate", i, d) for i, d in dongs(r)] if x not in done] for r in rs]
+    for ph in (phase1, phase2, phase3):
+        out += rr(ph)
+    assert len(set(out)) == len(out) == len(old)
     return out
 
 
