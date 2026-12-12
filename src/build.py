@@ -2698,5 +2698,7 @@ if __name__ == "__main__":
             f'<title>옮긴 작업사례 안내 | 강산자원</title></head><body><p><a href="../index.html">작업사례로 이동</a></p></body></html>')
     with open(LASTMOD_FILE, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(LASTMOD.items())), f, ensure_ascii=False, indent=0)
+    import webp
+    webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)
     n_idx = sum(1 for p in PAGES if p[4])
     print(f"{len(PAGES)} pages ({n_idx} indexable, {len(CASES)} cases, {len(BLOG)} blog posts, {len(INSTA)} instagram) -> {DIST}")

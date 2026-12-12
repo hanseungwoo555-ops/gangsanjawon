@@ -28,6 +28,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: WebP 사진 캐시 (이미 바꾼 사진은 다시 만들지 않음)
+        uses: actions/cache@v4
+        with:
+          path: .webp-cache
+          key: webp-${{ github.run_id }}
+          restore-keys: webp-
       - name: 블로그·인스타 동기화 후 홈페이지 생성
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
