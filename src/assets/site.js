@@ -125,3 +125,30 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
     sync();
   });
 })();
+
+// 홈 전후 비교: 몇 초마다 다른 현장으로. 막대를 움직이거나 점을 누르면 잠시 멈춘다.
+(function () {
+  var box = document.querySelector(".ba-rot");
+  if (!box) return;
+  var pairs = box.querySelectorAll(".ba-pair"), fig = box.closest("figure");
+  var dots = fig.querySelectorAll(".ba-dots button"), cap = fig.querySelector(".ba-cap-t");
+  var n = pairs.length, cur = 0, hold = 0;
+  if (n < 2) return;
+  var show = function (i) {
+    cur = (i + n) % n;
+    pairs.forEach(function (el, k) { el.classList.toggle("on", k === cur); });
+    dots.forEach(function (d, k) { if (k === cur) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    if (cap) cap.textContent = pairs[cur].getAttribute("data-cap");
+    var nx = pairs[(cur + 1) % n].querySelectorAll("img");
+    nx.forEach(function (im) { im.loading = "eager"; });
+  };
+  dots.forEach(function (d, k) { d.addEventListener("click", function () { hold = Date.now(); show(k); }); });
+  box.querySelector("input[type=range]").addEventListener("input", function () { hold = Date.now(); });
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var vis = true;
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(box);
+  setInterval(function () {
+    if (!vis || document.hidden || Date.now() - hold < 12000) return;
+    show(cur + 1);
+  }, 5000);
+})();

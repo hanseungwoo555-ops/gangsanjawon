@@ -390,7 +390,7 @@ def menu_groups():
                                     ("guide/index.html", "폐기물 배출 가이드", f"현장 경험으로 쓴 안내 {len(GUIDES)}편"), ("faq.html", "자주 묻는 질문", "견적·일정·작업 범위"),
                                     ("reviews.html", "고객 후기", "당근·플레이스 후기")], False),
         ("회사소개", "about.html", [("about.html", "강산자원 소개", "30년 경력, 근거와 운영 방식"),
-                                 ("contact.html", "연락처", "전화·카카오톡 상담")], False),
+                                 ("contact.html", "연락처", "전화·카카오톡 상담"), ("character.html", "강산이 소개", "강산자원 캐릭터")], False),
     ]
 
 
@@ -561,6 +561,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
       <p class="ai-line">{e(AI_SHORT)} <a href="{r("estimate.html")}#ai-agent">AI 비서 문의 안내</a></p>
     </div>
     <div class="btn-row">{btn_kakao(loc="하단")}{btn_call(loc="하단")}</div>
+    {char_img(path, "thumb", "char-closing")}
   </div>
 </section>
 </main>
@@ -941,7 +942,7 @@ def faq_carousel(p):
     cards = ""
     for g, tag, title, sub, slides in FAQC:
         vids = "".join(
-            f'<figure class="faqc-slide"><video muted playsinline preload="none" poster="{rel(p, f"images/faqc/{g}-{i + 1}.jpg")}" '
+            f'<figure class="faqc-slide"><video muted playsinline preload="none" poster="{rel(p, f"images/faqc/{g}-{i + 1}.webp")}" '
             f'aria-label="{e(t)}"><source src="{rel(p, f"images/faqc/{g}-{i + 1}.mp4")}" type="video/mp4"></video>'
             f'<figcaption class="sr-only">{e(t)}</figcaption></figure>' for i, t in enumerate(slides))
         dots = "".join(f'<button type="button" aria-label="{i + 1}번째 장"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i in range(len(slides)))
@@ -949,13 +950,44 @@ def faq_carousel(p):
                   f'<button type="button" class="faqc-arrow faqc-prev" aria-label="이전 장">‹</button><button type="button" class="faqc-arrow faqc-next" aria-label="다음 장">›</button>'
                   f'<div class="faqc-dots">{dots}</div></div>'
                   f'<div class="faqc-body"><span class="faqc-tag">{e(tag)}</span><b>{e(title)}</b><span>{e(sub)}</span></div></article>')
-    return f"""<section class="section faqc-sec">
+    return f"""<section class="section faqc-sec" id="faqc">
   <div class="wrap">
-    <div class="sec-head"><h2>많이 묻는 질문, 강산자원 캐릭터가 알려드려요</h2><p>카드를 옆으로 넘기면 한 장씩 볼 수 있어요. 글로 된 답은 아래 자주 묻는 질문에 그대로 적어 두었습니다.</p></div>
+    <div class="sec-head"><h2>많이 묻는 질문, 강산이가 알려드려요</h2><p>강산자원 캐릭터 <a href="{rel(p, "character.html")}">강산이</a>가 자주 받는 질문에 답해요. 카드를 옆으로 넘기면 한 장씩 볼 수 있고, 글로 된 답은 아래 자주 묻는 질문에 그대로 적어 두었습니다.</p></div>
     <div class="faqc">{cards}</div>
     <div class="btn-row" style="margin-top:20px">{btn_kakao(loc="캐릭터FAQ")}</div>
   </div>
 </section>"""
+
+
+CHAR = {"wave": ("손 흔들며 인사하는 강산이", 466, 480), "thumb": ("엄지척 하는 강산이", 480, 478), "sofa": ("소파를 두 손으로 붙잡은 강산이", 480, 430),
+        "stairs": ("가구를 들고 계단을 내려가는 강산이", 422, 480), "phone": ("휴대폰으로 사진을 보여 주는 강산이", 470, 480)}
+
+
+def char_img(p, k, cls="", lazy=True):
+    """강산자원 캐릭터 강산이. 장식용이라 글·버튼을 가리지 않는 자리에만 둔다."""
+    alt, w, h = CHAR[k]
+    return (f'<picture class="char {cls}"><source srcset="{rel(p, f"images/char/gangsani-{k}.webp")}" type="image/webp">'
+            f'<img src="{rel(p, f"images/char/gangsani-{k}.png")}" alt="강산자원 캐릭터 강산이: {e(alt)}" width="{w}" height="{h}" decoding="async"{" loading=\"lazy\"" if lazy else ""}></picture>')
+
+
+def hero_rotator(p, picks):
+    """홈 첫 화면 전후 비교. 여러 현장이 몇 초마다 바뀐다(손으로 막대를 움직이면 잠시 멈춤)."""
+    pairs = "".join(
+        f'<div class="ba-pair{" on" if i == 0 else ""}" data-cap="{e(c["title"])}" data-href="{rel(p, "cases/" + c["cat"] + ".html")}">'
+        f'{img(p, f"images/cases/{c["id"]}-after.jpg", c["title"] + " 작업 후", lazy=i > 0)}'
+        f'{img(p, f"images/cases/{c["id"]}-before.jpg", c["title"] + " 작업 전", lazy=i > 0, cls="ba-before")}</div>'
+        for i, c in enumerate(picks))
+    dots = "".join(f'<button type="button" aria-label="{i + 1}번째 현장: {e(c["title"])}"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i, c in enumerate(picks))
+    return f"""<figure class="hero-photo">
+      <div class="ba ba-rot" style="--pos:50%">
+        {pairs}
+        <span class="ba-handle"></span>
+        <span class="ba-label l">작업 전</span><span class="ba-label r">작업 후</span>
+        <input type="range" min="0" max="100" value="50" aria-label="작업 전후 비교 슬라이더">
+      </div>
+      <div class="ba-dots" aria-label="다른 현장 보기">{dots}</div>
+      <figcaption class="ba-caption">실제 작업 현장: <span class="ba-cap-t">{e(picks[0]["title"])}</span>. 막대를 좌우로 움직여 비교해 보세요. 몇 초마다 다른 현장으로 바뀝니다.</figcaption>
+    </figure>"""
 
 
 def build_home():
@@ -966,6 +998,7 @@ def build_home():
         if c["post"] not in seen_posts:
             seen_posts.add(c["post"]); latest.append(c)
     hero = latest[0] if latest else CASE["b275"]
+    hero_picks = (latest[:6] if len(latest) >= 2 else [hero])
     svc_items = "".join(
         f'<a class="svc" href="services/{s["slug"]}.html"><h3><small>{i + 1:02d}</small>{e(s["name"])}</h3><p>{e(s["short"])}</p><span class="more">자세히 보기</span></a>'
         for i, s in enumerate(SERVICES))
@@ -991,23 +1024,15 @@ def build_home():
         f'<li><a href="services/{s["slug"]}.html"><b>{e(s["name"])}</b><span>{e(s["short"])}</span></a></li>' for s in SERVICES)
     main = f"""
 <section class="hero">
+  {char_img(p, "wave", "char-gutter char-left", lazy=False)}{char_img(p, "thumb", "char-gutter char-right", lazy=False)}
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <h1>옮기기 힘든 짐,<br>30년 경력 강산자원이<br>1층까지 내려드립니다</h1>
       <p class="hero-lead">서울·경기·인천에서 폐기물 내려드림, 쓰레기집 정리, 실내철거를 합니다.</p>
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
-      <p class="hero-note">사진만 보내시면 견적은 무료입니다.</p>
+      <p class="hero-note">{char_img(p, "phone", "char-note", lazy=False)}사진만 보내시면 견적은 무료입니다.</p>
     </div>
-    <figure class="hero-photo">
-      <div class="ba" style="--pos:50%">
-        {img(p, f"images/cases/{hero['id']}-after.jpg", hero['title'] + ' 작업 후', lazy=False)}
-        {img(p, f"images/cases/{hero['id']}-before.jpg", hero['title'] + ' 작업 전', lazy=False, cls="ba-before")}
-        <span class="ba-handle"></span>
-        <span class="ba-label l">작업 전</span><span class="ba-label r">작업 후</span>
-        <input type="range" min="0" max="100" value="50" aria-label="작업 전후 비교 슬라이더">
-      </div>
-      <figcaption class="ba-caption">실제 작업 현장: {e(hero['title'])}. 가운데 막대를 좌우로 움직여 비교해 보세요.</figcaption>
-    </figure>
+    {hero_rotator(p, hero_picks)}
   </div>
   <div class="wrap">
     <dl class="ledger">
@@ -1029,6 +1054,8 @@ def build_home():
     <ol class="index-list">{index_rows}</ol>
   </div>
 </section>
+
+{faq_carousel(p)}
 
 {f'''<section class="section band-2">
   <div class="wrap">
@@ -1073,7 +1100,7 @@ def build_home():
       {steps_html(C.PROCESS)}
       <p class="after-link"><a href="estimate.html">단계별 준비물과 비용 기준 보기</a></p>
     </div>
-    <aside class="aside">{cta_card()}</aside>
+    <aside class="aside">{cta_card()}<div class="char-duo">{char_img(p, "sofa")}{char_img(p, "stairs")}</div></aside>
   </div>
 </section>
 
@@ -1091,7 +1118,6 @@ def build_home():
   </div>
 </section>
 
-{faq_carousel(p)}
 <section class="section">
   <div class="wrap side">
     <div class="sec-head side-head"><h2>자주 묻는 질문</h2><p><a href="faq.html">질문 전체 보기</a></p></div>
@@ -1674,6 +1700,7 @@ def build_estimate():
       <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 작업은 1층(건물 밖 정한 장소)까지 내려드리는 데까지이고 내려드린 뒤 배출 방법은 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
       {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
+      <div class="char-row">{char_img(p, "sofa")}{char_img(p, "stairs")}<p>엘리베이터가 없어도, 계단이 좁아도 동선을 먼저 확인하고 분해해서 1층까지 내려드려요.</p></div>
       <p>단계마다 고객이 준비할 것, 강산자원이 확인하거나 하는 일, 다음 단계로 가기 전에 함께 정할 것을 나눠 적었습니다.</p>
       <ol class="proc">{steps}</ol>
       <h2>서비스별로 더 확인할 것</h2>
@@ -1683,6 +1710,7 @@ def build_estimate():
       <div class="table-wrap"><table><thead><tr><th scope="col">작업</th><th scope="col">범위</th><th scope="col">설명</th></tr></thead><tbody>{scope}</tbody></table></div>
       <h2 id="checklist">작업 전 체크리스트</h2>
       <h3>사진은 이렇게 찍어주세요</h3>
+      <div class="char-row">{char_img(p, "phone")}<p>사진 한 장이면 강산이가 달려가요. 전체가 보이게 한 장, 큰 물건은 따로 한 장씩 찍어 보내 주세요.</p></div>
       <div class="why why-2">{guide}</div>
       <h3>사진과 함께 알려주실 내용</h3>
       <ul class="checklist">
@@ -1741,6 +1769,48 @@ def build_about():
          main, head("회사소개", "폐기물 내려드림·실내철거 30년. 하는 일과 하지 않는 일, 일하는 방식을 적었습니다."),
          crumbs=[(p, "회사소개")], ld=[{"@type": "AboutPage", "name": "강산자원 회사소개", "url": url(p)}], og_sub="30년 경력 · 사진 무료 견적 · 100% 예약제")
 
+
+
+def build_character():
+    p = "character.html"
+    poses = [("wave", "안녕하세요, 강산이예요", "강산자원 홈페이지와 SNS에서 고객을 맞이하는 캐릭터예요. 이름표에는 늘 ‘강산자원’이 적혀 있어요."),
+             ("phone", "사진 한 장이면 충분해요", "버릴 물건 사진과 지역, 엘리베이터 유무를 카카오톡이나 문자로 보내 주시면 견적을 무료로 안내해요."),
+             ("stairs", "엘리베이터가 없어도", "계단이 좁고 높아도 동선부터 확인하고, 큰 가구는 분해해서 1층까지 내려드려요."),
+             ("sofa", "큰 가구도 조심조심", "소파·장롱·침대처럼 큰 가구도 바닥과 벽에 닿지 않게 조심히 옮겨요."),
+             ("thumb", "들어갈 때보다 깨끗하게", "작업이 끝나면 남은 자리를 확인하고 작업 전후 사진을 보내 드려요.")]
+    cards = "".join(f'<article class="char-card">{char_img(p, k, lazy=i > 1)}<h3>{e(t)}</h3><p>{e(d)}</p></article>' for i, (k, t, d) in enumerate(poses))
+    main = f"""
+<section class="section">
+  <div class="wrap char-intro">
+    {char_img(p, "wave", "char-big", lazy=False)}
+    <div class="prose">
+      <p class="char-kicker">강산자원 캐릭터</p>
+      <h2 class="char-name">강산이</h2>
+      <p class="char-line">“사진 한 장이면, 강산이가 달려가요”</p>
+      <p>엘리베이터가 없어도, 계단이 좁아도 방법을 찾는 정리 대장이에요. 들어갈 때보다 나올 때 더 깨끗하게, 강산자원의 30년 노하우를 바퀴에 싣고 다녀요.</p>
+      <div class="btn-row">{btn_kakao(loc="캐릭터소개")}{btn_call(loc="캐릭터소개")}</div>
+    </div>
+  </div>
+</section>
+<section class="section band">
+  <div class="wrap">
+    <div class="sec-head"><h2>강산이가 하는 일</h2><p>강산이는 강산자원이 실제로 하는 일을 보여 주는 캐릭터예요.</p></div>
+    <div class="char-cards">{cards}</div>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head"><h2>강산이가 알려 주는 자주 묻는 질문</h2><p>홈 화면의 <a href="index.html#faqc">캐릭터 카드</a>에서 견적·작업 순서를 짧은 영상으로 볼 수 있어요. 글로 된 답은 <a href="faq.html">자주 묻는 질문</a>에 있습니다.</p></div>
+  </div>
+</section>
+"""
+    page(p, "강산이 소개", "강산자원 캐릭터 강산이. 사진 한 장이면 달려가는 정리 대장, 계단이 좁아도 분해해서 1층까지 내려드려요.",
+         main, head("강산이 소개", "사진 한 장이면, 강산이가 달려가요"),
+         crumbs=[("about.html", "회사소개"), (p, "강산이 소개")], og_sub="강산자원 캐릭터 강산이",
+         ld=[{"@type": "WebPage", "name": "강산자원 캐릭터 강산이", "url": url(p),
+              "primaryImageOfPage": url("images/char/gangsani-wave.png"),
+              "about": {"@type": "Organization", "name": "강산자원", "url": url("index.html")}}],
+         images=[f"images/char/gangsani-{k}.png" for k, *_ in poses])
 
 def build_areas():
     p = "areas/index.html"
@@ -2726,6 +2796,7 @@ if __name__ == "__main__":
     build_estimate()
     build_price()
     build_about()
+    build_character()
     build_areas()
     build_guides()
     build_misc()
