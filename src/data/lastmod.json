@@ -304,20 +304,20 @@
 "date": "2026-12-11"
 },
 "cases/household.html": {
-"hash": "a8941c0be4214cdb",
+"hash": "5680a54f5c2b472f",
 "date": "2026-12-12"
 },
 "cases/index.html": {
-"hash": "26d1b11a8018d57f",
+"hash": "057d02f45314de4c",
 "date": "2026-12-12"
 },
 "cases/instagram/ig-after-move-running-machine.html": {
-"hash": "1f6258c1103da4d0",
-"date": "2026-12-11"
+"hash": "e606c91f0856046c",
+"date": "2026-12-12"
 },
 "cases/instagram/ig-after-move-sofa-tv-stand-l-desk.html": {
-"hash": "a4046cf4a4227685",
-"date": "2026-12-11"
+"hash": "728194af47db214f",
+"date": "2026-12-12"
 },
 "cases/instagram/ig-aircon-wardrobe-removal.html": {
 "hash": "ecd8e654070470df",
@@ -326,6 +326,10 @@
 "cases/instagram/ig-books-1500-bookshelves.html": {
 "hash": "f47951a5dbfb2e77",
 "date": "2026-12-11"
+},
+"cases/instagram/ig-builtin-closet-demolition.html": {
+"hash": "037a4d0af47e5819",
+"date": "2026-12-12"
 },
 "cases/instagram/ig-estate-apartment-appliances.html": {
 "hash": "663673e5857c3f63",
@@ -375,13 +379,21 @@
 "hash": "2ac704ec674890da",
 "date": "2026-12-11"
 },
+"cases/instagram/ig-motion-bed-electric.html": {
+"hash": "be8355f620ae4c5e",
+"date": "2026-12-12"
+},
 "cases/instagram/ig-move-household-junk.html": {
-"hash": "5ce0c07c6b0019cf",
-"date": "2026-12-11"
+"hash": "177de031049d0508",
+"date": "2026-12-12"
+},
+"cases/instagram/ig-moving-cabinet-table-bed-washer-fitness.html": {
+"hash": "1cbe5cfd9012531a",
+"date": "2026-12-12"
 },
 "cases/instagram/ig-no-elevator-stairs-recliner.html": {
-"hash": "836b78302dcd47a0",
-"date": "2026-12-11"
+"hash": "757d86190e9e5673",
+"date": "2026-12-12"
 },
 "cases/instagram/ig-nursing-hospital-corridor-apartment.html": {
 "hash": "5ed7b6c64600142b",
@@ -392,12 +404,20 @@
 "date": "2026-12-11"
 },
 "cases/instagram/ig-officetel-move-out-bed-wardrobe-fridge.html": {
-"hash": "ca00a665b78203c1",
-"date": "2026-12-11"
+"hash": "6b7a6a8cdde10dd6",
+"date": "2026-12-12"
 },
 "cases/instagram/ig-old-wardrobe-before-new.html": {
 "hash": "bd03a0a9338b0b01",
 "date": "2026-12-11"
+},
+"cases/instagram/ig-oneroom-storage-bed-desk.html": {
+"hash": "02ec1173fdd716c2",
+"date": "2026-12-12"
+},
+"cases/instagram/ig-parents-30-year-wardrobe-sofa.html": {
+"hash": "d7f8af26e4a6d2a6",
+"date": "2026-12-12"
 },
 "cases/instagram/ig-student-desk-bookcase-drawer.html": {
 "hash": "2b0617e1dfe56073",
@@ -412,7 +432,7 @@
 "date": "2026-12-11"
 },
 "cases/moving.html": {
-"hash": "756a7f77bf46609d",
+"hash": "5519028f6bcf0f45",
 "date": "2026-12-12"
 },
 "cases/office.html": {
