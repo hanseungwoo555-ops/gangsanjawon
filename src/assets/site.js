@@ -186,31 +186,54 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
   }
 })();
 
-// 가로 슬라이드 자동 넘김: 몇 초마다 한 장씩, 끝에 닿으면 처음으로. 마우스를 올리거나 만지면 잠시 멈춘다.
+// 가로 슬라이드: 계속 천천히 흐른다(끝없이 이어짐). 마우스를 올리거나 만지면 멈추고, 화살표로 한 장씩 넘길 수 있다.
 (function () {
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.querySelectorAll(".auto-rail").forEach(function (rail) {
-    if (rail.children.length < 2) return;
+    var items = [].slice.call(rail.children);
+    if (items.length < 2) return;
     var ctrl = document.createElement("div"); ctrl.className = "rail-ctrl";
     ctrl.innerHTML = '<span class="rail-bar"><i></i></span><button type="button" aria-label="이전">‹</button><button type="button" aria-label="다음">›</button>';
     rail.parentNode.insertBefore(ctrl, rail.nextSibling);
     var bar = ctrl.querySelector(".rail-bar i"), btns = ctrl.querySelectorAll("button");
-    var step = function () { var c = rail.children[0], g = parseFloat(getComputedStyle(rail).columnGap) || 24; return c.getBoundingClientRect().width + g; };
-    var atEnd = function () { return rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8; };
-    var move = function (d) {
-      if (d > 0 && atEnd()) rail.scrollTo({ left: 0, behavior: "smooth" });
-      else if (d < 0 && rail.scrollLeft <= 4) rail.scrollTo({ left: rail.scrollWidth, behavior: "smooth" });
-      else rail.scrollBy({ left: d * step(), behavior: "smooth" });
+    if (!reduce) {  // 끝에서 처음으로 자연스럽게 이어지도록 같은 카드를 한 번 더 붙인다 (읽기 프로그램·키보드에는 숨김)
+      items.forEach(function (el) {
+        var c = el.cloneNode(true); c.setAttribute("aria-hidden", "true"); c.classList.add("rail-clone");
+        c.querySelectorAll("a,button,[tabindex]").forEach(function (x) { x.setAttribute("tabindex", "-1"); });
+        c.querySelectorAll("img").forEach(function (im) { im.loading = "lazy"; });
+        rail.appendChild(c);
+      });
+      rail.style.scrollSnapType = "none";
+    }
+    var half = function () { return items[items.length - 1].offsetLeft + items[items.length - 1].offsetWidth - items[0].offsetLeft + (parseFloat(getComputedStyle(rail).columnGap) || 24); };
+    var step = function () { return items[0].getBoundingClientRect().width + (parseFloat(getComputedStyle(rail).columnGap) || 24); };
+    var pos = 0, paused = false, until = 0, vis = false, last = 0;
+    var upd = function () { var h = reduce ? rail.scrollWidth - rail.clientWidth : half(); bar.style.width = (h > 0 ? ((rail.scrollLeft % h) / h) * 100 : 100) + "%"; };
+    rail.addEventListener("scroll", function () { if (Math.abs(rail.scrollLeft - pos) > 2) pos = rail.scrollLeft; upd(); }, { passive: true });
+    var nudge = function (d) {
+      until = performance.now() + 2500;
+      var h = half();
+      if (!reduce && d < 0 && rail.scrollLeft < step()) { rail.scrollLeft += h; pos = rail.scrollLeft; }
+      rail.scrollBy({ left: d * step(), behavior: "smooth" });
     };
-    var upd = function () { var m = rail.scrollWidth - rail.clientWidth; bar.style.width = (m > 0 ? (rail.clientWidth + rail.scrollLeft) / rail.scrollWidth * 100 : 100) + "%"; };
-    rail.addEventListener("scroll", upd, { passive: true }); upd();
-    var hold = 0, vis = false;
-    btns[0].addEventListener("click", function () { hold = Date.now(); move(-1); });
-    btns[1].addEventListener("click", function () { hold = Date.now(); move(1); });
-    ["pointerenter", "touchstart", "focusin", "wheel"].forEach(function (ev) { rail.addEventListener(ev, function () { hold = Date.now() + (ev === "pointerenter" ? 600000 : 0); }, { passive: true }); });
-    rail.addEventListener("pointerleave", function () { hold = Date.now(); });
+    btns[0].addEventListener("click", function () { nudge(-1); });
+    btns[1].addEventListener("click", function () { nudge(1); });
+    rail.addEventListener("mouseenter", function () { paused = true; });
+    rail.addEventListener("mouseleave", function () { paused = false; pos = rail.scrollLeft; });
+    ["touchstart", "wheel", "focusin"].forEach(function (ev) { rail.addEventListener(ev, function () { until = performance.now() + 3000; }, { passive: true }); });
     if (reduce) return;
-    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }, { threshold: 0.3 }).observe(rail); else vis = true;
-    setInterval(function () { if (vis && !document.hidden && Date.now() - hold > 5000) move(1); }, 3500);
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(rail); else vis = true;
+    var speed = rail.classList.contains("videos") ? 38 : 32;  // 초당 픽셀
+    function tick(now) {
+      var dt = last ? Math.min(64, now - last) : 16; last = now;
+      if (vis && !paused && !document.hidden && now > until) {
+        pos += speed * dt / 1000;
+        var h = half();
+        if (pos >= h) pos -= h;
+        rail.scrollLeft = pos;
+      } else { pos = rail.scrollLeft; var h2 = half(); if (pos >= h2) { pos -= h2; rail.scrollLeft = pos; } }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
   });
 })();
