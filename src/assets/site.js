@@ -102,14 +102,21 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
     var dots = [].slice.call(card.querySelectorAll(".faqc-dots button"));
     var prev = card.querySelector(".faqc-prev"), next = card.querySelector(".faqc-next");
     var cur = 0, onScreen = false;
-    function go(i) { if (i === cur) { var v = slides[i].querySelector("video"); v.currentTime = 0; sync(); return; } track.scrollTo({ left: track.clientWidth * i, behavior: "smooth" }); }
+    var timer = null;
+    function go(i) { if (i === cur) { var v = slides[i].querySelector("video"); if (v) v.currentTime = 0; sync(); return; } track.scrollTo({ left: track.clientWidth * i, behavior: "smooth" }); }
     function sync() {
       cur = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
       dots.forEach(function (d, k) { d.setAttribute("aria-current", k === cur ? "true" : "false"); });
       prev.disabled = cur === 0; next.disabled = cur === slides.length - 1;
+      clearTimeout(timer);
       slides.forEach(function (s, k) {
         var v = s.querySelector("video");
-        if (k === cur && onScreen && !reduce) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        s.classList.toggle("is-on", k === cur && onScreen);
+        if (!v) {
+          if (k === cur && onScreen && !reduce) timer = setTimeout(function () { go((cur + 1) % slides.length); }, +s.getAttribute("data-dur") || 4000);
+          return;
+        }
+        if (k === cur && onScreen && !reduce) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () { card.classList.add("needs-tap"); }); }
         else if (!v.paused) v.pause();
       });
     }
@@ -118,9 +125,12 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
     next.addEventListener("click", function () { go(Math.min(slides.length - 1, cur + 1)); });
     dots.forEach(function (d, k) { d.addEventListener("click", function () { go(k); }); });
     track.addEventListener("keydown", function (ev) { if (ev.key === "ArrowRight") go(Math.min(slides.length - 1, cur + 1)); if (ev.key === "ArrowLeft") go(Math.max(0, cur - 1)); });
-    slides.forEach(function (s, k) { s.querySelector("video").addEventListener("ended", function () { if (k === cur) go((cur + 1) % slides.length); }); });
+    slides.forEach(function (s, k) { var v = s.querySelector("video"); if (v) v.addEventListener("ended", function () { if (k === cur) go((cur + 1) % slides.length); }); });
+    var tap = document.createElement("button"); tap.type = "button"; tap.className = "faqc-play"; tap.setAttribute("aria-label", "영상 재생"); tap.textContent = "▶";
+    card.querySelector(".faqc-media").appendChild(tap);
+    tap.addEventListener("click", function () { card.classList.remove("needs-tap"); onScreen = true; var v = slides[cur].querySelector("video"); if (v) v.play().catch(function () {}); sync(); });
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; sync(); }, { threshold: 0.4 }).observe(card);
+      new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; sync(); }, { threshold: 0.25 }).observe(card);
     } else { onScreen = true; sync(); }
     sync();
   });
@@ -151,4 +161,27 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
     if (!vis || document.hidden || Date.now() - hold < 12000) return;
     show(cur + 1);
   }, 5000);
+})();
+
+// 홈 강산이: 자세와 말풍선이 번갈아 바뀐다. 하단 강산이는 화면에 들어오면 쏙 올라온다.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var m = document.querySelector(".mascot");
+  if (m && !reduce) {
+    var poses = m.querySelectorAll(".m-pose"), say = m.querySelector(".m-say span"), i = 0, vis = true;
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }).observe(m);
+    setInterval(function () {
+      if (!vis || document.hidden) return;
+      poses[i].classList.remove("on");
+      i = (i + 1) % poses.length;
+      poses[i].classList.add("on");
+      say.classList.remove("pop"); void say.offsetWidth;
+      say.textContent = poses[i].getAttribute("data-say"); say.classList.add("pop");
+    }, 3400);
+  }
+  var cc = document.querySelector(".char-closing");
+  if (cc) {
+    if (reduce || !("IntersectionObserver" in window)) cc.classList.add("in");
+    else new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { cc.classList.add("in"); o.disconnect(); } }, { threshold: 0.5 }).observe(cc);
+  }
 })();

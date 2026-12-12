@@ -561,7 +561,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
       <p class="ai-line">{e(AI_SHORT)} <a href="{r("estimate.html")}#ai-agent">AI 비서 문의 안내</a></p>
     </div>
     <div class="btn-row">{btn_kakao(loc="하단")}{btn_call(loc="하단")}</div>
-    {char_img(path, "thumb", "char-closing")}
+    <div class="char-closing"><span class="cc-say">사진만 보내 주세요!</span>{char_img(path, "thumb")}</div>
   </div>
 </section>
 </main>
@@ -938,11 +938,39 @@ FAQC = [  # 강산자원 캐릭터 캐러셀 (인스타그램 고정 게시물 3
 ]
 
 
+# 원본 영상 화질이 너무 낮은 7장은 같은 구성을 글자·도형으로 다시 그려 선명하게 보여준다 (2026-12-12 대표 요청)
+_PHONE = '<div class="fq-phone"><span class="fq-b1">소파 사진 보낼게요</span><span class="fq-b2">지역이 어디세요?</span><i class="fq-ok">✓</i></div>'
+FAQC_HTML = {
+    "1-2": ("STEP 1", ["버릴 물건", "사진 찍기"], ["전체가 보이게 찍어주세요.", "여러 개면 각각 한 장씩 찍어주세요."], _PHONE, "2 / 5 →"),
+    "1-3": ("STEP 2", ["지역 +", "엘리베이터 유무"], ["예) 경기도 광주 · 엘리베이터 없음 · 3층", "이렇게 알려주시면 돼요."],
+            '<div class="fq-map"><i class="fq-pin"></i><span>서울</span><span>경기</span><span>인천</span></div>', "3 / 5 →"),
+    "1-4": ("STEP 3", ["희망 날짜", "알려주기"], ["이사·새 가구 배송 날짜가 정해져 있으면", "같이 알려주세요."],
+            '<div class="fq-cal"><b>12월</b><div>' + "".join('<i class="on">✓</i>' if k == 8 else "<i></i>" for k in range(10)) + "</div></div>", "4 / 5 →"),
+    "1-5": ("비용 안내", ["비용은", "이렇게 정해져요"], ["품목·양·층수·엘리베이터 유무에 따라 달라져요.", "사진 보고 안내드리는 게 가장 정확합니다."],
+            '<div class="fq-won"><i>₩</i><p><span>품목</span><span>양</span><span>층수</span><span>엘리베이터</span></p></div>', "5 / 5"),
+    "2-3": ("FAQ 2", ["어디까지", "가나요?"], ["서울·경기·인천 수도권", "방문수거합니다."],
+            '<div class="fq-map fq-line"><svg viewBox="0 0 300 100" aria-hidden="true"><polyline points="20,80 140,20 260,60" /></svg><i class="fq-pin"></i><span>서울</span><span>경기</span><span>인천</span></div>', "3 / 6 →"),
+    "2-5": ("FAQ 4", ["무료인가요?"], ["방문해서 해체·처리·수거까지 하는", "유료 서비스예요. 견적은 무료입니다."],
+            '<div class="fq-won"><i>₩</i><p><span>해체</span><em>→</em><span>처리</span><em>→</em><span>수거</span></p></div>', "5 / 6 →"),
+    "2-6": ("문의 방법", ["문의는", "사진 보내주세요"], ["사진 + 지역 보내주세요.", "010-6338-4016 | 서울·경기·인천"], _PHONE, "6 / 6"),
+}
+
+
+def faqc_html_slide(key, label):
+    tag, h, sub, gfx, pg = FAQC_HTML[key]
+    br = lambda xs: "<br>".join(e(x) for x in xs)
+    return (f'<figure class="faqc-slide fq" data-dur="4000" role="img" aria-label="{e(label)}"><div class="fq-in">'
+            f'<div class="fq-top"><b>GANGSAN MAGAZINE</b><b>강산자원</b></div><span class="fq-tag">{e(tag)}</span>'
+            f'<p class="fq-h">{br(h)}</p><p class="fq-s">{br(sub)}</p><div class="fq-card">{gfx}</div>'
+            f'<div class="fq-foot"><span>@gangsan_30 · 대형가구 방문수거</span><b>{e(pg)}</b></div></div></figure>')
+
+
 def faq_carousel(p):
     cards = ""
     for g, tag, title, sub, slides in FAQC:
         vids = "".join(
-            f'<figure class="faqc-slide"><video muted playsinline preload="none" poster="{rel(p, f"images/faqc/{g}-{i + 1}.webp")}" '
+            faqc_html_slide(f"{g}-{i + 1}", t) if f"{g}-{i + 1}" in FAQC_HTML else
+            f'<figure class="faqc-slide"><video muted playsinline{" autoplay preload=\"auto\"" if i == 0 else " preload=\"metadata\""} poster="{rel(p, f"images/faqc/{g}-{i + 1}.webp")}" '
             f'aria-label="{e(t)}"><source src="{rel(p, f"images/faqc/{g}-{i + 1}.mp4")}" type="video/mp4"></video>'
             f'<figcaption class="sr-only">{e(t)}</figcaption></figure>' for i, t in enumerate(slides))
         dots = "".join(f'<button type="button" aria-label="{i + 1}번째 장"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i in range(len(slides)))
@@ -968,6 +996,17 @@ def char_img(p, k, cls="", lazy=True):
     alt, w, h = CHAR[k]
     return (f'<picture class="char {cls}"><source srcset="{rel(p, f"images/char/gangsani-{k}.webp")}" type="image/webp">'
             f'<img src="{rel(p, f"images/char/gangsani-{k}.png")}" alt="강산자원 캐릭터 강산이: {e(alt)}" width="{w}" height="{h}" decoding="async"{" loading=\"lazy\"" if lazy else ""}></picture>')
+
+
+MASCOT_SAYS = [("wave", "안녕하세요! 강산자원 강산이예요"), ("phone", "사진 한 장이면 달려가요"),
+               ("stairs", "엘리베이터 없어도 걱정 마세요"), ("sofa", "큰 가구도 분해해서 조심조심"), ("thumb", "들어갈 때보다 깨끗하게!")]
+
+
+def mascot(p):
+    """홈 첫 화면 강산이: 몇 초마다 자세와 말풍선이 바뀐다. 글·버튼 아래 빈 자리에만 둔다."""
+    poses = "".join(f'<span class="m-pose{" on" if i == 0 else ""}" data-say="{e(t)}">{char_img(p, k, lazy=False)}</span>' for i, (k, t) in enumerate(MASCOT_SAYS))
+    return (f'<div class="mascot"><div class="m-stage">{poses}<span class="m-shadow"></span></div>'
+            f'<p class="m-say"><span>{e(MASCOT_SAYS[0][1])}</span></p><a class="m-more" href="{rel(p, "character.html")}">강산이를 소개합니다 →</a></div>')
 
 
 def hero_rotator(p, picks):
@@ -1024,13 +1063,13 @@ def build_home():
         f'<li><a href="services/{s["slug"]}.html"><b>{e(s["name"])}</b><span>{e(s["short"])}</span></a></li>' for s in SERVICES)
     main = f"""
 <section class="hero">
-  {char_img(p, "wave", "char-gutter char-left", lazy=False)}{char_img(p, "thumb", "char-gutter char-right", lazy=False)}
   <div class="wrap hero-grid">
     <div class="hero-copy">
       <h1>옮기기 힘든 짐,<br>30년 경력 강산자원이<br>1층까지 내려드립니다</h1>
       <p class="hero-lead">서울·경기·인천에서 폐기물 내려드림, 쓰레기집 정리, 실내철거를 합니다.</p>
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
-      <p class="hero-note">{char_img(p, "phone", "char-note", lazy=False)}사진만 보내시면 견적은 무료입니다.</p>
+      <p class="hero-note">사진만 보내시면 견적은 무료입니다.</p>
+      {mascot(p)}
     </div>
     {hero_rotator(p, hero_picks)}
   </div>
