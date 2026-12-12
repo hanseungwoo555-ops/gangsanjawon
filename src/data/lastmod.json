@@ -603,6 +603,10 @@
 "hash": "1234e3552fee4fa5",
 "date": "2026-12-11"
 },
+"character.html": {
+"hash": "08b9d5fdcddfc2f0",
+"date": "2026-12-12"
+},
 "column/academy-closing.html": {
 "hash": "2cf30aa55b517d89",
 "date": "2026-12-11"
@@ -1084,8 +1088,8 @@
 "date": "2026-12-11"
 },
 "estimate.html": {
-"hash": "cbce4d857700c0aa",
-"date": "2026-12-11"
+"hash": "d677262ec893952a",
+"date": "2026-12-12"
 },
 "faq.html": {
 "hash": "a89f499872704414",
@@ -1140,7 +1144,7 @@
 "date": "2026-12-11"
 },
 "index.html": {
-"hash": "751b4734aeb48620",
+"hash": "91154555e9fb3f07",
 "date": "2026-12-12"
 },
 "items/aircon.html": {
