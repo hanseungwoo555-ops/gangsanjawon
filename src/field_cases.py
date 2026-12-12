@@ -1226,9 +1226,9 @@ _INFO3 = {
     "white-dresser-wardrobe-bed-frame-rooms": ("gangseo", "서울 강서구", "마곡동", 3, "1시간 30분"),  # 2025-03-19
     "desk-drawer-bookcase-room": ("gangseo", "서울 강서구", "발산동", 3, "1시간"),  # 2025-03-21
     "oneroom-kitchen-bathroom-living-clear": ("gangseo", "서울 강서구", "염창동", 3, "2시간"),  # 2025-04-05
-    "rooftop-furniture-bags-exercise-bike": ("goyang", "서울 고양시 덕양구", "화정동", 3, "1시간"),  # 2025-04-27
-    "apartment-bed-tall-wardrobe-rooms": ("goyang", "서울 고양시 일산동구", "백석동", 3, "2시간"),  # 2025-05-08
-    "apartment-bed-frame-drawer-rack": ("goyang", "서울 고양시 일산동구", "풍산동", 3, "1시간 30분"),  # 2025-05-30
+    "rooftop-furniture-bags-exercise-bike": ("goyang", "경기 고양시 덕양구", "화정동", 3, "1시간"),  # 2025-04-27
+    "apartment-bed-tall-wardrobe-rooms": ("goyang", "경기 고양시 일산동구", "백석동", 3, "2시간"),  # 2025-05-08
+    "apartment-bed-frame-drawer-rack": ("goyang", "경기 고양시 일산동구", "풍산동", 3, "1시간 30분"),  # 2025-05-30
     "house-room-big-chair-nightstand": ("gwangmyeong", "경기 광명시", "철산동", 3, "1시간"),  # 2025-07-09
     "bedroom-storage-bed-frame-dismantle": ("gwangmyeong", "경기 광명시", "하안동", 3, "1시간"),  # 2025-12-06
     "studio-gray-sofa-shelves-closet": ("yongsan", "서울 용산구", "한남동", 3, "2시간"),  # 2025-12-09
@@ -1272,4 +1272,12 @@ _FR = _c4("building-corridor-side-by-side-fridge-disassembly",
 _FR["site"] = [(k, "2명" if k == "작업 인원" else "1시간" if k == "작업 시간" else v) for k, v in _FR["site"]]
 _FR["scope_note"] = _FR["scope_note"].replace(NOTE_FILE, "작업일은 사진 파일에 기록된 날짜 기준이고, 작업 인원과 시간은 강산자원이 확인한 값입니다. 동네는 확인 후 적겠습니다.")
 _FR["cover"] = (0, 3)
+# 2026-12-12 대표: 인천 부평구 출동 (동은 받지 않아 적지 않음)
+_FR["region"] = "bupyeong"
+_FR["place"] = "인천 부평구 건물 복도"
+_FR["title"] = "부평구 " + _FR["title"]
+_FR["summary"] = _FR["summary"].replace("12일 건물 복도", "12일 인천 부평구 건물 복도", 1)
+_FR["site"] = [(k, "인천 부평구" if k == "지역" else v) for k, v in _FR["site"]]
+_FR["site"].insert(2, ("장소", "건물 복도"))
+_FR["scope_note"] = _FR["scope_note"].replace(" 동네는 확인 후 적겠습니다.", " 지역은 강산자원이 확인한 출동 지역(인천 부평구)입니다.")
 DETAILS.insert(0, _FR)
