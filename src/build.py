@@ -914,6 +914,50 @@ def home_features():
     return res
 
 
+
+FAQC = [  # 강산자원 캐릭터 캐러셀 (인스타그램 고정 게시물 3개, 대표 제작). (슬라이드 설명은 그림 속 글을 옮겨 적음)
+    ("1", "견적 가이드 · 5장", "사진 보내면 견적 나와요", "사진 → 지역·엘리베이터 → 희망 날짜 → 비용 기준", [
+        "버릴 가구, 사진 보내면 견적 나와요. 대형가구 방문 문의는 이렇게 하세요.",
+        "1단계 버릴 물건 사진 찍기: 전체가 보이게, 여러 개면 각각 한 장씩 찍어 주세요.",
+        "2단계 지역과 엘리베이터 유무: 예) 경기도 광주, 엘리베이터 없음, 3층처럼 알려 주시면 돼요.",
+        "3단계 희망 날짜 알려주기: 이사나 새 가구 배송 날짜가 정해져 있으면 같이 알려 주세요.",
+        "비용은 품목, 양, 층수, 엘리베이터 유무에 따라 달라져요. 사진을 보고 안내드리는 게 가장 정확합니다."]),
+    ("2", "자주 묻는 질문 · 6장", "이것도 되나요?", "운동기구, 출동 지역, 엘리베이터 없을 때, 비용", [
+        "이것도 되나요? 댓글로 가장 많이 물어보시는 질문을 한 번에 정리했어요.",
+        "소파·런닝머신도 되나요? 네, 무거운 가구와 운동기구도 해요.",
+        "어디까지 가나요? 서울·경기·인천 수도권으로 방문합니다.",
+        "엘리베이터가 없어도 되나요? 네, 계단도 돼요. 층수만 미리 알려 주세요.",
+        "무료인가요? 방문해서 해체·처리·수거까지 하는 유료 서비스예요. 견적은 무료입니다.",
+        "문의는 사진 보내주세요. 사진과 지역을 보내 주시면 돼요. 010-6338-4016, 서울·경기·인천."]),
+    ("3", "강산자원 소개 · 4장", "집 안에 들어오는 사람, 궁금하시죠?", "30년 경력, 바닥·벽에 닿지 않게, 손 하나 안 대셔도 돼요", [
+        "집 안에 들어오는 사람, 궁금하시죠? 무거운 가구보다 누가 오는지가 더 걱정되잖아요.",
+        "30년 경력 강산자원이 갑니다. 해체부터 처리·수거까지, 현장에서 직접 확인하고 옮겨요.",
+        "바닥·벽에 닿지 않게 조심히 옮겨요.",
+        "손 하나 안 대셔도 돼요. 사진과 지역을 보내 주시면 견적을 안내해요."]),
+]
+
+
+def faq_carousel(p):
+    cards = ""
+    for g, tag, title, sub, slides in FAQC:
+        vids = "".join(
+            f'<figure class="faqc-slide"><video muted playsinline preload="none" poster="{rel(p, f"images/faqc/{g}-{i + 1}.jpg")}" '
+            f'aria-label="{e(t)}"><source src="{rel(p, f"images/faqc/{g}-{i + 1}.mp4")}" type="video/mp4"></video>'
+            f'<figcaption class="sr-only">{e(t)}</figcaption></figure>' for i, t in enumerate(slides))
+        dots = "".join(f'<button type="button" aria-label="{i + 1}번째 장"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i in range(len(slides)))
+        cards += (f'<article class="faqc-card"><div class="faqc-media"><div class="faqc-track" tabindex="0" aria-label="{e(title)} 슬라이드">{vids}</div>'
+                  f'<button type="button" class="faqc-arrow faqc-prev" aria-label="이전 장">‹</button><button type="button" class="faqc-arrow faqc-next" aria-label="다음 장">›</button>'
+                  f'<div class="faqc-dots">{dots}</div></div>'
+                  f'<div class="faqc-body"><span class="faqc-tag">{e(tag)}</span><b>{e(title)}</b><span>{e(sub)}</span></div></article>')
+    return f"""<section class="section faqc-sec">
+  <div class="wrap">
+    <div class="sec-head"><h2>많이 묻는 질문, 강산자원 캐릭터가 알려드려요</h2><p>카드를 옆으로 넘기면 한 장씩 볼 수 있어요. 글로 된 답은 아래 자주 묻는 질문에 그대로 적어 두었습니다.</p></div>
+    <div class="faqc">{cards}</div>
+    <div class="btn-row" style="margin-top:20px">{btn_kakao(loc="캐릭터FAQ")}</div>
+  </div>
+</section>"""
+
+
 def build_home():
     p = "index.html"
     # 블로그에서 자동으로 뽑은 최신 사례를 먼저 보여준다 (글 하나에 한 장씩, 최신순). 없으면 기존 대표 사례.
@@ -1047,6 +1091,7 @@ def build_home():
   </div>
 </section>
 
+{faq_carousel(p)}
 <section class="section">
   <div class="wrap side">
     <div class="sec-head side-head"><h2>자주 묻는 질문</h2><p><a href="faq.html">질문 전체 보기</a></p></div>

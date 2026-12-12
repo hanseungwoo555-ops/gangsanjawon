@@ -657,3 +657,23 @@ h2 { letter-spacing: -.01em; }
 .ai-agent h2 { margin-top: 0; font-size: 1.25rem; }
 .closing .ai-line { font-size: .92rem; opacity: .9; margin-top: 8px; }
 .closing .ai-line a { color: inherit; text-decoration: underline; }
+/* 캐릭터 FAQ 캐러셀 */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.faqc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.faqc-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.faqc-media { position: relative; background: #fff; }
+.faqc-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 540 / 676; outline-offset: -3px; }
+.faqc-track::-webkit-scrollbar { display: none; }
+.faqc-slide { flex: 0 0 100%; margin: 0; scroll-snap-align: start; }
+.faqc-slide video { width: 100%; height: 100%; display: block; object-fit: cover; background: #fff; }
+.faqc-arrow { position: absolute; top: 45%; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); box-shadow: 0 1px 5px rgba(0,0,0,.18); font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--ink); }
+.faqc-prev { left: 8px; } .faqc-next { right: 8px; }
+.faqc-arrow[disabled] { opacity: 0; pointer-events: none; }
+.faqc-dots { display: flex; gap: 6px; justify-content: center; padding: 8px 0 0; }
+.faqc-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: #c9d3c9; cursor: pointer; }
+.faqc-dots button[aria-current="true"] { background: var(--green, #1f5f3a); width: 18px; border-radius: 4px; }
+.faqc-body { padding: 12px 16px 18px; }
+.faqc-body b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+.faqc-body span { color: var(--muted, #555); font-size: .92rem; }
+.faqc-body .faqc-tag { display: inline-block; background: #e6f2ea; color: #1f5f3a; border-radius: 999px; padding: 2px 10px; font-size: .8rem; margin-bottom: 8px; }
+@media (max-width: 860px) { .faqc { grid-template-columns: 1fr; max-width: 460px; margin: 0 auto; } }

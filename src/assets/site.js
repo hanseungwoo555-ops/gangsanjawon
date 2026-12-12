@@ -92,3 +92,36 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
   pop.querySelector("a").addEventListener("click", function () { setTimeout(close, 300); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !pop.hidden) close(); });
 })();
+
+// 캐릭터 FAQ 캐러셀: 보이는 장의 영상만 재생, 화살표·점·스와이프로 넘김
+(function () {
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll(".faqc-card").forEach(function (card) {
+    var track = card.querySelector(".faqc-track");
+    var slides = [].slice.call(track.children);
+    var dots = [].slice.call(card.querySelectorAll(".faqc-dots button"));
+    var prev = card.querySelector(".faqc-prev"), next = card.querySelector(".faqc-next");
+    var cur = 0, onScreen = false;
+    function go(i) { if (i === cur) { var v = slides[i].querySelector("video"); v.currentTime = 0; sync(); return; } track.scrollTo({ left: track.clientWidth * i, behavior: "smooth" }); }
+    function sync() {
+      cur = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      dots.forEach(function (d, k) { d.setAttribute("aria-current", k === cur ? "true" : "false"); });
+      prev.disabled = cur === 0; next.disabled = cur === slides.length - 1;
+      slides.forEach(function (s, k) {
+        var v = s.querySelector("video");
+        if (k === cur && onScreen && !reduce) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        else if (!v.paused) v.pause();
+      });
+    }
+    var t; track.addEventListener("scroll", function () { clearTimeout(t); t = setTimeout(sync, 80); }, { passive: true });
+    prev.addEventListener("click", function () { go(Math.max(0, cur - 1)); });
+    next.addEventListener("click", function () { go(Math.min(slides.length - 1, cur + 1)); });
+    dots.forEach(function (d, k) { d.addEventListener("click", function () { go(k); }); });
+    track.addEventListener("keydown", function (ev) { if (ev.key === "ArrowRight") go(Math.min(slides.length - 1, cur + 1)); if (ev.key === "ArrowLeft") go(Math.max(0, cur - 1)); });
+    slides.forEach(function (s, k) { s.querySelector("video").addEventListener("ended", function () { if (k === cur) go((cur + 1) % slides.length); }); });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) { onScreen = es[0].isIntersecting; sync(); }, { threshold: 0.4 }).observe(card);
+    } else { onScreen = true; sync(); }
+    sync();
+  });
+})();
