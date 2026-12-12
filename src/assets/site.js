@@ -185,3 +185,32 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
     else new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { cc.classList.add("in"); o.disconnect(); } }, { threshold: 0.5 }).observe(cc);
   }
 })();
+
+// 가로 슬라이드 자동 넘김: 몇 초마다 한 장씩, 끝에 닿으면 처음으로. 마우스를 올리거나 만지면 잠시 멈춘다.
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll(".auto-rail").forEach(function (rail) {
+    if (rail.children.length < 2) return;
+    var ctrl = document.createElement("div"); ctrl.className = "rail-ctrl";
+    ctrl.innerHTML = '<span class="rail-bar"><i></i></span><button type="button" aria-label="이전">‹</button><button type="button" aria-label="다음">›</button>';
+    rail.parentNode.insertBefore(ctrl, rail.nextSibling);
+    var bar = ctrl.querySelector(".rail-bar i"), btns = ctrl.querySelectorAll("button");
+    var step = function () { var c = rail.children[0], g = parseFloat(getComputedStyle(rail).columnGap) || 24; return c.getBoundingClientRect().width + g; };
+    var atEnd = function () { return rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8; };
+    var move = function (d) {
+      if (d > 0 && atEnd()) rail.scrollTo({ left: 0, behavior: "smooth" });
+      else if (d < 0 && rail.scrollLeft <= 4) rail.scrollTo({ left: rail.scrollWidth, behavior: "smooth" });
+      else rail.scrollBy({ left: d * step(), behavior: "smooth" });
+    };
+    var upd = function () { var m = rail.scrollWidth - rail.clientWidth; bar.style.width = (m > 0 ? (rail.clientWidth + rail.scrollLeft) / rail.scrollWidth * 100 : 100) + "%"; };
+    rail.addEventListener("scroll", upd, { passive: true }); upd();
+    var hold = 0, vis = false;
+    btns[0].addEventListener("click", function () { hold = Date.now(); move(-1); });
+    btns[1].addEventListener("click", function () { hold = Date.now(); move(1); });
+    ["pointerenter", "touchstart", "focusin", "wheel"].forEach(function (ev) { rail.addEventListener(ev, function () { hold = Date.now() + (ev === "pointerenter" ? 600000 : 0); }, { passive: true }); });
+    rail.addEventListener("pointerleave", function () { hold = Date.now(); });
+    if (reduce) return;
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; }, { threshold: 0.3 }).observe(rail); else vis = true;
+    setInterval(function () { if (vis && !document.hidden && Date.now() - hold > 5000) move(1); }, 3500);
+  });
+})();

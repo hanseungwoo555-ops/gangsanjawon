@@ -430,6 +430,37 @@ def content_group(path):
     return group, ("" if topic == "index" else topic)
 
 
+
+PAGE_CHAR = [  # (경로 앞부분, 캐릭터, 말풍선) 위에서부터 먼저 맞는 것
+    ("items/wardrobe", "wardrobe", "장롱은 분해해서 조심히 옮겨요"), ("items/bed-mattress", "bed", "침대도 분해해서 내려드려요"),
+    ("items/sofa", "sofa-carry", "소파도 벽에 닿지 않게"), ("items/fridge", "fridge", "큰 냉장고는 문을 떼서 옮겨요"),
+    ("items/washer", "fridge", "무거운 가전도 맡겨 주세요"), ("items/aircon", "tools", "에어컨은 분리부터 확인해요"),
+    ("items/fitness", "treadmill", "런닝머신도 맡겨 주세요"), ("items/office-furniture", "desk", "책상·서랍장도 한 번에"),
+    ("items/partition", "tools", "칸막이는 해체해서 옮겨요"), ("items/plants", "lift", "무거운 화분도 들어 드려요"),
+    ("items/pallet-wood", "lift", "무거운 짐도 직접 들어요"), ("items/index", "lift", "버리실 물건을 골라 보세요"),
+    ("services/household", "lift", "가정집 짐, 1층까지 내려드려요"), ("services/appliances", "fridge", "큰 가전도 조심조심"),
+    ("services/moving", "wardrobe", "이사 전 가구, 한 번에 정리해요"), ("services/estate", "thanks", "소중한 물건은 먼저 챙겨 드려요"),
+    ("services/office", "desk", "사무실 책상·집기도 정리해요"), ("services/store", "tools", "폐업 정리, 해체부터 함께해요"),
+    ("services/demolition", "tools", "철거는 공구 챙겨서 출동"), ("services/business", "lift", "사업장 짐도 맡겨 주세요"),
+    ("services/small", "done", "한 점만 있어도 괜찮아요"), ("services/outdoor", "clean", "작업한 자리까지 확인해요"),
+    ("services/", "lift", "어떤 짐이든 상담해 보세요"),
+    ("estimate", "estimate", "사진 보내면 견적 나와요"), ("price", "calc", "비용은 이렇게 정해져요"),
+    ("faq", "faq", "궁금한 건 다 물어보세요"), ("reviews", "review", "고객님이 남겨 주신 후기예요"),
+    ("contact", "call", "상담은 24시간 받아요"), ("about", "thanks", "강산자원을 소개합니다"),
+    ("areas/", "map", "서울·경기·인천 어디든"), ("local/", "map", "우리 동네도 찾아가요"),
+    ("cases/detail/", "done", "작업 과정을 확인해 보세요"), ("cases/record/", "photo", "현장 사진으로 남겼어요"),
+    ("cases/instagram/", "photo", "인스타그램 현장 기록이에요"), ("cases/", "done", "작업 전후를 확인해 보세요"),
+    ("column/", "measure", "현장 경험으로 정리했어요"), ("guide/", "photo", "버리기 전에 확인해 보세요"),
+    ("videos", "photo", "현장 영상을 모았어요"),
+]
+
+
+def page_char(path):
+    for pre, k, say in PAGE_CHAR:
+        if path.startswith(pre):
+            return k, say
+    return None
+
 def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title=None,
          og_photo=None, og_sub=None, indexable=True, canonical=None, images=None, lead_thumb=True):
     desc = PS.PAGE_DESC.get(path) or desc
@@ -497,7 +528,9 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
             (f'<li><a href="{r(p)}">{e(n)}</a></li>' if i < len(crumbs) - 1 else f'<li aria-current="page">{e(n)}</li>')
             for i, (p, n) in enumerate(crumbs)]
         crumb_html = f'<nav aria-label="현재 위치"><ol class="crumbs">{"".join(items)}</ol></nav>'
-    page_head = f'<div class="page-head"><div class="wrap">{crumb_html}{head_html}</div></div>' if head_html else ""
+    pc = page_char(path)
+    ph_char = (f'<div class="ph-char" aria-hidden="true"><span class="ph-say">{e(pc[1])}</span>{char_img(path, pc[0], lazy=False)}</div>' if pc else "")
+    page_head = (f'<div class="page-head{" has-char" if pc else ""}"><div class="wrap">{crumb_html}{head_html}{ph_char}</div></div>' if head_html else "")
     svc_links = "".join(f'<li><a href="{r("services/" + s["slug"] + ".html")}">{e(s["name"])}</a></li>' for s in SERVICES)
     robots = "index,follow,max-image-preview:large" if indexable else "noindex,follow"
     doc = f"""<!doctype html>
@@ -987,24 +1020,65 @@ def faq_carousel(p):
 </section>"""
 
 
-CHAR = {"wave": ("손 흔들며 인사하는 강산이", 466, 480), "thumb": ("엄지척 하는 강산이", 480, 478), "sofa": ("소파를 두 손으로 붙잡은 강산이", 480, 430),
-        "stairs": ("가구를 들고 계단을 내려가는 강산이", 422, 480), "phone": ("휴대폰으로 사진을 보여 주는 강산이", 470, 480)}
+# 강산자원 캐릭터 강산이 (대표 제작). 이름: (그림 설명, 캐릭터 페이지 제목, 캐릭터 페이지 설명)
+CHAR_INFO = {
+    "wave": ("손 흔들며 인사하는 강산이", "안녕하세요", "강산자원 홈페이지에서 고객을 맞이해요."),
+    "phone": ("휴대폰으로 사진을 보여 주는 강산이", "사진 보내기", "사진 한 장이면 견적이 시작돼요."),
+    "stairs": ("가구를 들고 계단을 내려가는 강산이", "계단 내려가기", "엘리베이터가 없어도 계단으로 내려드려요."),
+    "sofa": ("소파를 두 손으로 붙잡은 강산이", "소파 붙잡기", "큰 소파도 바닥과 벽에 닿지 않게 옮겨요."),
+    "thumb": ("엄지척 하는 강산이", "엄지척", "오늘도 맡겨 주셔서 고맙습니다."),
+    "bed": ("침대를 옮기는 강산이", "침대 옮기기", "침대 프레임과 매트리스도 분해해서 옮겨요."),
+    "sofa-carry": ("소파를 들어 옮기는 강산이", "소파 옮기기", "소파는 방향을 잡고 조심히 들어서 옮겨요."),
+    "stairs-carry": ("계단을 짊어진 강산이", "계단 나르기", "계단이 좁아도 동선부터 확인해요."),
+    "thanks": ("두 손 모아 인사하는 강산이", "감사합니다", "믿고 맡겨 주셔서 감사합니다."),
+    "estimate": ("휴대폰으로 견적을 보는 강산이", "견적 보기", "보내 주신 사진을 보고 견적을 안내해요."),
+    "wardrobe": ("장롱을 옮기는 강산이", "장롱 옮기기", "큰 장롱은 문짝과 몸통을 나눠 옮겨요."),
+    "fridge": ("냉장고를 옮기는 강산이", "냉장고 옮기기", "큰 냉장고는 문을 떼서 엘리베이터에 맞춰요."),
+    "treadmill": ("런닝머신을 옮기는 강산이", "런닝머신 옮기기", "무거운 운동기구도 맡겨 주세요."),
+    "desk": ("책상을 옮기는 강산이", "책상 옮기기", "책상과 서랍장도 한 번에 정리해요."),
+    "door": ("문을 조심히 통과하는 강산이", "문 통과 조심히", "좁은 문은 분해해서 조심히 지나가요."),
+    "call": ("전화를 받는 강산이", "전화 받기", "상담은 24시간 받아요."),
+    "done": ("엄지척 하며 완료를 알리는 강산이", "엄지척 완료", "작업이 끝나면 작업 전후 사진을 보내 드려요."),
+    "clean": ("빗자루로 마무리하는 강산이", "뒷마무리", "작업한 자리를 확인하고 마무리해요."),
+    "booking": ("달력으로 예약을 확인하는 강산이", "예약 확인", "작업은 100% 예약제로, 정한 날짜에 찾아가요."),
+    "elevator": ("엘리베이터 앞에서 고민하는 강산이", "엘리베이터 막힘", "엘리베이터가 없거나 작아도 방법을 찾아요."),
+    "measure": ("줄자로 가구를 재는 강산이", "줄자 재기", "가구 크기와 문 폭을 먼저 확인해요."),
+    "photo": ("사진을 찍는 강산이", "사진 찍기", "전체가 보이게 한 장, 큰 물건은 따로 한 장씩."),
+    "floor": ("바닥에 보호재를 까는 강산이", "바닥 보호", "바닥과 벽에 닿지 않게 신경 써요."),
+    "tools": ("공구로 가구를 해체하는 강산이", "해체 공구", "큰 가구는 현장에서 분해해요."),
+    "lift": ("무거운 상자를 드는 강산이", "무거운 거 들기", "무거운 짐도 직접 들어서 옮겨요."),
+    "map": ("지도를 들고 지역을 안내하는 강산이", "지역 안내", "서울·경기·인천 수도권 어디든 찾아가요."),
+    "calc": ("계산기로 비용을 안내하는 강산이", "비용 안내", "품목·양·층수·엘리베이터 유무로 비용이 정해져요."),
+    "faq": ("물음표를 든 강산이", "자주 묻는 질문", "궁금한 건 무엇이든 물어보세요."),
+    "review": ("별점 판을 든 강산이", "고객 후기", "고객님이 남겨 주신 후기를 그대로 옮겨요."),
+}
+_CHAR_WH = {}
+
+
+def _char_wh(k):
+    if k not in _CHAR_WH:
+        from PIL import Image as _I
+        _CHAR_WH[k] = _I.open(os.path.join(SRC, "images", "char", f"gangsani-{k}.png")).size
+    return _CHAR_WH[k]
 
 
 def char_img(p, k, cls="", lazy=True):
     """강산자원 캐릭터 강산이. 장식용이라 글·버튼을 가리지 않는 자리에만 둔다."""
-    alt, w, h = CHAR[k]
+    alt = CHAR_INFO[k][0]
+    w, h = _char_wh(k)
     return (f'<picture class="char {cls}"><source srcset="{rel(p, f"images/char/gangsani-{k}.webp")}" type="image/webp">'
             f'<img src="{rel(p, f"images/char/gangsani-{k}.png")}" alt="강산자원 캐릭터 강산이: {e(alt)}" width="{w}" height="{h}" decoding="async"{" loading=\"lazy\"" if lazy else ""}></picture>')
 
 
 MASCOT_SAYS = [("wave", "안녕하세요! 강산자원 강산이예요"), ("phone", "사진 한 장이면 달려가요"),
-               ("stairs", "엘리베이터 없어도 걱정 마세요"), ("sofa", "큰 가구도 분해해서 조심조심"), ("thumb", "들어갈 때보다 깨끗하게!")]
+               ("stairs", "엘리베이터 없어도 걱정 마세요"), ("sofa", "큰 가구도 분해해서 조심조심"), ("door", "좁은 문도 분해해서 통과해요"),
+               ("booking", "100% 예약제, 정한 날짜에 찾아가요"), ("map", "서울·경기·인천 어디든"), ("thanks", "믿고 맡겨 주셔서 감사합니다"),
+               ("thumb", "들어갈 때보다 깨끗하게!")]
 
 
 def mascot(p):
     """홈 첫 화면 강산이: 몇 초마다 자세와 말풍선이 바뀐다. 글·버튼 아래 빈 자리에만 둔다."""
-    poses = "".join(f'<span class="m-pose{" on" if i == 0 else ""}" data-say="{e(t)}">{char_img(p, k, lazy=False)}</span>' for i, (k, t) in enumerate(MASCOT_SAYS))
+    poses = "".join(f'<span class="m-pose{" on" if i == 0 else ""}" data-say="{e(t)}">{char_img(p, k, lazy=i > 1)}</span>' for i, (k, t) in enumerate(MASCOT_SAYS))
     return (f'<div class="mascot"><div class="m-stage">{poses}<span class="m-shadow"></span></div>'
             f'<p class="m-say"><span>{e(MASCOT_SAYS[0][1])}</span></p><a class="m-more" href="{rel(p, "character.html")}">강산이를 소개합니다 →</a></div>')
 
@@ -1012,9 +1086,9 @@ def mascot(p):
 def hero_rotator(p, picks):
     """홈 첫 화면 전후 비교. 여러 현장이 몇 초마다 바뀐다(손으로 막대를 움직이면 잠시 멈춤)."""
     pairs = "".join(
-        f'<div class="ba-pair{" on" if i == 0 else ""}" data-cap="{e(c["title"])}" data-href="{rel(p, "cases/" + c["cat"] + ".html")}">'
-        f'{img(p, f"images/cases/{c["id"]}-after.jpg", c["title"] + " 작업 후", lazy=i > 0)}'
-        f'{img(p, f"images/cases/{c["id"]}-before.jpg", c["title"] + " 작업 전", lazy=i > 0, cls="ba-before")}</div>'
+        f'<div class="ba-pair{" on" if i == 0 else ""}" data-cap="{e(c["title"])}">'
+        f'{img(p, c["after"], c["title"] + " 작업 후", lazy=i > 0)}'
+        f'{img(p, c["before"], c["title"] + " 작업 전", lazy=i > 0, cls="ba-before")}</div>'
         for i, c in enumerate(picks))
     dots = "".join(f'<button type="button" aria-label="{i + 1}번째 현장: {e(c["title"])}"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i, c in enumerate(picks))
     return f"""<figure class="hero-photo">
@@ -1037,7 +1111,20 @@ def build_home():
         if c["post"] not in seen_posts:
             seen_posts.add(c["post"]); latest.append(c)
     hero = latest[0] if latest else CASE["b275"]
-    hero_picks = (latest[:6] if len(latest) >= 2 else [hero])
+    # 최근 사례 순: 블로그 사례와 현장 상세 기록을 날짜로 합쳐 새 사례가 들어오면 홈에 먼저 보인다
+    linked = set(CDT.CARD_TO_DETAIL)
+    recent = sorted([("case", c) for c in latest if c["id"] not in linked] + [("detail", d) for d in CDT.DETAILS],
+                    key=lambda x: x[1]["date"], reverse=True)
+
+    def _pair(kind, x):
+        if kind == "case":
+            return {"title": x["title"], "before": f"images/cases/{x['id']}-before.jpg", "after": f"images/cases/{x['id']}-after.jpg"}
+        ph = DETAIL_PHOTOS[x["slug"]]
+        i, j = x.get("cover") or (0, next(k for k, q in enumerate(ph) if q["kind"] == "after"))
+        return {"title": x["title"], "before": ph[i]["src"], "after": ph[j]["src"]}
+    hero_picks = [_pair(k, x) for k, x in recent[:6]] or [_pair("case", hero)]
+    recent_cards = "".join((case_card(p, x) if k == "case" else detail_card(p, x)) for k, x in recent[6:18])
+    recent_imgs = [q for pr in hero_picks for q in (pr["before"], pr["after"])]
     svc_items = "".join(
         f'<a class="svc" href="services/{s["slug"]}.html"><h3><small>{i + 1:02d}</small>{e(s["name"])}</h3><p>{e(s["short"])}</p><span class="more">자세히 보기</span></a>'
         for i, s in enumerate(SERVICES))
@@ -1053,7 +1140,7 @@ def build_home():
     vehicles = "".join(f'<div class="vehicle"><b>{e(v["name"])}</b><p><strong>주요 작업</strong> {e(v["use"])}</p><p>{e(v["note"])}</p></div>' for v in C.VEHICLES)
     area_rows = "".join(f'<tr><th scope="row"><a href="areas/{k}.html">{e(a["full"])}</a></th><td>{e(", ".join(a["districts"]))}</td></tr>' for k, a in C.AREAS.items())
     item_chips = "".join(f'<li><a href="items/{i["slug"]}.html">{e(i["name"])}</a></li>' for i in ITEMS)
-    videos = "".join(insta_card(p, v) for v in INSTA[:4])
+    videos = "".join(insta_card(p, v) for v in INSTA[:12])
     posts = ""  # 2026-11-10: 블로그 글 목록은 홈에 싣지 않음
     index_rows = "".join(
         f'<li><a href="{l}"><img src="{th}" alt="" width="1000" height="1000" decoding="async" loading="lazy"><b>{e(t)}</b><span>{e(sub)}</span></a></li>'
@@ -1088,28 +1175,26 @@ def build_home():
   <div class="wrap">
     <div class="sec-head sec-head-split"><h2>작업 전과 후</h2>
       <p>강산자원이 작업한 현장 사진입니다. 작업사례 {n_cases()}건은 <a href="cases/index.html">작업사례</a>에 모아 두었습니다.</p></div>
-    <div class="work-bento">{"".join(case_card(p, c) for c in home_cases[:5])}</div>
-    <h3 class="index-title">현장 기록과 안내 바로가기</h3>
-    <ol class="index-list">{index_rows}</ol>
+    <div class="cases-rail rail auto-rail" aria-label="최근 작업 전후 사례, 자동으로 넘어갑니다">{recent_cards}</div>
   </div>
 </section>
 
 {faq_carousel(p)}
 
+<section class="section">
+  <div class="wrap">
+    <h3 class="index-title">현장 기록과 안내 바로가기</h3>
+    <ol class="index-list">{index_rows}</ol>
+  </div>
+</section>
+
 {f'''<section class="section band-2">
   <div class="wrap">
     <div class="sec-head sec-head-split"><h2>현장 영상</h2><p>인스타그램에 올린 작업 영상입니다. <a href="videos.html">영상 더 보기</a></p></div>
-    <div class="videos rail">{videos}</div>
+    <div class="videos rail auto-rail" aria-label="현장 영상, 자동으로 넘어갑니다">{videos}</div>
   </div>
 </section>''' if videos else ''}
 
-<section class="section">
-  <div class="wrap side">
-    <div class="sec-head side-head"><h2>강산자원은 이런 업체입니다</h2>
-      <p>서울·경기·인천 수도권에서 일하는 폐기물 내려드림·실내철거 전문업체입니다. 가정, 사무실, 상가, 창고의 짐을 분해해 1층까지 내려드리고 쓰레기집 정리부터 철거와 원상복구까지 진행합니다.</p></div>
-    {sheet(C.FACTS)}
-  </div>
-</section>
 
 <section class="section">
   <div class="wrap">
@@ -1139,28 +1224,36 @@ def build_home():
       {steps_html(C.PROCESS)}
       <p class="after-link"><a href="estimate.html">단계별 준비물과 비용 기준 보기</a></p>
     </div>
-    <aside class="aside">{cta_card()}<div class="char-duo">{char_img(p, "sofa")}{char_img(p, "stairs")}</div></aside>
+    <aside class="aside">{cta_card()}<div class="char-duo">{char_img(p, "measure")}{char_img(p, "tools")}{char_img(p, "booking")}</div></aside>
   </div>
 </section>
 
 <section class="section">
   <div class="wrap side">
-    <div class="sec-head side-head"><h2>서울·경기·인천 어디든 출동합니다</h2><p>서울·경기·인천 수도권 전 지역에 출동합니다. 작업은 예약제이며 당일 출동 가능 여부는 그날 일정에 따라 상담으로 안내합니다.</p></div>
+    <div class="sec-head side-head">{char_img(p, "map", "sec-char sec-char-side")}<h2>서울·경기·인천 어디든 출동합니다</h2><p>서울·경기·인천 수도권 전 지역에 출동합니다. 작업은 예약제이며 당일 출동 가능 여부는 그날 일정에 따라 상담으로 안내합니다.</p></div>
     <div class="table-wrap"><table class="area-table"><tbody>{area_rows}</tbody></table></div>
   </div>
 </section>
 
 <section class="section">
   <div class="wrap">
-    <div class="sec-head sec-head-split"><h2>고객 후기</h2><p>당근 동네업체에 남겨주신 후기 중 일부입니다. <a href="reviews.html">후기 더 보기</a></p></div>
+    <div class="sec-head sec-head-split has-sec-char">{char_img(p, "review", "sec-char")}<h2>고객 후기</h2><p>당근 동네업체에 남겨주신 후기 중 일부입니다. <a href="reviews.html">후기 더 보기</a></p></div>
     <div class="reviews">{reviews}</div>
   </div>
 </section>
 
 <section class="section">
   <div class="wrap side">
-    <div class="sec-head side-head"><h2>자주 묻는 질문</h2><p><a href="faq.html">질문 전체 보기</a></p></div>
+    <div class="sec-head side-head">{char_img(p, "faq", "sec-char sec-char-side")}<h2>자주 묻는 질문</h2><p><a href="faq.html">질문 전체 보기</a></p></div>
     {faq_html(C.GENERAL_FAQS[:8], open_first=True)}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap side">
+    <div class="sec-head side-head"><h2>강산자원은 이런 업체입니다</h2>
+      <p>서울·경기·인천 수도권에서 일하는 폐기물 내려드림·실내철거 전문업체입니다. 가정, 사무실, 상가, 창고의 짐을 분해해 1층까지 내려드리고 쓰레기집 정리부터 철거와 원상복구까지 진행합니다.</p></div>
+    {sheet(C.FACTS)}
   </div>
 </section>
 """
@@ -1169,7 +1262,7 @@ def build_home():
          ld=[faq_ld(C.GENERAL_FAQS[:8]), {"@type": "ItemList", "name": "강산자원 현장 기록과 안내",
              "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": url(l), "name": t, "image": url(th)} for i, (l, t, _, th) in enumerate(feats)]}],
          og_photo=case_photo(hero["id"]), og_sub="1층까지 내려드림·실내철거 30년. 사진 무료 견적, 100% 예약제.",
-         images=case_imgs(home_cases) + [x["src"] for d in CDT.DETAILS[:3] for x in DETAIL_PHOTOS[d["slug"]][:2]])
+         images=recent_imgs + case_imgs(home_cases))
 
 
 # ---------------------------------------------------------------- 서비스
@@ -1739,7 +1832,7 @@ def build_estimate():
       <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 작업은 1층(건물 밖 정한 장소)까지 내려드리는 데까지이고 내려드린 뒤 배출 방법은 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
       {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
-      <div class="char-row">{char_img(p, "sofa")}{char_img(p, "stairs")}<p>엘리베이터가 없어도, 계단이 좁아도 동선을 먼저 확인하고 분해해서 1층까지 내려드려요.</p></div>
+      <div class="char-row">{char_img(p, "door")}{char_img(p, "tools")}{char_img(p, "booking")}<p>좁은 문은 분해해서 조심히 지나가고, 작업은 100% 예약제로 정한 날짜에 진행해요.</p></div>
       <p>단계마다 고객이 준비할 것, 강산자원이 확인하거나 하는 일, 다음 단계로 가기 전에 함께 정할 것을 나눠 적었습니다.</p>
       <ol class="proc">{steps}</ol>
       <h2>서비스별로 더 확인할 것</h2>
@@ -1749,8 +1842,9 @@ def build_estimate():
       <div class="table-wrap"><table><thead><tr><th scope="col">작업</th><th scope="col">범위</th><th scope="col">설명</th></tr></thead><tbody>{scope}</tbody></table></div>
       <h2 id="checklist">작업 전 체크리스트</h2>
       <h3>사진은 이렇게 찍어주세요</h3>
-      <div class="char-row">{char_img(p, "phone")}<p>사진 한 장이면 강산이가 달려가요. 전체가 보이게 한 장, 큰 물건은 따로 한 장씩 찍어 보내 주세요.</p></div>
+      <div class="char-row">{char_img(p, "photo")}<p>사진 한 장이면 강산이가 달려가요. 전체가 보이게 한 장, 큰 물건은 따로 한 장씩 찍어 보내 주세요.</p></div>
       <div class="why why-2">{guide}</div>
+      <div class="char-row">{char_img(p, "elevator")}{char_img(p, "measure")}<p>층수와 엘리베이터 유무, 큰 가구는 대략적인 크기를 같이 알려 주시면 더 정확해요. 엘리베이터가 없거나 작아도 방법을 찾아요.</p></div>
       <h3>사진과 함께 알려주실 내용</h3>
       <ul class="checklist">
         <li>동네 이름 (동까지만 알려주셔도 됩니다)</li><li>층수와 엘리베이터 유무</li><li>1층에 짐을 내려놓을 장소</li>
@@ -1758,6 +1852,7 @@ def build_estimate():
         <li>남길 물건, 귀중품, 개인정보가 담긴 기기를 따로 두었는지</li>
       </ul>
       <h2 id="cost">비용은 이런 기준으로 정해집니다</h2>
+      <div class="char-row">{char_img(p, "calc")}<p>품목·양·층수·엘리베이터 유무로 비용이 정해져요. 사진을 보고 안내드리는 게 가장 정확해요.</p></div>
       <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{factors}</tbody></table></div>
       <div class="why why-2">{cost}</div>
       <p>같은 원룸 짐이라도 엘리베이터가 있는 건물과 4층 계단 건물은 필요한 인원이 다릅니다. 그래서 사진으로 가견적을 드리고 현장을 확인한 뒤 실견적을 확정합니다.</p>
@@ -1812,12 +1907,8 @@ def build_about():
 
 def build_character():
     p = "character.html"
-    poses = [("wave", "안녕하세요, 강산이예요", "강산자원 홈페이지와 SNS에서 고객을 맞이하는 캐릭터예요. 이름표에는 늘 ‘강산자원’이 적혀 있어요."),
-             ("phone", "사진 한 장이면 충분해요", "버릴 물건 사진과 지역, 엘리베이터 유무를 카카오톡이나 문자로 보내 주시면 견적을 무료로 안내해요."),
-             ("stairs", "엘리베이터가 없어도", "계단이 좁고 높아도 동선부터 확인하고, 큰 가구는 분해해서 1층까지 내려드려요."),
-             ("sofa", "큰 가구도 조심조심", "소파·장롱·침대처럼 큰 가구도 바닥과 벽에 닿지 않게 조심히 옮겨요."),
-             ("thumb", "들어갈 때보다 깨끗하게", "작업이 끝나면 남은 자리를 확인하고 작업 전후 사진을 보내 드려요.")]
-    cards = "".join(f'<article class="char-card">{char_img(p, k, lazy=i > 1)}<h3>{e(t)}</h3><p>{e(d)}</p></article>' for i, (k, t, d) in enumerate(poses))
+    poses = [(k, v[1], v[2]) for k, v in CHAR_INFO.items()]
+    cards = "".join(f'<article class="char-card">{char_img(p, k, lazy=i > 3)}<h3>{e(t)}</h3><p>{e(d)}</p></article>' for i, (k, t, d) in enumerate(poses))
     main = f"""
 <section class="section">
   <div class="wrap char-intro">
@@ -1833,7 +1924,7 @@ def build_character():
 </section>
 <section class="section band">
   <div class="wrap">
-    <div class="sec-head"><h2>강산이가 하는 일</h2><p>강산이는 강산자원이 실제로 하는 일을 보여 주는 캐릭터예요.</p></div>
+    <div class="sec-head"><h2>강산이가 하는 일</h2><p>강산이는 강산자원이 실제로 하는 일을 보여 주는 캐릭터예요. 상담부터 마무리까지 강산이의 하루를 모았어요.</p></div>
     <div class="char-cards">{cards}</div>
   </div>
 </section>

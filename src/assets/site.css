@@ -784,3 +784,47 @@ h2 { letter-spacing: -.01em; }
 
 .faqc-play { display: none; position: absolute; left: 50%; top: 45%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 0; background: rgba(28,90,62,.9); color: #fff; font-size: 1.5rem; cursor: pointer; z-index: 3; }
 .faqc-card.needs-tap .faqc-play { display: block; }
+
+/* 페이지 머리말 강산이: 페이지마다 하는 일에 맞는 자세와 말풍선 */
+.page-head.has-char .wrap { position: relative; }
+.ph-char { display: none; }
+@media (min-width: 900px) {
+  .page-head.has-char .wrap { padding-right: 250px; min-height: 250px; }
+  .ph-char { display: block; position: absolute; right: 24px; bottom: 0; width: 150px; pointer-events: none; }
+  .ph-char .char { width: 100%; animation: m-hop .6s ease-out both, char-bob 3.6s ease-in-out .7s infinite; }
+  .ph-say { position: absolute; right: 0; bottom: 100%; margin-bottom: 6px; width: max-content; max-width: 220px; text-align: center; background: #fff; color: #1c5a3e; font-weight: 800; font-size: .9rem; padding: 8px 14px; border-radius: 14px; border: 2px solid #1c5a3e; box-shadow: 3px 3px 0 #1c5a3e; animation: m-pop .4s ease-out .5s both; }
+  .ph-say::after { content: ""; position: absolute; right: 40%; bottom: -8px; width: 12px; height: 12px; background: #fff; border-right: 2px solid #1c5a3e; border-bottom: 2px solid #1c5a3e; transform: rotate(45deg); }
+}
+@media (max-width: 899px) {
+  .page-head.has-char .wrap { padding-right: 96px; position: relative; min-height: 120px; }
+  .ph-char { display: block; position: absolute; right: 12px; bottom: 8px; width: 78px; pointer-events: none; }
+  .ph-say { display: none; }
+}
+@media (max-width: 420px) { .page-head.has-char .wrap { padding-right: 76px; } .ph-char { width: 62px; } }
+/* 홈 섹션 제목 옆 강산이 */
+.sec-head { position: relative; }
+.sec-char { width: 96px; float: right; margin: -8px 0 0 12px; }
+.sec-char-side { float: none; width: 110px; margin: 0 0 8px; }
+@media (max-width: 600px) { .sec-char { width: 70px; } .sec-char-side { width: 80px; } }
+.char-duo .char { width: 30%; max-width: 120px; }
+.char-cards { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.char-card .char { width: 130px; height: 140px; display: grid; place-items: end center; }
+.char-card .char img { max-height: 140px; width: auto; max-width: 100%; }
+.char-card h3 { font-size: 1.05rem; margin-top: 6px; }
+.char-card:hover .char img { animation: m-hop .5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ph-char .char, .ph-say { animation: none !important; } }
+
+/* 자동으로 넘어가는 가로 슬라이드 (현장 영상·작업 전과 후) */
+.cases-rail { grid-auto-columns: minmax(260px, calc((100% - 72px) / 4)); }
+@media (max-width: 1000px) { .cases-rail { grid-auto-columns: calc((100% - 24px) / 2); } }
+@media (max-width: 560px) { .cases-rail { grid-auto-columns: 82%; } }
+.cases-rail .case { align-content: start; }
+.cases-rail .case p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.auto-rail { scrollbar-width: none; }
+.auto-rail::-webkit-scrollbar { display: none; }
+.rail-box { position: relative; }
+.rail-ctrl { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.rail-ctrl button { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); font-size: 1.1rem; cursor: pointer; }
+.rail-ctrl button:hover { background: var(--ink); color: var(--bg); }
+.rail-bar { flex: 1; align-self: center; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin-right: 8px; }
+.rail-bar i { display: block; height: 100%; width: 0; background: var(--brand); }
