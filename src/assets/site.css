@@ -828,3 +828,7 @@ h2 { letter-spacing: -.01em; }
 .rail-ctrl button:hover { background: var(--ink); color: var(--bg); }
 .rail-bar { flex: 1; align-self: center; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin-right: 8px; }
 .rail-bar i { display: block; height: 100%; width: 0; background: var(--brand); }
+/* 캐릭터가 들어간 왼쪽 제목은 고정하지 않는다 (아래 칸 경계를 넘어 글자가 잘리지 않게) */
+.side-head:has(.sec-char-side) { position: static; }
+.sec-char-side { width: 96px; }
+.sec-head-split .sec-char { grid-column: 1 / -1; float: none; width: 96px; margin: 0 0 4px; }
