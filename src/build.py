@@ -981,6 +981,8 @@ FAQC_HTML = {
             '<div class="fq-cal"><b>12월</b><div>' + "".join('<i class="on">✓</i>' if k == 8 else "<i></i>" for k in range(10)) + "</div></div>", "4 / 5 →"),
     "1-5": ("비용 안내", ["비용은", "이렇게 정해져요"], ["품목·양·층수·엘리베이터 유무에 따라 달라져요.", "사진 보고 안내드리는 게 가장 정확합니다."],
             '<div class="fq-won"><i>₩</i><p><span>품목</span><span>양</span><span>층수</span><span>엘리베이터</span></p></div>', "5 / 5"),
+    "2-1": ("고정 게시물 02 · 자주 묻는 질문", ["이것도", "수거 되나요?"], ["댓글로 제일 많이 물어보시는 질문,", "한 번에 정리했어요."],
+            '<div class="fq-chars">{CHAR:faq}{CHAR:treadmill}{CHAR:sofa-carry}</div>', "1 / 6 →"),  # 2026-12-15 대표: 피아노가 나오는 원본 영상 대신
     "2-3": ("FAQ 2", ["어디까지", "가나요?"], ["서울·경기·인천 수도권", "방문수거합니다."],
             '<div class="fq-map fq-line"><svg viewBox="0 0 300 100" aria-hidden="true"><polyline points="20,80 140,20 260,60" /></svg><i class="fq-pin"></i><span>서울</span><span>경기</span><span>인천</span></div>', "3 / 6 →"),
     "2-5": ("FAQ 4", ["무료인가요?"], ["방문해서 해체·처리·수거까지 하는", "유료 서비스예요. 견적은 무료입니다."],
@@ -989,8 +991,9 @@ FAQC_HTML = {
 }
 
 
-def faqc_html_slide(key, label):
+def faqc_html_slide(p, key, label):
     tag, h, sub, gfx, pg = FAQC_HTML[key]
+    gfx = re.sub(r"\{CHAR:([\w-]+)\}", lambda m: char_img(p, m.group(1)), gfx)
     br = lambda xs: "<br>".join(e(x) for x in xs)
     return (f'<figure class="faqc-slide fq" data-dur="4000" role="img" aria-label="{e(label)}"><div class="fq-in">'
             f'<div class="fq-top"><b>GANGSAN MAGAZINE</b><b>강산자원</b></div><span class="fq-tag">{e(tag)}</span>'
@@ -1002,7 +1005,7 @@ def faq_carousel(p):
     cards = ""
     for g, tag, title, sub, slides in FAQC:
         vids = "".join(
-            faqc_html_slide(f"{g}-{i + 1}", t) if f"{g}-{i + 1}" in FAQC_HTML else
+            faqc_html_slide(p, f"{g}-{i + 1}", t) if f"{g}-{i + 1}" in FAQC_HTML else
             f'<figure class="faqc-slide"><video muted playsinline{" autoplay preload=\"auto\"" if i == 0 else " preload=\"metadata\""} poster="{rel(p, f"images/faqc/{g}-{i + 1}.webp")}" '
             f'aria-label="{e(t)}"><source src="{rel(p, f"images/faqc/{g}-{i + 1}.mp4")}" type="video/mp4"></video>'
             f'<figcaption class="sr-only">{e(t)}</figcaption></figure>' for i, t in enumerate(slides))
@@ -1336,10 +1339,10 @@ def build_services():
 # ---------------------------------------------------------------- 품목별
 def build_items():
     p = "items/index.html"
-    page(p, "품목별 안내", "장롱, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 피아노, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 1층까지 내려드리는 방법과 주의할 점.",
+    page(p, "품목별 안내", "장롱, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 1층까지 내려드리는 방법과 주의할 점.",
          f'<section class="section"><div class="wrap">{link_cards(p, [("items/" + i["slug"] + ".html", i["name"], i["sub"]) for i in ITEMS])}</div></section>',
          head("품목별 안내", "물건을 고르면 옮기는 방법과 주의할 점, 비슷한 작업사례가 나옵니다."),
-         crumbs=[(p, "품목별 안내")], og_sub="장롱·침대·냉장고·에어컨·피아노 등 품목별 안내")
+         crumbs=[(p, "품목별 안내")], og_sub="장롱·침대·냉장고·에어컨·운동기구 등 품목별 안내")
     for it in ITEMS:
         p = f"items/{it['slug']}.html"
         s = SVC[it["service"]]
