@@ -1824,7 +1824,7 @@ def build_price():
 <h2>함께 보면 좋은 글</h2>
 {link_cards(p, [("estimate.html", "무료견적·작업 절차", "7단계 절차와 사진 찍는 법"), ("column/cost-company.html", "폐기물 수거 비용과 업체 고르는 법", "업체 고를 때 확인할 것"), ("column/index.html", "폐기물 칼럼", "지역별·품목별 버리는 법")])}
 </article><aside class="aside">{cta_card()}</aside></div></section>
-<section class="section band"><div class="wrap"><div class="section-head"><h2 id="cases">실제 현장의 인원과 작업 시간</h2><p>비용을 가늠할 때 참고하실 수 있게 최근 현장 기록의 지역·장소·품목·인원·시간을 모았습니다. 사례별 금액은 싣지 않았습니다. 비슷한 조건이라면 사진을 보내 견적을 받아 보세요.</p></div>
+<section class="section band"><div class="wrap"><div class="section-head"><h2 id="cases">실제 현장의 인원과 작업 시간</h2><p>비용을 가늠할 때 참고하실 수 있게 최근 현장 기록의 지역·장소·품목·인원·시간을 모았습니다. 같은 냉장고라도 엘리베이터가 있는지, 사다리차가 필요한지, 수거 장소와 양이 어떤지에 따라 비용이 달라서 사례별 금액은 싣지 않았습니다. 비슷한 조건이라면 사진을 보내 견적을 받아 보세요.</p></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">현장</th><th scope="col">지역·장소</th><th scope="col">품목</th><th scope="col">인원</th><th scope="col">작업 시간</th></tr></thead><tbody>{price_case_rows(p)}</tbody></table></div></div></section>"""
     ld = [faq_ld(faqs)]
     page(p, "폐기물 수거 비용", f"폐기물 수거(처리) 비용 기본 {P['base']}, 1톤 트럭 기준 {P['ton1']}. 양·인원·층수·엘리베이터에 따라 달라져 사진 무료 가견적 후 현장 실견적.",
