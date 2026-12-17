@@ -1281,3 +1281,117 @@ _FR["site"] = [(k, "인천 부평구" if k == "지역" else v) for k, v in _FR["
 _FR["site"].insert(2, ("장소", "건물 복도"))
 _FR["scope_note"] = _FR["scope_note"].replace(" 동네는 확인 후 적겠습니다.", " 지역은 강산자원이 확인한 출동 지역(인천 부평구)입니다.")
 DETAILS.insert(0, _FR)
+
+
+# ---------------------------------------------------------------- 2026-12-17 대표가 보낸 현장 3건
+# 지역·요청·인원·시간·층수·엘리베이터는 대표가 알려 준 값. 품목은 사진에 보이는 것만 적는다.
+def _new(slug, title, summary, date, place, region, area_text, cat, service, services, items, columns,
+         request, items_text, people, hours, building, problems, process, scope, photos, prepare, cover, note):
+    d = _c4(slug, title, summary, date, place, cat, service, services, items, columns, request, items_text,
+            problems, process, scope, photos, prepare, note=note)
+    d["region"] = region
+    d["place"] = f"{area_text} {place}"
+    d["updated"] = "2026-12-17"
+    d["cover"] = cover
+    site = []
+    for k, v in d["site"]:
+        v = area_text if k == "지역" else people if k == "작업 인원" else hours if k == "작업 시간" else v
+        site.append((k, v))
+        if k == "지역":
+            site += [("장소", place), ("건물 조건", building)]
+    d["site"] = site
+    d["scope_note"] = (note + " " if note else "") + "작업일은 사진 파일 날짜 기준이고, 지역·인원·작업 시간·건물 조건은 강산자원 대표가 확인한 값입니다. 사진의 위치 정보는 지웠습니다."
+    return d
+
+
+_NEW3 = [
+    _new("mangwon-villa-2nd-3rd-floor-whole-house-clear",
+         "마포구 망원동 빌라 2·3층 집 전체 정리, 엘리베이터 없이 계단으로 짐·가전·가구 수거 전후 사진",
+         "2026년 12월 14일 마포구 망원동 빌라 2층과 3층에 있던 짐과 잡동사니, 가전, 가구를 모두 정리한 사례입니다. 엘리베이터가 없는 건물이라 4명이 4시간 동안 하나하나 계단으로 옮겨 수거했습니다.",
+         "2026-12-14", "빌라 2·3층", "mapo", "서울 마포구 망원동", "household", "household", ["household", "moving", "small"],
+         ["wardrobe", "office-furniture"], ["home-organizing", "furniture", "moving"],
+         "빌라 2층과 3층 집에 있는 짐과 잡동사니, 가전, 가구를 모두 정리해 달라는 요청이었습니다.",
+         "방마다 쌓인 생활짐·봉투, 수납 선반·서랍장, 플라스틱 수납함, 빨래 건조대·행거, 계단참의 박스 짐, 옥상 창고의 잡동사니, 주방 살림",
+         "4명", "4시간", "빌라 2층·3층, 엘리베이터 없음 (계단으로 수거)",
+         ["엘리베이터가 없어 모든 짐을 계단으로 옮겨야 했습니다.",
+          "계단참에도 박스가 쌓여 있어 지나가는 길부터 비워야 했습니다.",
+          "방, 주방, 욕실, 옥상 창고까지 짐이 퍼져 있었습니다."],
+         ["4명이 층과 방을 나눠 맡아 짐을 모았습니다.",
+          "계단참 박스를 먼저 비워 오가는 길을 확보했습니다.",
+          "가구와 가전, 봉투 짐을 하나씩 계단으로 옮겨 수거했습니다.",
+          "주방 수납장 안과 욕실, 방 바닥까지 비워 마무리했습니다."],
+         ["2층·3층 방과 주방 짐 정리", "가전·가구 계단으로 수거", "계단참·옥상 창고 짐 정리", "빈 방과 빈 주방 (작업 후 사진)"],
+         [("mangwon-villa-1.jpg", "before", "주방 쪽으로 이어진 거실, 짐이 바닥까지 쌓인 작업 전"),
+          ("mangwon-villa-2.jpg", "after", "같은 방향, 짐을 모두 정리한 뒤"),
+          ("mangwon-villa-3.jpg", "before", "창가 방으로 이어진 공간에 봉투 짐이 가득한 작업 전"),
+          ("mangwon-villa-4.jpg", "after", "같은 창가 방, 바닥까지 비운 뒤"),
+          ("mangwon-villa-5.jpg", "before", "주방 조리대와 바닥에 살림이 쌓인 작업 전"),
+          ("mangwon-villa-6.jpg", "after", "같은 주방, 수납장과 바닥을 비운 뒤"),
+          ("mangwon-villa-7.jpg", "before", "계단참에 박스와 짐이 쌓여 있던 작업 전"),
+          ("mangwon-villa-8.jpg", "after", "같은 계단참, 박스를 치운 뒤"),
+          ("mangwon-villa-9.jpg", "before", "욕실 바닥에 슬리퍼와 세제가 놓인 작업 전"),
+          ("mangwon-villa-10.jpg", "after", "같은 욕실, 물건을 정리한 뒤"),
+          ("mangwon-villa-11.jpg", "before", "옥상 창고에 잡동사니가 천장까지 쌓인 작업 전"),
+          ("mangwon-villa-13.jpg", "before", "건조대와 서랍장, 봉투 짐이 놓인 방, 작업 전"),
+          ("mangwon-villa-12.jpg", "after", "옥상 바닥, 정리한 뒤"),
+          ("mangwon-villa-14.jpg", "after", "작은 방, 바닥까지 비운 뒤")],
+         ["엘리베이터가 없는 건물은 층수와 계단 폭이 보이게 사진을 함께 보내 주세요.",
+          "옥상·창고·계단참처럼 같이 비울 곳이 있으면 미리 말씀해 주세요."],
+         (0, 1), ""),
+    _new("gangseo-store-entrance-wood-pallet-clear",
+         "강서구 상가 1층 입구 나무 파렛트·잡동사니 수거, 상가 앞 정리 전후 사진",
+         "2026년 12월 14일 저녁 강서구 상가 사장님이 연락을 주셔서 1층 입구 앞에 쌓인 나무 파렛트와 비닐·잡동사니를 정리한 사례입니다. 1명이 30분 동안 물품 전체를 수거했습니다.",
+         "2026-12-14", "상가 1층 입구 앞", "gangseo", "서울 강서구", "outdoor", "business", ["business", "store", "small", "outdoor"],
+         ["pallet-wood"], ["wood-pallet", "business-waste"],
+         "상가 사장님이 1층 입구 앞에 쌓인 나무 파렛트와 잡동사니를 치워 달라고 연락하셨습니다.",
+         "나무 파렛트, 비닐 묶음, 잡동사니",
+         "1명", "30분", "상가 1층 (계단·엘리베이터 이동 없음)",
+         ["손님이 드나드는 상가 입구 바로 앞이라 통행을 막지 않게 빨리 끝내야 했습니다.",
+          "파렛트 위에 비닐과 잡동사니가 얹혀 있어 흩어지지 않게 옮겨야 했습니다."],
+         ["파렛트 위 비닐과 잡동사니를 먼저 모았습니다.",
+          "나무 파렛트를 들어 옮기고 물품 전체를 수거했습니다.",
+          "입구 앞 바닥을 확인하고 마무리했습니다."],
+         ["나무 파렛트 수거", "비닐·잡동사니 정리", "상가 입구 앞이 빈 상태 (작업 후 사진)"],
+         [("gangseo-pallet-1.jpg", "before", "상가 입구 앞에 나무 파렛트와 비닐 짐이 쌓인 작업 전"),
+          ("gangseo-pallet-2.jpg", "after", "같은 입구 앞, 파렛트를 정리한 뒤"),
+          ("gangseo-pallet-3.jpg", "before", "입구 옆에서 본 파렛트와 잡동사니, 작업 전"),
+          ("gangseo-pallet-4.jpg", "after", "같은 자리, 정리한 뒤")],
+         ["상가 영업시간과 겹치지 않는 시간을 알려 주시면 그 시간에 맞춰 갑니다.",
+          "파렛트 개수와 쌓인 모습이 보이게 사진을 보내 주세요."],
+         (0, 1), "간판과 지나가는 사람은 흐리게 처리했습니다."),
+    _new("yongsan-seobinggo-apartment-emigration-whole-house-clear",
+         "용산구 서빙고로 아파트 이민 전 집 전체 정리, 소파 해체·침대·책장·식탁·운동기구·화분 수거 전후 사진",
+         "2026년 12월 17일 용산구 서빙고로 아파트에서 이민을 앞두고 집을 비워야 하는 고객의 가구와 가전, 생활 물품을 모두 정리한 사례입니다. 엘리베이터가 있었지만 큰 소파는 그대로 나오지 않아 하나하나 해체했고, 5명이 4시간 동안 작업했습니다.",
+         "2026-12-17", "아파트", "yongsan", "서울 용산구 서빙고로", "moving", "moving", ["moving", "household", "appliances", "estate"],
+         ["sofa", "bed-mattress", "plants", "fitness", "fridge"], ["moving", "sofa", "mattress-bed", "furniture", "home-organizing"],
+         "이민을 가게 되어 집을 비워야 한다며 보이는 가구와 가전, 물품을 모두 정리해 달라는 요청이었습니다.",
+         "패브릭 소파(해체), 침대 매트리스, 원목 식탁·의자, 화이트 책장 2개, 콘솔 테이블, 원목 원형 의자, 실내 운동기구, 의류 행거와 옷, 플라스틱 수납함·서랍, 빨간색 소형 냉장고, 대형 화분·관엽식물, 주방 그릇·살림, 책·이불·생활용품 봉투",
+         "5명", "4시간", "아파트, 엘리베이터 있음 (큰 소파는 해체해서 옮김)",
+         ["물건이 거실, 방, 주방, 복도, 베란다까지 집 전체에 있었습니다.",
+          "큰 소파는 엘리베이터와 문으로 그대로 나오지 않았습니다.",
+          "화분이 많아 흙과 물이 흐르지 않게 옮겨야 했습니다."],
+         ["5명이 거실, 방, 주방, 베란다로 나눠 물품을 모았습니다.",
+          "큰 소파는 하나하나 해체해 엘리베이터로 옮겼습니다.",
+          "책장과 식탁, 침대, 운동기구를 차례로 수거했습니다.",
+          "베란다 화분과 생활용품 봉투를 정리하고 거실과 복도 바닥까지 비웠습니다."],
+         ["집 전체 가구·가전 정리", "소파 해체 후 수거", "베란다 화분 정리", "빈 거실과 복도 (작업 후 사진)"],
+         [("seobinggo-apt-1.jpg", "before", "운동기구와 짐 봉투가 놓인 거실, 작업 전"),
+          ("seobinggo-apt-2.jpg", "after", "같은 거실, 운동기구와 짐을 정리한 뒤"),
+          ("seobinggo-apt-3.jpg", "before", "창가 쪽 거실에 의자·소품·짐 봉투가 쌓인 작업 전"),
+          ("seobinggo-apt-4.jpg", "after", "같은 거실 창가, 바닥까지 비운 뒤"),
+          ("seobinggo-apt-5.jpg", "before", "복도에 짐 봉투와 수납장이 놓인 작업 전"),
+          ("seobinggo-apt-6.jpg", "after", "같은 복도, 정리한 뒤"),
+          ("seobinggo-apt-7.jpg", "before", "베란다에 대형 화분과 관엽식물이 모여 있던 작업 전"),
+          ("seobinggo-apt-8.jpg", "after", "같은 베란다, 화분을 정리한 뒤"),
+          ("seobinggo-apt-9.jpg", "before", "패브릭 소파와 침대 매트리스가 놓인 방, 작업 전"),
+          ("seobinggo-apt-10.jpg", "before", "수납함과 박스, 짐 봉투가 쌓인 방, 작업 전"),
+          ("seobinggo-apt-11.jpg", "before", "세탁실 앞에 생활용품 봉투가 모인 작업 전"),
+          ("seobinggo-apt-12.jpg", "before", "주방 앞 복도에 짐 봉투가 놓인 작업 전"),
+          ("seobinggo-apt-13.jpg", "before", "거실 한쪽 소품과 짐 봉투, 작업 전"),
+          ("seobinggo-apt-14.jpg", "before", "복도 콘솔 테이블과 원형 의자 옆 짐 봉투, 작업 전")],
+         ["이민·이사 날짜가 정해져 있으면 그 날짜를 먼저 알려 주세요.",
+          "남겨 둘 물건에는 메모를 붙여 두시면 섞이지 않습니다.",
+          "큰 소파·침대는 엘리베이터 문 폭과 함께 사진을 보내 주세요."],
+         (0, 1), "복도 벽 일정표 글씨는 흐리게 처리했습니다."),
+]
+DETAILS[:0] = _NEW3
