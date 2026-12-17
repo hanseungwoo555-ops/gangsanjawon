@@ -39,7 +39,7 @@ B = C.BIZ
 e = html.escape
 
 # ---------------------------------------------------------------- 문구 정리 (2026-11-10)
-# 강산자원은 폐기물을 '가져가는' 업체가 아니라 '1층까지 내려드리는' 서비스로 소개한다. soften.py 참고.
+# 강산자원은 '방문수거' 업체로 소개하되 허가·처리업·최종 처리 표현은 쓰지 않는다. soften.py 참고.
 for _name in ("FACTS", "SERVICES", "PROCESS_DETAIL", "PROCESS_BY_SERVICE", "PHOTO_GUIDE", "PRICE_FACTORS", "WHY",
               "AREAS", "GUIDES", "GENERAL_FAQS", "COST_GUIDE"):
     setattr(C, _name, SF.walk(getattr(C, _name)))
@@ -64,17 +64,17 @@ for _info in RI.REGION_INFO.values():
             _info[_k] = SF.walk(_info[_k])
 CL.REGION_FAQ = SF.walk(CL.REGION_FAQ)
 SERVICE_NAMES = {  # (이름, 한 줄 소개)
-    "household": ("가구·대형 짐 내려드림", "장롱·침대·소파처럼 혼자 옮기기 어려운 가구를 분해해 1층까지 내려드립니다."),
-    "appliances": ("가전 내려드림", "냉장고·세탁기·에어컨 등 가전을 떼어 내고 1층까지 내려드립니다."),
-    "moving": ("이사 짐 내려드림", "이사 전후 남은 가구·가전·생활짐을 1층까지 내려드립니다."),
-    "estate": ("유품정리·집정리", "가족과 남길 물건을 정한 뒤 집 안을 정리하고 1층까지 내려드립니다."),
-    "trash-house": ("쓰레기집 정리", "쓰레기와 짐이 쌓인 집을 분류하고 1층까지 내려드립니다."),
-    "office": ("사무실 집기 내려드림·철거", "책상·의자·파티션·캐비닛을 분해·철거해 1층까지 내려드립니다."),
-    "store": ("상가 철거·원상복구", "폐업 매장의 집기와 인테리어를 철거하고 잔재를 1층까지 내려드립니다."),
-    "demolition": ("실내철거·부분철거", "욕실·주방·칸막이 등을 철거하고 잔재를 1층까지 내려드립니다."),
-    "business": ("창고·공사 잔재 내려드림", "창고와 공사 현장에 남은 자재와 짐을 1층(건물 밖)까지 내려드립니다."),
-    "small": ("소량 짐 내려드림", "가구 2~3개, 매트리스 한 장도 1층까지 내려드립니다."),
-    "outdoor": ("화분·옥상·창고 정리", "화분과 옥상·베란다·창고 짐을 정리해 1층까지 내려드립니다."),
+    "household": ("가구·대형 짐 수거", "장롱·침대·소파처럼 혼자 옮기기 어려운 가구를 분해해 수거합니다."),
+    "appliances": ("가전 수거", "냉장고·세탁기·에어컨 등 가전을 떼어 내고 수거합니다."),
+    "moving": ("이사 짐 수거", "이사 전후 남은 가구·가전·생활짐을 수거합니다."),
+    "estate": ("유품정리·집정리", "가족과 남길 물건을 정한 뒤 집 안을 정리하고 수거합니다."),
+    "trash-house": ("쓰레기집 정리", "쓰레기와 짐이 쌓인 집을 분류하고 수거합니다."),
+    "office": ("사무실 집기 수거·철거", "책상·의자·파티션·캐비닛을 분해·철거해 수거합니다."),
+    "store": ("상가 철거·원상복구", "폐업 매장의 집기와 인테리어를 철거하고 잔재를 수거합니다."),
+    "demolition": ("실내철거·부분철거", "욕실·주방·칸막이 등을 철거하고 잔재를 수거합니다."),
+    "business": ("창고·공사 잔재 수거", "창고와 공사 현장에 남은 자재와 짐을 수거합니다."),
+    "small": ("소량 짐 수거", "가구 2~3개, 매트리스 한 장도 수거합니다."),
+    "outdoor": ("화분·옥상·창고 정리", "화분과 옥상·베란다·창고 짐을 정리해 수거합니다."),
 }
 for _s in C.SERVICES + [M.TRASH_SERVICE]:
     if _s["slug"] in SERVICE_NAMES:
@@ -87,8 +87,15 @@ for s in SERVICES:
     s.update({k: v for k, v in M.SERVICE_MORE.get(s["slug"], {}).items() if k in ("self", "approach")})
     s["more_faqs"] = M.SERVICE_MORE.get(s["slug"], {}).get("faqs", [])
 SVC = {s["slug"]: s for s in SERVICES}
+# 2026-12-17: 소비자 검색 의도(가구 방문수거·가정집 폐기물·이사 폐기물·폐가전 수거)에 맞춘 탭 제목. URL은 그대로 둔다.
+SVC_TITLE = {
+    "household": "가구 방문수거·가정집 대형폐기물 수거 | 강산자원",
+    "moving": "이사 폐기물 수거·이사 전후 남은 짐 방문수거 | 강산자원",
+    "appliances": "폐가전 수거·냉장고·세탁기 방문수거 | 강산자원",
+    "small": "소량 폐기물 수거·가구 한두 점 방문수거 | 강산자원",
+}
 SVC_SUB = {
-    "household": "장롱·침대·소파 분해해 1층까지", "appliances": "냉장고·에어컨·세탁기·업소용 가전",
+    "household": "장롱·침대·소파 분해해 방문수거", "appliances": "냉장고·에어컨·세탁기·업소용 가전",
     "moving": "이사 전후 남은 짐 한 번에", "estate": "부모님 댁·고인의 집 정리",
     "trash-house": "쓰레기와 짐이 쌓인 집 비우기", "office": "책상·파티션·캐비닛 철수",
     "store": "폐업 매장 철거부터 원상복구까지", "demolition": "욕실·주방·가벽·바닥재 철거",
@@ -386,7 +393,7 @@ def menu_groups():
         ("폐기물 칼럼", "column/index.html", col, True),
         ("지역별 안내", "local/index.html", loc, True),
         ("소식", "videos.html", [("videos.html", "현장 영상", "인스타그램 릴스")], False),
-        ("이용안내", "estimate.html", [("estimate.html", "무료견적·작업 절차", "7단계 절차와 비용 기준"), ("price.html", "폐기물 처리 비용", "기본 10만원부터, 1톤 기준"), ("areas/index.html", "출동지역", "서울·경기·인천 전 지역"),
+        ("이용안내", "estimate.html", [("estimate.html", "무료견적·작업 절차", "7단계 절차와 비용 기준"), ("price.html", "폐기물 수거 비용", "기본 10만원부터, 1톤 기준"), ("areas/index.html", "출동지역", "서울·경기·인천 전 지역"),
                                     ("guide/index.html", "폐기물 배출 가이드", f"현장 경험으로 쓴 안내 {len(GUIDES)}편"), ("faq.html", "자주 묻는 질문", "견적·일정·작업 범위"),
                                     ("reviews.html", "고객 후기", "당근·플레이스 후기")], False),
         ("회사소개", "about.html", [("about.html", "강산자원 소개", "30년 경력, 근거와 운영 방식"),
@@ -432,13 +439,13 @@ def content_group(path):
 
 
 PAGE_CHAR = [  # (경로 앞부분, 캐릭터, 말풍선) 위에서부터 먼저 맞는 것
-    ("items/wardrobe", "wardrobe", "장롱은 분해해서 조심히 옮겨요"), ("items/bed-mattress", "bed", "침대도 분해해서 내려드려요"),
+    ("items/wardrobe", "wardrobe", "장롱은 분해해서 조심히 옮겨요"), ("items/bed-mattress", "bed", "침대도 분해해서 수거해요"),
     ("items/sofa", "sofa-carry", "소파도 벽에 닿지 않게"), ("items/fridge", "fridge", "큰 냉장고는 문을 떼서 옮겨요"),
     ("items/washer", "fridge", "무거운 가전도 맡겨 주세요"), ("items/aircon", "tools", "에어컨은 분리부터 확인해요"),
     ("items/fitness", "treadmill", "런닝머신도 맡겨 주세요"), ("items/office-furniture", "desk", "책상·서랍장도 한 번에"),
     ("items/partition", "tools", "칸막이는 해체해서 옮겨요"), ("items/plants", "lift", "무거운 화분도 들어 드려요"),
     ("items/pallet-wood", "lift", "무거운 짐도 직접 들어요"), ("items/index", "lift", "버리실 물건을 골라 보세요"),
-    ("services/household", "lift", "가정집 짐, 1층까지 내려드려요"), ("services/appliances", "fridge", "큰 가전도 조심조심"),
+    ("services/household", "lift", "가정집 짐, 수거해요"), ("services/appliances", "fridge", "큰 가전도 조심조심"),
     ("services/moving", "wardrobe", "이사 전 가구, 한 번에 정리해요"), ("services/estate", "thanks", "소중한 물건은 먼저 챙겨 드려요"),
     ("services/office", "desk", "사무실 책상·집기도 정리해요"), ("services/store", "tools", "폐업 정리, 해체부터 함께해요"),
     ("services/demolition", "tools", "철거는 공구 챙겨서 출동"), ("services/business", "lift", "사업장 짐도 맡겨 주세요"),
@@ -578,7 +585,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <a class="skip" href="#main">본문 바로가기</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="logo" href="{r("index.html")}" aria-label="강산자원 홈"><b>강산자원</b><span>내려드림·철거 30년</span></a>
+    <a class="logo" href="{r("index.html")}" aria-label="강산자원 홈"><b>강산자원</b><span>수거·철거 30년</span></a>
     <nav class="nav" aria-label="주 메뉴"><ul>{"".join(nav_items)}</ul></nav>
     <div class="header-call">{btn_call(loc="상단")}</div>
     <details class="menu"><summary>메뉴</summary><nav class="menu-panel" aria-label="모바일 메뉴">{"".join(mob)}</nav></details>
@@ -602,7 +609,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
   <div class="wrap">
     <div>
       <h2>강산자원</h2>
-      <p>30년 경력 폐기물 내려드림·실내철거 전문<br>대표전화 <span class="tel">{B["phone"]}</span><br>상담 24시간·연중무휴 · 작업은 100% 예약제</p>
+      <p>30년 경력 폐기물 수거·실내철거 전문<br>대표전화 <span class="tel">{B["phone"]}</span><br>상담 24시간·연중무휴 · 작업은 100% 예약제</p>
     </div>
     <div>
       <h2>서비스</h2>
@@ -615,7 +622,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         <li><a href="{r("cases/index.html")}">작업사례 (전후 사진)</a></li>
         <li><a href="{r("videos.html")}">작업 영상</a></li>
         <li><a href="{r("estimate.html")}">무료견적·작업 절차</a></li>
-        <li><a href="{r("price.html")}">폐기물 처리 비용</a></li>
+        <li><a href="{r("price.html")}">폐기물 수거 비용</a></li>
         <li><a href="{r("guide/index.html")}">폐기물 배출 가이드</a></li>
         <li><a href="{r("faq.html")}">자주 묻는 질문</a></li>
         <li><a href="{r("reviews.html")}">고객 후기</a></li>
@@ -631,6 +638,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         <li><a href="{B["google_map"]}" target="_blank" rel="noopener">구글 지도</a></li>
         <li><a href="{B["instagram"]}" target="_blank" rel="noopener">인스타그램</a></li>
         <li><a href="{B["daangn"]}" target="_blank" rel="noopener">당근 동네업체</a></li>
+        {"".join(f'<li><a href="https://blog.naver.com/{bid}" target="_blank" rel="noopener">{e(nm)}</a></li>' for bid, nm in BLOGS)}
       </ul>
       <p style="margin-top:12px">강산자원 · 대표 {e(B["ceo"])} · 사업자등록번호 {e(B["biz_no"])}<br>{" / ".join(e(a + " " + b) for a, b in B["locations"])} · {e(B["phone"])}</p>
       <p>© 강산자원</p>
@@ -678,7 +686,7 @@ def business_ld():
     return {
         "@type": "LocalBusiness", "@id": url("index.html") + "#business",
         "name": B["name"], "alternateName": B["name_en"],
-        "description": "서울·경기·인천 수도권 폐기물 내려드림·실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 1층까지 내려드리고 실내철거·부분철거 후 잔재를 1층까지 내려드림. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
+        "description": "서울·경기·인천 수도권 폐기물 수거·실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 잔재를 수거. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
         "url": url("index.html"), "telephone": B["phone_intl"],
         "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
         "priceRange": "₩100,000~",
@@ -691,10 +699,10 @@ def business_ld():
                     "publisher": {"@type": "Organization", "name": "네이버 플레이스"}} for k, t in C.NAVER_REVIEWS],
         "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "00:00", "closes": "23:59"}],
         "areaServed": [{"@type": "AdministrativeArea", "name": n} for n in ("서울특별시", "경기도", "인천광역시")],
-        "knowsAbout": ["가구 1층 내려드림", "가전 내려드림", "이사 짐 내려드림", "유품정리", "쓰레기집 정리", "실내철거", "부분철거", "상가 원상복구 철거", "사무실 집기 철거"],
+        "knowsAbout": ["가구 1층 수거", "가전 수거", "이사 짐 수거", "유품정리", "쓰레기집 정리", "실내철거", "부분철거", "상가 원상복구 철거", "사무실 집기 철거"],
         "hasOfferCatalog": {"@type": "OfferCatalog", "name": "강산자원 서비스",
                             "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": s["name"], "url": url(f"services/{s['slug']}.html")}} for s in SERVICES]},
-        "sameAs": [B["naver_place"], B["google_map"], B["google_kg"], B["daangn"], B["instagram"], B["kakao_channel"]],
+        "sameAs": [B["naver_place"], B["google_map"], B["google_kg"], B["daangn"], B["instagram"], B["kakao_channel"]] + [f"https://blog.naver.com/{bid}" for bid, _ in BLOGS],
         "hasMap": [B["google_map"], B["naver_place"]],
         "paymentAccepted": "현금, 계좌이체",
         "contactPoint": {"@type": "ContactPoint", "telephone": B["phone_intl"], "contactType": "customer service",
@@ -961,11 +969,11 @@ FAQC = [  # 강산자원 캐릭터 캐러셀 (인스타그램 고정 게시물 3
         "소파·런닝머신도 되나요? 네, 무거운 가구와 운동기구도 해요.",
         "어디까지 가나요? 서울·경기·인천 수도권으로 방문합니다.",
         "엘리베이터가 없어도 되나요? 네, 계단도 돼요. 층수만 미리 알려 주세요.",
-        "무료인가요? 방문해서 해체·처리·수거까지 하는 유료 서비스예요. 견적은 무료입니다.",
+        "무료인가요? 방문해서 분해부터 옮기기·수거까지 하는 유료 서비스예요. 견적은 무료입니다.",
         "문의는 사진 보내주세요. 사진과 지역을 보내 주시면 돼요. 010-6338-4016, 서울·경기·인천."]),
     ("3", "강산자원 소개 · 4장", "집 안에 들어오는 사람, 궁금하시죠?", "30년 경력, 바닥·벽에 닿지 않게, 손 하나 안 대셔도 돼요", [
         "집 안에 들어오는 사람, 궁금하시죠? 무거운 가구보다 누가 오는지가 더 걱정되잖아요.",
-        "30년 경력 강산자원이 갑니다. 해체부터 처리·수거까지, 현장에서 직접 확인하고 옮겨요.",
+        "30년 경력 강산자원이 갑니다. 분해부터 옮기기·수거까지, 현장에서 직접 확인하고 옮겨요.",
         "바닥·벽에 닿지 않게 조심히 옮겨요.",
         "손 하나 안 대셔도 돼요. 사진과 지역을 보내 주시면 견적을 안내해요."]),
 ]
@@ -985,8 +993,8 @@ FAQC_HTML = {
             '<div class="fq-chars">{CHAR:faq}{CHAR:treadmill}{CHAR:sofa-carry}</div>', "1 / 6 →"),  # 2026-12-15 대표: 피아노가 나오는 원본 영상 대신
     "2-3": ("FAQ 2", ["어디까지", "가나요?"], ["서울·경기·인천 수도권", "방문수거합니다."],
             '<div class="fq-map fq-line"><svg viewBox="0 0 300 100" aria-hidden="true"><polyline points="20,80 140,20 260,60" /></svg><i class="fq-pin"></i><span>서울</span><span>경기</span><span>인천</span></div>', "3 / 6 →"),
-    "2-5": ("FAQ 4", ["무료인가요?"], ["방문해서 해체·처리·수거까지 하는", "유료 서비스예요. 견적은 무료입니다."],
-            '<div class="fq-won"><i>₩</i><p><span>해체</span><em>→</em><span>처리</span><em>→</em><span>수거</span></p></div>', "5 / 6 →"),
+    "2-5": ("FAQ 4", ["무료인가요?"], ["방문해서 분해부터 옮기기·수거까지 하는", "유료 서비스예요. 견적은 무료입니다."],
+            '<div class="fq-won"><i>₩</i><p><span>분해</span><em>→</em><span>옮기기</span><em>→</em><span>수거</span></p></div>', "5 / 6 →"),
     "2-6": ("문의 방법", ["문의는", "사진 보내주세요"], ["사진 + 지역 보내주세요.", "010-6338-4016 | 서울·경기·인천"], _PHONE, "6 / 6"),
 }
 
@@ -1027,7 +1035,7 @@ def faq_carousel(p):
 CHAR_INFO = {
     "wave": ("손 흔들며 인사하는 강산이", "안녕하세요", "강산자원 홈페이지에서 고객을 맞이해요."),
     "phone": ("휴대폰으로 사진을 보여 주는 강산이", "사진 보내기", "사진 한 장이면 견적이 시작돼요."),
-    "stairs": ("가구를 들고 계단을 내려가는 강산이", "계단 내려가기", "엘리베이터가 없어도 계단으로 내려드려요."),
+    "stairs": ("가구를 들고 계단을 내려가는 강산이", "계단 내려가기", "엘리베이터가 없어도 계단으로 내려 수거해요."),
     "sofa": ("소파를 두 손으로 붙잡은 강산이", "소파 붙잡기", "큰 소파도 바닥과 벽에 닿지 않게 옮겨요."),
     "thumb": ("엄지척 하는 강산이", "엄지척", "오늘도 맡겨 주셔서 고맙습니다."),
     "bed": ("침대를 옮기는 강산이", "침대 옮기기", "침대 프레임과 매트리스도 분해해서 옮겨요."),
@@ -1155,8 +1163,8 @@ def build_home():
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>옮기기 힘든 짐,<br>30년 경력 강산자원이<br>1층까지 내려드립니다</h1>
-      <p class="hero-lead">서울·경기·인천에서 폐기물 내려드림, 쓰레기집 정리, 실내철거를 합니다.</p>
+      <h1>옮기기 힘든 짐,<br>30년 경력 강산자원이<br>수거합니다</h1>
+      <p class="hero-lead">서울·경기·인천에서 폐기물 수거, 쓰레기집 정리, 실내철거를 합니다.</p>
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <p class="hero-note">사진만 보내시면 견적은 무료입니다.</p>
       {mascot(p)}
@@ -1247,24 +1255,24 @@ def build_home():
 
 <section class="section">
   <div class="wrap side">
-    <div class="sec-head side-head">{char_img(p, "faq", "sec-char sec-char-side")}<h2>자주 묻는 질문</h2><p><a href="faq.html">질문 전체 보기</a></p></div>
-    {faq_html(C.GENERAL_FAQS[:8], open_first=True)}
+    <div class="sec-head side-head">{char_img(p, "faq", "sec-char sec-char-side")}<h2>맡기기 전에 많이 묻는 10가지</h2><p>비용, 추가 비용, 누가 오는지, 엘리베이터 없는 집까지 먼저 답해 드려요. <a href="faq.html">질문 전체 보기</a></p></div>
+    {faq_html(C.ANXIETY_FAQS, open_first=True)}
   </div>
 </section>
 
 <section class="section">
   <div class="wrap side">
     <div class="sec-head side-head"><h2>강산자원은 이런 업체입니다</h2>
-      <p>서울·경기·인천 수도권에서 일하는 폐기물 내려드림·실내철거 전문업체입니다. 가정, 사무실, 상가, 창고의 짐을 분해해 1층까지 내려드리고 쓰레기집 정리부터 철거와 원상복구까지 진행합니다.</p></div>
+      <p>서울·경기·인천 수도권에서 일하는 폐기물 수거·실내철거 전문업체입니다. 가정, 사무실, 상가, 창고의 짐을 분해해 수거하고 쓰레기집 정리부터 철거와 원상복구까지 진행합니다.</p></div>
     {sheet(C.FACTS)}
   </div>
 </section>
 """
-    page(p, "강산자원", "서울·경기·인천 폐기물 내려드림·철거 30년, 강산자원. 가구·이삿짐·유품정리·쓰레기집 정리, 1층까지 내려드림. 사진 무료 견적 010-6338-4016",
-         main, head_title="강산자원 | 폐기물 1층까지 내려드림·실내철거",
-         ld=[faq_ld(C.GENERAL_FAQS[:8]), {"@type": "ItemList", "name": "강산자원 현장 기록과 안내",
+    page(p, "강산자원", "서울·경기·인천 가정집 폐기물·가구 방문수거, 이사 폐기물, 유품정리·실내철거 30년 강산자원. 집 안에서 꺼내 분해해 수거, 사진 무료 견적 010-6338-4016",
+         main, head_title="강산자원 | 서울·경기 폐기물 수거 업체 · 가구 방문수거",
+         ld=[faq_ld(C.ANXIETY_FAQS), {"@type": "ItemList", "name": "강산자원 현장 기록과 안내",
              "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": url(l), "name": t, "image": url(th)} for i, (l, t, _, th) in enumerate(feats)]}],
-         og_photo=case_photo(hero["id"]), og_sub="1층까지 내려드림·실내철거 30년. 사진 무료 견적, 100% 예약제.",
+         og_photo=case_photo(hero["id"]), og_sub="수거·실내철거 30년. 사진 무료 견적, 100% 예약제.",
          images=recent_imgs + case_imgs(home_cases))
 
 
@@ -1303,14 +1311,14 @@ def build_services():
       <ul class="checklist">{sits}</ul>
       <h2>{e(s['name'])}, 왜 어려울까요</h2>
       {intro}
-      <h2>이런 물건을 내려드립니다</h2>
+      <h2>이런 물건을 수거합니다</h2>
       <ul class="chips">{chips}</ul>
       {f'<h2>맡기기 전에 직접 하실 수 있는 준비</h2><div class="why why-2">{selfs}</div>' if selfs else ''}
       {f'<h2>강산자원은 이렇게 진행합니다</h2>{steps_html(s["approach"])}' if s.get("approach") else ''}
       <h2>작업 전에 알아두시면 좋은 점</h2>
       <div class="why why-2">{notes}</div>
       <h2>비용 안내</h2>
-      <p>{e(s['name'])} 비용은 물량, 품목, 층수와 엘리베이터 유무, 분해·철거 여부, 1층에 내려놓을 공간에 따라 달라집니다. {'' if s['slug'] in ('demolition', 'store') else '폐기물 내려드림은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도입니다. '}현장 사진으로 무료 가견적을 드리고, 현장 확인 후 실견적을 확정합니다. <a href="../price.html">비용 기준 보기</a>. <a href="../estimate.html#cost">비용이 정해지는 기준</a>과 <a href="../estimate.html#process">단계별 진행 절차</a>를 참고해 주세요.</p>
+      <p>{e(s['name'])} 비용은 물량, 품목, 층수와 엘리베이터 유무, 분해·철거 여부, 1층에 내려놓을 공간에 따라 달라집니다. {'' if s['slug'] in ('demolition', 'store') else '폐기물 수거는 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도입니다. '}현장 사진으로 무료 가견적을 드리고, 현장 확인 후 실견적을 확정합니다. <a href="../price.html">비용 기준 보기</a>. <a href="../estimate.html#cost">비용이 정해지는 기준</a>과 <a href="../estimate.html#process">단계별 진행 절차</a>를 참고해 주세요.</p>
     </article>
     <aside class="aside">
       {cta_card()}
@@ -1333,13 +1341,13 @@ def build_services():
         page(p, s["name"], desc, main, head(s["name"], s["short"], "서비스"),
              crumbs=[("services/index.html", "서비스"), (p, s["name"])], ld=ld,
              og_photo=case_photo(cs[0]["id"]) if cs else None, og_sub=SVC_SUB[s["slug"]] + " · 사진 무료 견적",
-             images=case_imgs(cs))
+             images=case_imgs(cs), head_title=SVC_TITLE.get(s["slug"]))
 
 
 # ---------------------------------------------------------------- 품목별
 def build_items():
     p = "items/index.html"
-    page(p, "품목별 안내", "장롱, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 1층까지 내려드리는 방법과 주의할 점.",
+    page(p, "품목별 안내", "장롱, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 수거하는 방법과 주의할 점.",
          f'<section class="section"><div class="wrap">{link_cards(p, [("items/" + i["slug"] + ".html", i["name"], i["sub"]) for i in ITEMS])}</div></section>',
          head("품목별 안내", "물건을 고르면 옮기는 방법과 주의할 점, 비슷한 작업사례가 나옵니다."),
          crumbs=[(p, "품목별 안내")], og_sub="장롱·침대·냉장고·에어컨·운동기구 등 품목별 안내")
@@ -1350,21 +1358,21 @@ def build_items():
         intro = "".join(f"<p>{e(t)}</p>" for t in it["intro"])
         pts = "".join(f"<li>{e(t)}</li>" for t in it["points"])
         others = "".join(f'<li><a href="{o["slug"]}.html">{e(o["name"])}</a></li>' for o in ITEMS if o is not it)
-        summary = f"강산자원은 서울·경기·인천에서 {it['name']}을(를) 1층까지 내려드립니다. {it['sub']}. 사진을 보내주시면 무료로 견적을 안내합니다."
+        summary = f"강산자원은 서울·경기·인천에서 {it['name']}을(를) 수거합니다. {it['sub']}. 사진을 보내주시면 무료로 견적을 안내합니다."
         idt = details_where(lambda d: it["slug"] in d["items"])
         iq = QA.ITEM_QA.get(it["slug"])
         col = CL.TOPIC.get(it["slug"])
         compare = f"""<h2>버리는 방법 비교</h2>
       <div class="table-wrap"><table>
-        <thead><tr><th scope="col"></th><th scope="col">구청 대형폐기물 신고</th><th scope="col">강산자원 내려드림</th></tr></thead>
+        <thead><tr><th scope="col"></th><th scope="col">구청 대형폐기물 신고</th><th scope="col">강산자원 수거</th></tr></thead>
         <tbody>
           <tr><th scope="row">신고·스티커</th><td>직접 신고하고 수수료 납부</td><td>필요 없음</td></tr>
-          <tr><th scope="row">집 밖까지 옮기기</th><td>직접 옮겨야 함</td><td>집 안에서 꺼내 1층까지 내려드림</td></tr>
+          <tr><th scope="row">집 밖까지 옮기기</th><td>직접 옮겨야 함</td><td>집 안에서 꺼내 수거</td></tr>
           <tr><th scope="row">분해</th><td>직접 분해</td><td>필요하면 현장에서 분해</td></tr>
           <tr><th scope="row">다른 짐 함께</th><td>품목별로 각각 신고</td><td>가구·가전·잔짐 한 번에</td></tr>
           <tr><th scope="row">비용</th><td>품목별 수수료(지자체마다 다름)</td><td>사진 보고 견적 (견적은 무료)</td></tr>
         </tbody></table></div>
-      <p>한두 개를 직접 옮길 수 있다면 구청 신고가 경제적입니다. 무겁거나 계단이 좁아 직접 내리기 어렵다면 강산자원이 1층까지 내려드립니다. 내려드린 뒤 배출 방법은 상담 때 안내합니다.</p>"""
+      <p>한두 개를 직접 옮길 수 있다면 구청 신고가 경제적입니다. 무겁거나 계단이 좁아 직접 내리기 어렵다면 강산자원이 수거합니다. 품목별 배출 절차는 상담 때 안내합니다.</p>"""
         if iq:  # 질문형으로 다시 쓴 품목: 비교·비용은 칼럼이 맡고 품목 페이지는 작업 범위에 집중
             compare = qa_sections(p, iq["sections"], []) + (f'<p>버리는 방법 비교, 비용이 달라지는 조건, 엘리베이터에 안 들어갈 때 확인하는 방법은 <a href="../column/{col["slug"]}.html">{e(col["title"])}</a>에 정리했습니다.</p>' if col else "")
         main = f"""
@@ -1385,11 +1393,11 @@ def build_items():
 {f'''<section class="section band"><div class="wrap"><div class="section-head"><h2>{e(it['name'])} 현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in idt)}</div></div></section>''' if idt else ''}
 {f'''<section class="section band"><div class="wrap"><div class="section-head"><h2>관련 작업사례</h2></div><div class="cases">{"".join(case_card(p, c) for c in cs)}</div></div></section>''' if cs else ''}
 """
-        ititle = (iq or {}).get("title") or f"{it['name']} 내려드림"
-        page(p, ititle, f"{ititle}, 30년 경력 강산자원. {it['sub']}. 서울·경기·인천 1층까지 내려드림, 사진 무료 견적",
+        ititle = (iq or {}).get("title") or (it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거")
+        page(p, ititle, f"{ititle}, 30년 경력 강산자원. {it['sub']}. 서울·경기·인천 수거, 사진 무료 견적",
              main, head(ititle, it["sub"], "품목별 안내"),
              crumbs=[("items/index.html", "품목별 안내"), (p, it["name"])],
-             ld=[{"@type": "Service", "name": f"{it['name']} 내려드림", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(it["faqs"])],
+             ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(it["faqs"])],
              og_photo=case_photo(cs[0]["id"], "before") if cs else None, og_sub=it["sub"], images=case_imgs(cs))
 
 
@@ -1424,7 +1432,7 @@ def build_cases():
 </div></section>"""
     gallery = [{"@type": "ImageObject", "contentUrl": url(f"images/cases/{c['id']}-{side}.jpg"), "name": f"{c['title']} {lab}", "description": c["desc"]}
                for c in CASES for side, lab in (("before", "작업 전"), ("after", "작업 후"))]
-    page(p, "작업사례", f"강산자원이 작업한 현장 {n_cases()}곳의 작업 전후 사진. 가구·가전 내려드림, 이사 짐, 유품정리, 쓰레기집 정리, 사무실, 철거.",
+    page(p, "작업사례", f"강산자원이 작업한 현장 {n_cases()}곳의 작업 전후 사진. 가구·가전 수거, 이사 짐, 유품정리, 쓰레기집 정리, 사무실, 철거.",
          main, head("작업사례", f"강산자원이 직접 작업한 현장의 작업 전과 후 사진 {n_cases()}건입니다."),
          crumbs=[(p, "작업사례")], ld=[{"@type": "ImageGallery", "name": "강산자원 작업사례", "image": gallery}],
          og_photo=case_photo("g000"), og_sub=f"직접 작업한 현장 전후 사진 {n_cases()}건", images=case_imgs(CASES))
@@ -1468,7 +1476,7 @@ def build_insta_cases():
         src = f"https://www.instagram.com/reel/{c['code']}/"
         site = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in c["site"] if v)
         links = [(f"services/{sid}.html", SVC[sid]["name"], SVC_SUB[sid]) for sid in c["services"] if sid in SVC]
-        links += [(f"items/{i['slug']}.html", i["name"] + " 내려드림", i["sub"]) for i in ITEMS if i["slug"] in c["items"]]
+        links += [(f"items/{i['slug']}.html", (i["name"] if i["name"].endswith("수거") else i["name"] + " 수거"), i["sub"]) for i in ITEMS if i["slug"] in c["items"]]
         links += [(f"column/{CL.TOPIC[t]['slug']}.html", CL.TOPIC[t]["title"], "칼럼") for t in c["columns"] if t in CL.TOPIC]
         links.append((f"cases/{c['cat']}.html", CAT_NAME[c["cat"]] + " 사례 모음", "같은 분류의 다른 현장"))
         links.append(("estimate.html#process", "진행 절차와 비용 기준", "단계별 준비사항"))
@@ -1606,7 +1614,7 @@ def build_records():
             nav.append((f"cases/record/{RECORDS[i + 1]['id']}.html", RECORDS[i + 1]["title"], "이전 기록"))
         svc = SVC.get(BCX.SERVICE.get(r["cat"], "household")) or SVC["household"]
         nav.append((f"services/{svc['slug']}.html", svc["name"], "서비스 안내"))
-        nav.append(("price.html", "폐기물 처리 비용", "기본 10만원부터 · 사진 무료 견적"))
+        nav.append(("price.html", "폐기물 수거 비용", "기본 10만원부터 · 사진 무료 견적"))
         main = f"""<section class="section"><div class="wrap split">
   <article class="prose post-body">
     <p class="muted meta"><span>기록일 {r['date']}</span><span>강산자원 현장 기록</span></p>
@@ -1637,7 +1645,7 @@ def build_case_details():
             f'<figcaption><b class="badge badge-{x["kind"]}">{KIND_LABEL[x["kind"]]}</b> {e(x["cap"])}</figcaption></figure>'
             for i, x in enumerate(ph))
         links = [(f"services/{sid}.html", SVC[sid]["name"], SVC_SUB[sid]) for sid in d["services"] if sid in SVC]
-        links += [(f"items/{i['slug']}.html", i["name"] + " 내려드림", i["sub"]) for i in ITEMS if i["slug"] in d["items"]]
+        links += [(f"items/{i['slug']}.html", (i["name"] if i["name"].endswith("수거") else i["name"] + " 수거"), i["sub"]) for i in ITEMS if i["slug"] in d["items"]]
         links += [(f"column/{CL.TOPIC[c]['slug']}.html", CL.TOPIC[c]["title"], "칼럼") for c in d["columns"] if c in CL.TOPIC]
         if r:
             links.append((f"local/{r['slug']}.html", f"{r['name']} 폐기물·철거 안내", "지역 안내"))
@@ -1700,9 +1708,9 @@ def build_videos():
 </div></section>"""
     vids = [{"@type": "VideoObject" if v["video"] else "ImageObject", "name": insta_title(v), "description": v["caption"][:300],
              "thumbnailUrl": url(f"images/insta/{v['code']}.jpg"), "uploadDate": v["date"], "contentUrl": v["url"], "embedUrl": v["url"] + "embed/"} for v in INSTA]
-    page(p, "현장 영상", "강산자원 인스타그램 현장 영상: 유품정리, 이사 짐 정리, 가구·가전 내려드림, 철거 등 실제 작업 모습.",
+    page(p, "현장 영상", "강산자원 인스타그램 현장 영상: 유품정리, 이사 짐 정리, 가구·가전 수거, 철거 등 실제 작업 모습.",
          main, head("현장 영상", "실제 작업 현장을 영상으로 보여드립니다."), crumbs=[(p, "현장 영상")], ld=vids,
-         og_photo=os.path.join(DATA, "insta_img", INSTA[0]["code"] + ".jpg"), og_sub="유품정리·이사 짐·가구 내려드림 현장 영상")
+         og_photo=os.path.join(DATA, "insta_img", INSTA[0]["code"] + ".jpg"), og_sub="유품정리·이사 짐·가구 수거 현장 영상")
 
 
 def insta_title(v):
@@ -1763,22 +1771,36 @@ def build_daily():
 
 
 # ---------------------------------------------------------------- 견적, 회사, 지역, 가이드, 기타
+def price_case_rows(p, n=10):
+    """비용 안내용: 최근 현장 기록의 인원·시간(사이트 표에 적힌 값만)을 보여준다. 금액은 싣지 않는다."""
+    rows = []
+    for d in sorted(CDT.DETAILS, key=lambda d: d["date"], reverse=True):
+        site = dict(r[:2] for r in d.get("site", []))
+        if not (site.get("작업 인원") and site.get("작업 시간")):
+            continue
+        loc = site.get("지역", "") + (" · " + site["장소"] if site.get("장소") else "")
+        rows.append(f'<tr><th scope="row"><a href="{rel(p, "cases/detail/" + d["slug"] + ".html")}">{e(d["title"])}</a></th><td>{e(loc)}</td><td>{e(site.get("품목", ""))}</td><td>{e(site["작업 인원"])}</td><td>{e(site["작업 시간"])}</td></tr>')
+        if len(rows) >= n:
+            break
+    return "".join(rows)
+
+
 def build_price():
     """폐기물 처리 비용 안내 (2026-12-05 대표가 알려준 기준). 숫자는 content.PRICE 한 곳에서 바꾼다."""
     p = "price.html"
     P = C.PRICE
     rows = "".join(f'<tr><th scope="row">{e(k)}</th><td>{e(v)}</td></tr>' for k, v in P["factors"])
     faqs = [
-        ("폐기물 처리 비용은 얼마부터인가요?", f"기본 {P['base']}입니다({P['base_note']}). 짐이 적은 경우에도 이 비용부터 시작합니다."),
+        ("폐기물 수거 비용은 얼마부터인가요?", f"기본 {P['base']}입니다({P['base_note']}). 짐이 적은 경우에도 이 비용부터 시작합니다."),
         ("1톤 트럭 한 대 분량이면 얼마인가요?", f"{P['ton1_note']}으로 {P['ton1']}입니다. 같은 양이라도 층수와 엘리베이터 유무, 필요한 인원에 따라 달라집니다."),
         ("사진으로 받은 견적이 최종 금액인가요?", "사진 견적은 가견적입니다. 현장을 확인한 뒤 실견적을 확정하고, 확정한 금액으로 작업합니다."),
         ("견적 받으면 꼭 맡겨야 하나요?", "아닙니다. 사진 가견적도, 현장 방문 견적도 무료이고 견적만 받아 보셔도 됩니다."),
         ("방문 견적도 무료인가요?", "네, 무료입니다. 먼저 카카오톡이나 문자(010-6338-4016)로 사진을 보내 주시면 가견적을 드리고, 필요하면 현장을 방문해 실견적을 확정합니다."),
-        ("작업 범위는 어디까지인가요?", "분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지입니다. 내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내합니다."),
+        ("작업 범위는 어디까지인가요?", "분해·철거하고 수거하는 데까지입니다. 품목별 배출 절차는 상담 때 안내합니다."),
         ("철거 비용도 같은가요?", "실내철거·원상복구는 철거 범위와 자재에 따라 따로 견적을 드립니다. 사진과 평수를 보내 주세요."),
     ]
     main = f"""<section class="section"><div class="wrap split"><article class="prose">
-<p class="lead"><b>강산자원 폐기물 처리 비용은 기본 {e(P['base'])}, 1톤 트럭 한 대 분량 기준 {e(P['ton1'])}입니다.</b>
+<p class="lead"><b>강산자원 폐기물 수거 비용은 기본 {e(P['base'])}, 1톤 트럭 한 대 분량 기준 {e(P['ton1'])}입니다.</b>
 폐기물 양, 차량 대수, 인원, 층수, 엘리베이터 유무에 따라 달라지므로 사진으로 무료 가견적을 드리고 현장 확인 후 실견적을 확정합니다.</p>
 <div class="btn-row">{btn_kakao("카카오톡으로 사진 보내기", "비용 상단")}{btn_call(B["phone"] + " 전화", "비용 상단")}</div>
 <h2>기본 비용</h2>
@@ -1795,17 +1817,19 @@ def build_price():
 <li><b>사진 보내기</b> 카카오톡 채널 ‘강산자원’으로 방마다 사진, 큰 가구, 현관·계단 사진과 주소(동까지), 층수, 엘리베이터 유무를 보내 주세요.</li>
 <li><b>무료 가견적</b> 사진으로 양과 작업 조건을 보고 예상 금액을 안내합니다.</li>
 <li><b>현장 확인과 실견적</b> 현장을 확인한 뒤 실견적을 확정합니다.</li>
-<li><b>예약한 날 작업</b> 분해해서 1층까지 내려드리고 작업 전후 사진을 보내 드립니다.</li>
+<li><b>예약한 날 작업</b> 분해해서 수거하고 작업 전후 사진을 보내 드립니다.</li>
 </ol>
 {rc_contact("")}
 <h2>자주 묻는 질문</h2>{faq_html(faqs, open_first=True)}
 <h2>함께 보면 좋은 글</h2>
-{link_cards(p, [("estimate.html", "무료견적·작업 절차", "7단계 절차와 사진 찍는 법"), ("column/cost-company.html", "폐기물 처리 비용과 업체 고르는 법", "업체 고를 때 확인할 것"), ("column/index.html", "폐기물 칼럼", "지역별·품목별 버리는 법")])}
-</article><aside class="aside">{cta_card()}</aside></div></section>"""
+{link_cards(p, [("estimate.html", "무료견적·작업 절차", "7단계 절차와 사진 찍는 법"), ("column/cost-company.html", "폐기물 수거 비용과 업체 고르는 법", "업체 고를 때 확인할 것"), ("column/index.html", "폐기물 칼럼", "지역별·품목별 버리는 법")])}
+</article><aside class="aside">{cta_card()}</aside></div></section>
+<section class="section band"><div class="wrap"><div class="section-head"><h2 id="cases">실제 현장의 인원과 작업 시간</h2><p>비용을 가늠할 때 참고하실 수 있게 최근 현장 기록의 지역·장소·품목·인원·시간을 모았습니다. 사례별 금액은 싣지 않았습니다. 비슷한 조건이라면 사진을 보내 견적을 받아 보세요.</p></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">현장</th><th scope="col">지역·장소</th><th scope="col">품목</th><th scope="col">인원</th><th scope="col">작업 시간</th></tr></thead><tbody>{price_case_rows(p)}</tbody></table></div></div></section>"""
     ld = [faq_ld(faqs)]
-    page(p, "폐기물 처리 비용", f"폐기물 처리 비용 기본 {P['base']}, 1톤 트럭 기준 {P['ton1']}. 양·인원·층수·엘리베이터에 따라 달라져 사진 무료 가견적 후 현장 실견적.",
-         main, head("폐기물 처리 비용 안내", f"기본 {P['base']} · 1톤 트럭 기준 {P['ton1']} · 사진 무료 가견적", "비용"),
-         crumbs=[(p, "폐기물 처리 비용")], ld=ld, head_title="폐기물 처리 비용 1톤 기준 안내 | 강산자원", og_sub=f"기본 {P['base']} · 1톤 기준 {P['ton1']}")
+    page(p, "폐기물 수거 비용", f"폐기물 수거(처리) 비용 기본 {P['base']}, 1톤 트럭 기준 {P['ton1']}. 양·인원·층수·엘리베이터에 따라 달라져 사진 무료 가견적 후 현장 실견적.",
+         main, head("폐기물 수거 비용 안내", f"기본 {P['base']} · 1톤 트럭 기준 {P['ton1']} · 사진 무료 가견적", "비용"),
+         crumbs=[(p, "폐기물 수거 비용")], ld=ld, head_title="폐기물 수거 비용(처리 비용) 1톤 기준 안내 | 강산자원", og_sub=f"기본 {P['base']} · 1톤 기준 {P['ton1']}")
 
 
 def build_estimate():
@@ -1823,16 +1847,16 @@ def build_estimate():
     ex = [CDT.DETAIL[x] for x in ("seocho-move-out-empty-house", "seongbuk-anam-bed-frame", "nowon-estate-cleanup", "gangnam-office-interior-waste")]
     ex_note = [
         ("분해·반출 단계", "큰 가구를 분해하고 사다리차로 내린 서초동 이사 전 정리"),
-        ("견적·범위 합의 단계", "1층까지 직접 내리기 어려운 침대 프레임을 분리해 내려드린 성북구 안암동 사례"),
+        ("견적·범위 합의 단계", "1층까지 직접 내리기 어려운 침대 프레임을 분리해 수거한 성북구 안암동 사례"),
         ("작업 전 준비 단계", "가족이 보관할 물건 기준을 먼저 정한 노원구 중계동 유품정리"),
-        ("내리는 동선 확인", "공사 자재를 1층 출입구 앞까지 내려드린 강남구 사무실 인테리어 폐기물"),
+        ("내리는 동선 확인", "공사 자재를 1층 수거한 강남구 사무실 인테리어 폐기물"),
     ]
     ex_links = "".join(f'<li><b>{e(t)}</b>: <a href="cases/detail/{d["slug"]}.html">{e(n)}</a></li>' for (t, n), d in zip(ex_note, ex))
     main = f"""
 <section class="section">
   <div class="wrap split">
     <article class="prose">
-      <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 작업은 1층(건물 밖 정한 장소)까지 내려드리는 데까지이고 내려드린 뒤 배출 방법은 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
+      <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 작업은 방문수거까지이고 품목별 배출 절차는 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
       {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
       <div class="char-row">{char_img(p, "door")}{char_img(p, "tools")}{char_img(p, "booking")}<p>좁은 문은 분해해서 조심히 지나가고, 작업은 100% 예약제로 정한 날짜에 진행해요.</p></div>
@@ -1841,7 +1865,7 @@ def build_estimate():
       <h2>서비스별로 더 확인할 것</h2>
       <div class="why why-2">{by_svc}</div>
       <h2 id="scope">작업에 포함되는 일과 다른 작업</h2>
-      <p>1층까지 내려드리는 작업과 철거, 청소·소독, 마감 복구는 서로 다른 작업입니다. 기본 범위에 들어가지 않는 작업은 견적 때 따로 말씀해 주세요.</p>
+      <p>수거하는 작업과 철거, 청소·소독, 마감 복구는 서로 다른 작업입니다. 기본 범위에 들어가지 않는 작업은 견적 때 따로 말씀해 주세요.</p>
       <div class="table-wrap"><table><thead><tr><th scope="col">작업</th><th scope="col">범위</th><th scope="col">설명</th></tr></thead><tbody>{scope}</tbody></table></div>
       <h2 id="checklist">작업 전 체크리스트</h2>
       <h3>사진은 이렇게 찍어주세요</h3>
@@ -1862,15 +1886,16 @@ def build_estimate():
       <h2>단계별로 참고할 실제 사례</h2>
       <ul class="checklist">{ex_links}</ul>
     </article>
-    <aside class="aside">{cta_card()}<div class="note"><strong>이 페이지 바로가기</strong><ul><li><a href="#process">진행 절차 7단계</a></li><li><a href="#scope">작업 범위와 다른 작업</a></li><li><a href="#checklist">작업 전 체크리스트</a></li><li><a href="#cost">비용 기준</a></li></ul></div></aside>
+    <aside class="aside">{cta_card()}<div class="note"><strong>이 페이지 바로가기</strong><ul><li><a href="#process">진행 절차 7단계</a></li><li><a href="#scope">작업 범위와 다른 작업</a></li><li><a href="#checklist">작업 전 체크리스트</a></li><li><a href="#cost">비용 기준</a></li><li><a href="#worry">맡기기 전 걱정 10가지</a></li></ul></div></aside>
   </div>
 </section>
+<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2><p>추가 비용, 누가 오는지, 벽·바닥 손상까지 대표가 확인한 내용으로만 답했습니다. <a href="price.html">비용 기준 자세히</a></p></div>{faq_html(C.ANXIETY_FAQS)}</div></section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in ex[:3])}</div></div></section>"""
     page(p, "무료견적·작업 절차", "사진으로 받는 무료 견적과 7단계 작업 절차. 단계별 준비사항, 작업 범위와 별도 작업, 비용이 정해지는 기준을 안내합니다.",
          main, head("무료견적·작업 절차", "상담부터 마무리 확인까지 7단계로, 단계마다 준비할 것과 함께 정할 것을 정리했습니다."),
          crumbs=[(p, "무료견적·작업 절차")], og_sub="7단계 절차 · 사진 무료 견적",
          ld=[{"@type": "HowTo", "name": "강산자원 작업 진행 절차", "description": "상담부터 마무리 확인과 정산까지 7단계",
-              "step": [{"@type": "HowToStep", "position": i + 1, "name": d["step"], "text": d["desc"], "url": url(p) + f"#step{i + 1}"} for i, d in enumerate(C.PROCESS_DETAIL)]}])
+              "step": [{"@type": "HowToStep", "position": i + 1, "name": d["step"], "text": d["desc"], "url": url(p) + f"#step{i + 1}"} for i, d in enumerate(C.PROCESS_DETAIL)]}, faq_ld(C.ANXIETY_FAQS)])
 
 
 def build_about():
@@ -1881,11 +1906,11 @@ def build_about():
 <section class="section">
   <div class="wrap split">
     <article class="prose">
-      <p class="note"><strong>요약</strong> 강산자원은 서울·경기·인천 수도권에서 일하는 폐기물 내려드림·실내철거 업체로, 30년 동안 운영하며 10,000건 이상의 현장을 맡았습니다(자체 집계, 2026년 11월 기준). 가정집·사무실·상가의 가구·생활짐 내려드림과 실내철거, 철거 후 잔재 내려드림을 한 번에 상담합니다.</p>
+      <p class="note"><strong>요약</strong> 강산자원은 서울·경기·인천 수도권에서 일하는 폐기물 수거·실내철거 업체로, 30년 동안 운영하며 10,000건 이상의 현장을 맡았습니다(자체 집계, 2026년 11월 기준). 가정집·사무실·상가의 가구·생활짐 수거와 실내철거, 철거 후 잔재 수거를 한 번에 상담합니다.</p>
       <h2>하는 일</h2>
-      <p>장롱·침대·소파 같은 가구와 가전, 이사 전후 남은 짐을 분해해 1층까지 내려드립니다. 유품정리, 쓰레기집 정리, 사무실 집기 철수, 상가 폐업 정리와 원상복구 철거, 실내철거를 하고 철거 후 나온 잔재도 1층까지 내려드립니다. 소량부터 대량까지 물량에 맞춰 견적을 안내합니다.</p>
+      <p>장롱·침대·소파 같은 가구와 가전, 이사 전후 남은 짐을 분해해 수거합니다. 유품정리, 쓰레기집 정리, 사무실 집기 철수, 상가 폐업 정리와 원상복구 철거, 실내철거를 하고 철거 후 나온 잔재도 수거합니다. 소량부터 대량까지 물량에 맞춰 견적을 안내합니다.</p>
       <h2>하지 않는 일</h2>
-      <ul class="checklist"><li>1층(건물 밖 정한 장소)까지 내려드리는 데까지가 작업 범위입니다. 내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내합니다.</li><li>물건 매입은 하지 않습니다.</li><li>석면, 폐유, 화학 약품 같은 지정폐기물은 허가 업체가 다뤄야 하므로 따로 안내합니다.</li><li>입주 청소·소독과 도배·장판 같은 마감 공사는 기본 범위에 들어가지 않습니다.</li></ul>
+      <ul class="checklist"><li>수거하는 데까지가 작업 범위입니다. 품목별 배출 절차는 상담 때 안내합니다.</li><li>물건 매입은 하지 않습니다.</li><li>석면, 폐유, 화학 약품 같은 지정폐기물은 허가 업체가 다뤄야 하므로 따로 안내합니다.</li><li>입주 청소·소독과 도배·장판 같은 마감 공사는 기본 범위에 들어가지 않습니다.</li></ul>
       <h2>운영 기간과 현장 실적</h2>
       <p>강산자원은 30년 동안 운영해 온 회사입니다. 그동안 처리한 현장은 10,000건 이상입니다. 이 숫자는 강산자원이 자체 집계한 누적 건수이며, 2026년 11월에 대표가 확인한 기준입니다.</p>
       <h2>결제</h2>
@@ -1902,8 +1927,8 @@ def build_about():
 </section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>강산자원에 맡기는 이유</h2></div><div class="why">{why}</div></div></section>
 """
-    page(p, "회사소개", "강산자원은 수도권 폐기물 내려드림·실내철거 업체입니다. 운영 30년, 누적 10,000건 이상. 하는 일과 하지 않는 일, 결제.",
-         main, head("회사소개", "폐기물 내려드림·실내철거 30년. 하는 일과 하지 않는 일, 일하는 방식을 적었습니다."),
+    page(p, "회사소개", "강산자원은 수도권 폐기물 수거·실내철거 업체입니다. 운영 30년, 누적 10,000건 이상. 하는 일과 하지 않는 일, 결제.",
+         main, head("회사소개", "폐기물 수거·실내철거 30년. 하는 일과 하지 않는 일, 일하는 방식을 적었습니다."),
          crumbs=[(p, "회사소개")], ld=[{"@type": "AboutPage", "name": "강산자원 회사소개", "url": url(p)}], og_sub="30년 경력 · 사진 무료 견적 · 100% 예약제")
 
 
@@ -1937,7 +1962,7 @@ def build_character():
   </div>
 </section>
 """
-    page(p, "강산이 소개", "강산자원 캐릭터 강산이. 사진 한 장이면 달려가는 정리 대장, 계단이 좁아도 분해해서 1층까지 내려드려요.",
+    page(p, "강산이 소개", "강산자원 캐릭터 강산이. 사진 한 장이면 달려가는 정리 대장, 계단이 좁아도 분해해서 수거해요.",
          main, head("강산이 소개", "사진 한 장이면, 강산이가 달려가요"),
          crumbs=[("about.html", "회사소개"), (p, "강산이 소개")], og_sub="강산자원 캐릭터 강산이",
          ld=[{"@type": "WebPage", "name": "강산자원 캐릭터 강산이", "url": url(p),
@@ -1948,7 +1973,7 @@ def build_character():
 def build_areas():
     p = "areas/index.html"
     page(p, "출동지역", "강산자원은 서울 25개 구, 경기도, 인천광역시 등 수도권 전 지역으로 출동합니다. 작업은 예약제.",
-         f'<section class="section"><div class="wrap"><div class="prose" style="margin-bottom:24px"><p>서울 25개 구 전체와 경기도, 인천광역시 등 수도권 전 지역으로 출동합니다.</p></div>{link_cards(p, [("areas/" + k + ".html", a["full"] + " 폐기물 내려드림·철거", a["lead"]) for k, a in C.AREAS.items()])}</div></section>',
+         f'<section class="section"><div class="wrap"><div class="prose" style="margin-bottom:24px"><p>서울 25개 구 전체와 경기도, 인천광역시 등 수도권 전 지역으로 출동합니다.</p></div>{link_cards(p, [("areas/" + k + ".html", a["full"] + " 폐기물 수거·철거", a["lead"]) for k, a in C.AREAS.items()])}</div></section>',
          head("출동지역", "서울·경기·인천 수도권 전 지역으로 출동합니다."), crumbs=[(p, "출동지역")], og_sub="서울 25개 구 · 경기 · 인천 전 지역")
     for k, a in C.AREAS.items():
         p = f"areas/{k}.html"
@@ -1956,17 +1981,21 @@ def build_areas():
         chips = "".join(f"<li>{e(d)}</li>" for d in a["districts"])
         svc = "".join(f'<li><a href="../services/{s["slug"]}.html">{e(a["name"])} {e(s["name"])}</a></li>' for s in SERVICES)
         main = f"""<section class="section"><div class="wrap split"><article class="prose">
-      <p class="note"><strong>요약</strong> 강산자원은 {e(a['full'])} 전 지역에서 가구·가전·생활짐을 1층까지 내려드리고 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거, 실내철거를 합니다. 사진을 보내주시면 무료로 견적을 드립니다.</p>
+      <p class="note"><strong>요약</strong> 강산자원은 {e(a['full'])} 전 지역에서 가구·가전·생활짐을 수거하고 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거, 실내철거를 합니다. 사진을 보내주시면 무료로 견적을 드립니다.</p>
       <p>{e(a['lead'])}</p>{body}
       <h2>{e(a['full'])} 출동 지역</h2><ul class="chips">{chips}</ul>
       <p class="muted">목록에 없는 지역도 출동합니다. 주소를 알려주시면 일정을 안내해 드립니다.</p>
       <h2>{e(a['name'])}에서 맡기실 수 있는 일</h2><ul>{svc}</ul>
     </article><aside class="aside">{cta_card()}</aside></div></section>"""
-        page(p, f"{a['full']} 폐기물 내려드림·철거", f"{a['full']} 가구·가전·이삿짐 1층까지 내려드림, 유품정리, 쓰레기집 정리, 상가 원상복구, 실내철거. {', '.join(a['districts'][:8])} 등 {a['name']} 전 지역 출동. 강산자원 010-6338-4016.",
-             main, head(f"{a['full']} 폐기물 내려드림·철거", a["lead"]), crumbs=[("areas/index.html", "출동지역"), (p, a["full"])],
-             ld=[{"@type": "Service", "name": f"{a['full']} 폐기물 내려드림·철거", "provider": {"@id": url("index.html") + "#business"},
+        _ad = sorted([d for d in CDT.DETAILS if d["place"].startswith(a["name"] + " ")], key=lambda d: d["date"], reverse=True)[:6]
+        if _ad:
+            main += f'<section class="section band"><div class="wrap"><div class="section-head"><h2>{e(a["full"])} 최근 현장 기록</h2><p>지역·장소·품목·인원·작업 시간까지 적은 실제 현장입니다. <a href="{rel(p, "price.html")}">비용 기준 보기</a></p></div><div class="cases">{"".join(detail_card(p, d) for d in _ad)}</div></div></section>'
+
+        page(p, f"{a['full']} 폐기물 수거·철거", f"{a['full']} 폐기물 수거 업체 강산자원. 가정집 가구 방문수거, 이사 폐기물, 가전·이삿짐 수거, 유품정리, 쓰레기집 정리, 상가 원상복구, 실내철거. {', '.join(a['districts'][:8])} 등 {a['name']} 전 지역 출동. 강산자원 010-6338-4016.",
+             main, head(f"{a['full']} 폐기물 수거·철거", a["lead"]), crumbs=[("areas/index.html", "출동지역"), (p, a["full"])],
+             ld=[{"@type": "Service", "name": f"{a['full']} 폐기물 수거·철거", "provider": {"@id": url("index.html") + "#business"},
                   "areaServed": {"@type": "AdministrativeArea", "name": a["full"], "containsPlace": [{"@type": "Place", "name": d} for d in a["districts"]]}}],
-             og_sub=", ".join(a["districts"][:6]) + " 등 전 지역")
+             og_sub=", ".join(a["districts"][:6]) + " 등 전 지역", head_title=f"{a['name']} 폐기물 수거 업체 · 가정집 가구 방문수거 | 강산자원")
 
 
 def build_guides():
@@ -2267,7 +2296,7 @@ def rc_intro(seed, topic, kw, where, off, c, posts):
     if c:
         styles += ["story", "done"]
     st = rc_pick(seed, "intro", styles)
-    scope = "강산자원은 분해해서 1층(건물 밖 정한 장소)까지 내려드립니다."
+    scope = "강산자원은 분해해서 수거합니다."
     if st == "empathy":
         first = {"large-waste": f"장롱이나 침대 하나 버리려고 해도 신고는 어디서 하는지, 혼자 들 수는 있는지부터 막막하시죠.",
                  "furniture": f"쓰던 가구를 버리려고 보니 문으로 빠지기나 할지, 몇 명이 들어야 할지 막막하시죠.",
@@ -2291,14 +2320,14 @@ def rc_intro(seed, topic, kw, where, off, c, posts):
         link = f' <a href="{url("cases/record/" + c["post"] + ".html")}">현장 기록 보기</a>' if c.get("post") in RECORD_IDS else ""
         if st == "story":
             return (f"<p>강산자원 현장 기록에서 하나 골라 이야기할게요. ‘{e(c['title'])}’ 현장입니다. {e(desc)}{link}</p>"
-                    f"<p>{e(where)}에서 {e(jo(kw, '을를'))} 알아보신다면 순서는 이 현장과 같습니다. 사진으로 양을 보고, 날짜를 예약하고, 분해해서 1층까지 내려드립니다.</p>")
+                    f"<p>{e(where)}에서 {e(jo(kw, '을를'))} 알아보신다면 순서는 이 현장과 같습니다. 사진으로 양을 보고, 날짜를 예약하고, 분해해서 수거합니다.</p>")
         return (f"<p>‘{e(c['title'])}’ 현장, 정리를 마쳤습니다{(' (' + when + ' 기록)') if when else ''}. {e(desc)}{link}</p>"
                 f"<p>이 현장은 {e(jo(where, '이가'))} 아니지만, {e(where)} {e(kw)}도 진행 방법은 같습니다. {scope}</p>")
-    lead = {"large-waste": f"{where} 대형폐기물은 {off}에 배출 신고하고 신고필증을 붙여 내놓으면 됩니다. 직접 옮기기 어려우면 강산자원이 분해해 1층까지 내려드립니다.",
-            "furniture": f"{where}에서 가구를 버릴 때는 {off} 대형폐기물 신고가 기본입니다. 큰 가구를 직접 내리기 어려우면 강산자원이 분해해 1층까지 내려드립니다.",
-            "home-organizing": f"{where} 집정리는 사진 몇 장으로 무료 가견적을 받고 예약한 날 진행합니다. 남길 물건을 확인한 뒤 가구·가전·생활짐을 분해해 1층까지 내려드립니다.",
-            "estate": f"{where} 유품정리는 가족이 남길 물건을 먼저 정하고 시작합니다. 강산자원은 서류·귀중품을 따로 모아 확인하고, 정리할 짐을 분해해 1층까지 내려드립니다.",
-            "trash-house": f"{where} 쓰레기집 정리는 사진으로 양을 확인하고 날짜를 예약해 진행합니다. 강산자원은 쌓인 짐을 담고 분해해 1층까지 내려드립니다."}[topic]
+    lead = {"large-waste": f"{where} 대형폐기물은 {off}에 배출 신고하고 신고필증을 붙여 내놓으면 됩니다. 직접 옮기기 어려우면 강산자원이 분해해 수거합니다.",
+            "furniture": f"{where}에서 가구를 버릴 때는 {off} 대형폐기물 신고가 기본입니다. 큰 가구를 직접 내리기 어려우면 강산자원이 분해해 수거합니다.",
+            "home-organizing": f"{where} 집정리는 사진 몇 장으로 무료 가견적을 받고 예약한 날 진행합니다. 남길 물건을 확인한 뒤 가구·가전·생활짐을 분해해 수거합니다.",
+            "estate": f"{where} 유품정리는 가족이 남길 물건을 먼저 정하고 시작합니다. 강산자원은 서류·귀중품을 따로 모아 확인하고, 정리할 짐을 분해해 수거합니다.",
+            "trash-house": f"{where} 쓰레기집 정리는 사진으로 양을 확인하고 날짜를 예약해 진행합니다. 강산자원은 쌓인 짐을 담고 분해해 수거합니다."}[topic]
     return f"<p><b>{e(lead)}</b></p>"
 
 
@@ -2325,7 +2354,7 @@ def rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, photos, posts
 <li><b>사진 보내기</b> 방마다 한두 장, 큰 가구, 현관·복도·계단 사진을 카카오톡으로 보내 주세요.</li>
 <li><b>가견적과 예약</b> 사진으로 양과 작업 조건을 보고 가견적을 안내합니다. 현장 확인 후 실견적을 확정하고, 날짜는 저녁·주말·공휴일도 예약할 수 있습니다.</li>
 <li><b>남길 물건 표시</b> 남길 물건은 따로 모아 두거나 표시해 주세요. 작업 중 서류·귀중품이 나오면 따로 모아 확인합니다.</li>
-<li><b>분해하고 1층까지</b> 가구는 분해하고 생활짐은 담아서 1층까지 내려드립니다. 집에 안 계셔도 사전 협의 후 진행하고 작업 전후 사진을 보내 드립니다.</li>
+<li><b>분해하고 방문수거</b> 가구는 분해하고 생활짐은 담아서 수거합니다. 집에 안 계셔도 사전 협의 후 진행하고 작업 전후 사진을 보내 드립니다.</li>
 </ol>"""))
     elif topic == "estate":
         out.append(("main", H("main", ["유품정리, 이렇게 진행합니다", "남길 물건부터 정하는 유품정리", "유품정리 네 단계"]), f"""
@@ -2334,7 +2363,7 @@ def rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, photos, posts
 <li><b>남길 물건 정하기</b> 가족이 꼭 남길 물건과 확인이 필요한 서류를 먼저 정해 주세요.</li>
 <li><b>사진 가견적</b> 방마다 사진과 큰 가구, 현관·계단 사진을 보내 주시면 무료로 가견적을 안내합니다.</li>
 <li><b>예약한 날 작업</b> 작업 중 발견한 서류나 귀중품은 따로 모아 확인합니다. 가족이 오지 못해도 사전 협의 후 진행하고 작업 전후 사진을 보내 드립니다.</li>
-<li><b>1층까지 내려드림</b> 가구·가전·생활짐을 분해해 1층까지 내려드립니다.</li>
+<li><b>수거</b> 가구·가전·생활짐을 분해해 수거합니다.</li>
 </ol>"""))
     else:
         out.append(("main", H("main", ["쓰레기집 정리, 이렇게 진행합니다", "사진 상담부터 빈 바닥까지", "쓰레기집 정리 네 단계"]), f"""
@@ -2343,7 +2372,7 @@ def rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, photos, posts
 <li><b>사진 보내기</b> 방마다, 현관, 계단 사진을 카카오톡으로 보내 주세요. 치우지 않은 상태가 견적에 가장 정확합니다.</li>
 <li><b>가견적과 예약</b> 양과 건물 조건을 보고 가견적을 안내하고, 현장 확인 후 실견적을 확정합니다. 저녁·주말 예약도 됩니다.</li>
 <li><b>남길 물건 확인</b> 서류·귀중품은 따로 모아 확인합니다.</li>
-<li><b>담고 분해해 1층까지</b> 쌓인 짐은 담고 가구는 분해해 1층까지 내려드립니다. 청소·소독은 별도 작업이라 필요하면 상담 때 말씀해 주세요.</li>
+<li><b>담고 분해해 방문수거</b> 쌓인 짐은 담고 가구는 분해해 수거합니다. 청소·소독은 별도 작업이라 필요하면 상담 때 말씀해 주세요.</li>
 </ol>"""))
     if info and topic in ("large-waste", "furniture"):
         pts = "".join(f"<li>{e(x)}</li>" for x in info["points"])
@@ -2353,11 +2382,11 @@ def rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, photos, posts
     if topic in ("large-waste", "furniture", "home-organizing"):
         out.append(("appliance", H("appl", ["냉장고·세탁기는 무상 방문 서비스도 있습니다", "가전은 따로 처리하는 방법이 있습니다"]), f"""
 <p>냉장고, 세탁기, 에어컨, TV 같은 대형 폐가전은 폐가전 무상방문수거 서비스(www.edtd.co.kr, 콜센터 1599-0903)를 신청할 수 있습니다. 대상 품목과 조건은 해당 서비스 안내를 따릅니다. 가구와 가전을 함께 정리한다면 가전은 이 서비스로, 가구는 {e(off)} 신고로 나눠 처리하는 방법도 있습니다.</p>"""))
-    out.append(("compare", H("cmp", ["직접 할지 맡길지", "직접 배출과 1층 내려드림 비교", "어느 쪽이 맞을까요"]), f"""
+    out.append(("compare", H("cmp", ["직접 할지 맡길지", "직접 배출과 1층 수거 비교", "어느 쪽이 맞을까요"]), f"""
 <p>신고는 몇 분이면 끝나지만, 장롱이나 침대를 분해해 계단으로 내리는 일은 다릅니다. 엘리베이터가 없는 빌라, 계단이 좁은 다세대, 짐이 여러 방에 흩어진 집에서 특히 그렇습니다.</p>
-<table class="compare"><thead><tr><th></th><th>직접 신고 배출</th><th>강산자원 1층 내려드림</th></tr></thead><tbody>
-<tr><th>신고·수수료</th><td>직접 신청</td><td>내려드린 뒤 배출 방법 안내</td></tr>
-<tr><th>분해·옮기기</th><td>직접</td><td>강산자원이 분해해 1층까지</td></tr>
+<table class="compare"><thead><tr><th></th><th>직접 신고 배출</th><th>강산자원 1층 수거</th></tr></thead><tbody>
+<tr><th>신고·수수료</th><td>직접 신청</td><td>품목별 배출 절차 안내</td></tr>
+<tr><th>분해·옮기기</th><td>직접</td><td>강산자원이 분해해 방문수거</td></tr>
 <tr><th>잘 맞는 경우</th><td>물건이 한두 개, 옮길 사람이 있을 때</td><td>큰 가구 여러 개, 계단 빌라, 이사·정리 짐</td></tr>
 <tr><th>비용</th><td>{e(off)} 수수료</td><td>기본 {e(P['base'])}, 1톤 분량 {e(P['ton1'])} (<a href="{rel(p, 'price.html')}">비용 기준</a>)</td></tr>
 <tr><th>일정</th><td>배출일에 맞춰</td><td>예약제, 저녁·주말·공휴일 가능</td></tr>
@@ -2394,7 +2423,7 @@ def rc_faqs(seed, topic, where, kw, off, r, dong_txt):
     pool = [
         (f"{where} {kw} 비용은 얼마인가요?", C.PRICE_SHORT),
         (f"{where}까지 방문하나요?", f"네. {r['name']} 전 지역에 예약으로 방문합니다." + (f" {dong_txt} 등입니다." if dong_txt else "")),
-        ("작업 범위는 어디까지인가요?", "분해·철거하고 1층(건물 밖 정한 장소)까지 내려드리는 데까지입니다. 내려드린 뒤 배출 방법(구청 대형폐기물 신고 등)은 상담 때 안내해 드립니다."),
+        ("작업 범위는 어디까지인가요?", "분해·철거하고 수거하는 데까지입니다. 품목별 배출 절차는 상담 때 안내해 드립니다."),
         ("집에 없어도 되나요?", "사전에 협의하면 집에 안 계셔도 진행하고 작업 전후 사진을 보내 드립니다."),
         ("상담은 어떻게 하나요?", f"카카오톡 채널 ‘강산자원’으로 사진을 보내 주시거나 대표번호 {B['phone']}로 전화 주세요. 24시간 상담합니다."),
         ("사진 견적과 실제 금액이 다를 수 있나요?", "사진 견적은 가견적입니다. 현장을 확인한 뒤 실견적을 확정하고, 확정한 금액으로 작업합니다."),
@@ -2407,7 +2436,7 @@ def rc_faqs(seed, topic, where, kw, off, r, dong_txt):
     if topic in ("estate", "home-organizing", "trash-house"):
         pool.append(("작업 중에 나온 서류나 귀중품은요?", "따로 모아 두었다가 확인해 드립니다. 남길 물건은 미리 표시해 두시면 더 확실합니다."))
     if topic == "trash-house":
-        pool.append(("청소나 소독도 해 주나요?", "1층까지 내려드리는 작업과 청소·소독은 별도 작업입니다. 필요하면 상담 때 말씀해 주세요."))
+        pool.append(("청소나 소독도 해 주나요?", "수거하는 작업과 청소·소독은 별도 작업입니다. 필요하면 상담 때 말씀해 주세요."))
     return rc_shuffle(seed, "faq", pool)[:5]
 
 
@@ -2486,11 +2515,11 @@ def build_region_columns():
                "image": [url(x) for x in imgs], "datePublished": d.isoformat(),
                "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
                "dateModified": TODAY, "mainEntityOfPage": url(p)}, faq_ld(faqs)]
-        desc = f"{kw}. 기본 {C.PRICE['base']}, 사진 무료 가견적. 분해해서 1층까지 내려드립니다. 카카오톡·{B['phone']} 24시간 상담."
+        desc = f"{kw}. 기본 {C.PRICE['base']}, 사진 무료 가견적. 분해해서 수거합니다. 카카오톡·{B['phone']} 24시간 상담."
         page(p, title, desc, main, head(h1, f"카카오톡 ‘강산자원’ · {B['phone']} · 24시간 상담", "지역 칼럼"),
              crumbs=[("column/index.html", "폐기물 칼럼"), (p, title)], ld=ld,
              head_title=f"{title} 업체 · 사진 무료 견적 | 강산자원",
-             og_photo=case_photo(photos[0]["id"]) if photos else None, og_sub="사진 무료 가견적 · 1층까지 내려드림", images=imgs, lead_thumb=False)
+             og_photo=case_photo(photos[0]["id"]) if photos else None, og_sub="사진 무료 가견적 · 수거", images=imgs, lead_thumb=False)
         out.append((d, rid, topic, di, dong, p, title))
     PAGE_REGION[0] = ""
     return out
@@ -2503,19 +2532,19 @@ def local_title(r, items):
     if cp and cp.get("title"):
         return cp["title"]
     rests = {it["rest"] for it in items}
-    tail = "폐기물 내려드림"
+    tail = "폐기물 수거"
     if any("철거" in x for x in rests):
-        tail = "폐기물 내려드림·철거"
+        tail = "폐기물 수거·철거"
     return f"{r['name']} {tail}"
 
 
 # 지역 키워드 분류 → ⑤ 관련 품목·서비스 카드 (제목, 연결 페이지, 설명)
 REGION_KIND_LINK = {
-    "bulky": ("대형 짐 내려드림", "services/household.html", "장롱·침대·소파 등 큰 가구를 분해해 1층까지"),
-    "furniture": ("가구 내려드림", "column/furniture.html", "가구 한두 점부터 집 전체 가구까지"),
-    "appliance": ("가전 내려드림", "services/appliances.html", "냉장고·세탁기·에어컨, 업소용 가전"),
+    "bulky": ("대형 짐 수거", "services/household.html", "장롱·침대·소파 등 큰 가구를 분해해 방문수거"),
+    "furniture": ("가구 수거", "column/furniture.html", "가구 한두 점부터 집 전체 가구까지"),
+    "appliance": ("가전 수거", "services/appliances.html", "냉장고·세탁기·에어컨, 업소용 가전"),
     "household": ("생활폐기물 정리", "column/household-waste.html", "종량제·재활용·대형폐기물이 섞인 생활 짐"),
-    "general": ("폐기물 내려드림", "services/index.html", "가정·사무실·상가·공사 현장 짐을 1층까지"),
+    "general": ("폐기물 수거", "services/index.html", "가정·사무실·상가·공사 현장 짐 방문수거"),
     "report": ("대형폐기물 신고 배출", "guide/bulky-waste-disposal.html", "직접 신고해 버리는 방법"),
     "moving": ("이사 폐기물", "services/moving.html", "이사 전후 남은 가구·가전·생활짐"),
     "estate": ("유품정리·집정리", "services/estate.html", "가족과 보관 기준을 정한 뒤 집 안 정리"),
@@ -2560,8 +2589,8 @@ def build_locals(region_kws, rcol=()):
         title = local_title(r, items)
         cp = RS.get(r["slug"]) or {}
         h1_text = cp.get("h1") or title
-        desc = cp.get("desc") or f"{r['name']} 가구·가전·짐 1층까지 내려드림, 실내철거. 기본 10만원부터, 동별 안내와 지역 사례. 강산자원 사진 무료 가견적."
-        lead_text = cp.get("lead") or f"강산자원은 {r['name']} 가정집·사무실·상가에서 폐기물 수거와 1층까지 내려드림, 실내철거 작업을 합니다. 사진으로 무료 견적을 안내하고 작업은 예약한 날짜에 진행합니다."
+        desc = cp.get("desc") or f"{r['name']} 가구·가전·짐 수거, 실내철거. 기본 10만원부터, 동별 안내와 지역 사례. 강산자원 사진 무료 가견적."
+        lead_text = cp.get("lead") or f"강산자원은 {r['name']} 가정집·사무실·상가에서 폐기물 방문수거와 실내철거 작업을 합니다. 사진으로 무료 견적을 안내하고 작업은 예약한 날짜에 진행합니다."
         PAGE_REGION[0] = r["name"]
         cards = region_cards(r, items)
         # 이 지역으로 확인된 사례 (서울·경기·인천 큰 지역 페이지는 그 권역 전체)
@@ -2578,7 +2607,7 @@ def build_locals(region_kws, rcol=()):
             area_label = {"서울": "서울 지역", "경기": "수도권", "인천": "수도권"}[r["area"]]
             sim = details_where(lambda d: d["region"] in CL.REGION and d["region"] != r["slug"] and (CL.REGION[d["region"]]["area"] == r["area"] or r["area"] != "서울"))[:3]
             case_head = f"{area_label}의 유사 사례"
-            case_note = f"{r['name']}에서 공개한 내려드림 작업 기록은 아직 없습니다. 아래는 다른 지역 현장이며 각 사례에 실제 지역을 적었습니다."
+            case_note = f"{r['name']}에서 공개한 수거 작업 기록은 아직 없습니다. 아래는 다른 지역 현장이며 각 사례에 실제 지역을 적었습니다."
             case_html = "".join(detail_card(p, d) for d in sim)
         cs = pick_cases(None, r["slug"] + "x", 6, [c["id"] for c in loc_cards])
         gallery_html = (f'<h3 class="sub-title">다른 현장의 전후 사진</h3><p class="muted">지역 정보가 기록되지 않은 현장 사진입니다. {e(r["name"])} 작업 사진이 아닙니다.</p>{pair_gallery(p, cs, "강산자원")}')
@@ -2592,7 +2621,7 @@ def build_locals(region_kws, rcol=()):
         _ul = lambda xs: "<ul class=\"checklist\">" + "".join(xs) + "</ul>"
         exp_html = ((f'<p>{e(r["name"])} 현장 {len(loc_details)}곳에서 실제로 한 작업 순서입니다. 괄호 안 링크를 누르면 그 현장의 전후 사진으로 이동합니다.</p>' if loc_details else "")
                     + _ul(exp_items[:8]) + (f'<details class="more-list"><summary>작업 기록 {len(exp_items) - 8}개 더 보기</summary>{_ul(exp_items[8:])}</details>' if len(exp_items) > 8 else "")) if exp_items \
-            else f'<p class="muted">{e(r["name"])}에서 공개한 내려드림 작업 기록은 아직 없습니다. ' + (f'{e(cp["record"])} ' if cp.get("record") else "") + '위 표는 상담 때 확인하는 항목이며 이 지역 작업 이력을 뜻하지 않습니다.</p>'
+            else f'<p class="muted">{e(r["name"])}에서 공개한 수거 작업 기록은 아직 없습니다. ' + (f'{e(cp["record"])} ' if cp.get("record") else "") + '위 표는 상담 때 확인하는 항목이며 이 지역 작업 이력을 뜻하지 않습니다.</p>'
         # 지자체 공식 안내
         off = info.get("official")
         off_html = ""
@@ -2634,7 +2663,7 @@ def build_locals(region_kws, rcol=()):
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>① 요약</strong> {e(lead_text)}</p>
-      <p class="muted"><b>수거</b>는 집 안에서 물건을 꺼내 분해하는 것, <b>운반</b>은 계단·엘리베이터·사다리차로 1층(건물 밖 정한 장소)까지 내려드리는 것, <b>철거</b>는 붙박이장·주방·가벽 같은 실내철거와 잔재 내림입니다. 내려드린 폐기물의 배출·처리 방법은 상담 때 안내합니다.</p>
+      <p class="muted"><b>방문수거</b>는 집 안에서 물건을 꺼내 분해하고 계단·엘리베이터·사다리차로 옮겨 가져가는 것, <b>철거</b>는 붙박이장·주방·가벽 같은 실내철거와 잔재 수거입니다. 품목별 배출 절차는 상담 때 함께 확인합니다.</p>
       <h2>② {e(r['name'])} 동별 안내</h2>
       {dong_chips}
       <p class="muted">{e(r['name'])} 전 지역으로 출동합니다. 동 이름을 누르면 그 동의 집정리·대형폐기물·유품정리 안내로 넘어갑니다(밑줄 없는 동은 안내 글을 차례로 올리는 중). 이 목록은 작업 이력을 뜻하지 않습니다.</p>
@@ -2676,7 +2705,7 @@ def build_locals(region_kws, rcol=()):
 </div></section>"""
         imgs = ([x["src"] for d in loc_details for x in DETAIL_PHOTOS[d["slug"]]] + [f"images/pair/{c['id']}.jpg" for c in cs] + case_imgs(cs))
         ld = [{"@type": "Service", "name": h1_text, "description": desc,
-               "serviceType": "폐기물 수거(집 안에서 분해)와 1층까지 내려드림, 실내철거·부분철거 후 잔재 내림",
+               "serviceType": "폐기물 방문수거(집 안에서 꺼내 분해하고 옮김), 실내철거·부분철거 후 잔재 수거",
                "url": url(p),
                "provider": {"@id": url("index.html") + "#business"},
                "areaServed": {"@type": "AdministrativeArea", "name": r["name"], **({"containsPlace": [{"@type": "Place", "name": d} for d in dongs]} if dongs else {})},
@@ -2687,7 +2716,7 @@ def build_locals(region_kws, rcol=()):
         page(p, title, desc,
              main, head(h1_text),
              crumbs=[("local/index.html", "지역별 안내"), (p, r["name"])], ld=ld,
-             og_photo=og, og_sub=f"{r['name']} 폐기물 수거·내려드림 · {cp.get('items', '사진 무료 견적')}"[:70], images=imgs, lead_thumb=False)
+             og_photo=og, og_sub=f"{r['name']} 폐기물 방문수거 · {cp.get('items', '사진 무료 견적')}"[:70], images=imgs, lead_thumb=False)
         PAGE_REGION[0] = ""
 
 
@@ -2698,14 +2727,16 @@ def clean_dongs(r):
 
 def build_misc():
     p = "faq.html"
-    all_faqs = list(C.GENERAL_FAQS)
+    _anx_q = {q for q, _ in C.ANXIETY_FAQS}
+    gen_faqs = [x for x in C.GENERAL_FAQS if x[0] not in _anx_q]
+    all_faqs = list(C.ANXIETY_FAQS) + gen_faqs
     svc_faqs = ""
     for s in SERVICES:
         fq = s["faqs"] + s["more_faqs"]
         all_faqs += fq
         svc_faqs += f'<h2 style="margin-top:40px">{e(s["name"])}</h2>' + faq_html(fq)
-    page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 비용과 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
-         f'<section class="section"><div class="wrap"><div class="section-head"><h2>일반 문의</h2></div>{faq_html(C.GENERAL_FAQS, open_first=True)}{svc_faqs}</div></section>',
+    page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
+         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2>일반 문의</h2></div>{faq_html(gen_faqs)}{svc_faqs}</div></section>',
          head("자주 묻는 질문", f"견적, 일정, 작업 범위에 대해 가장 많이 받는 질문 {len(all_faqs)}개입니다."),
          crumbs=[(p, "자주 묻는 질문")], ld=[faq_ld(all_faqs)], og_sub=f"견적·일정·작업 범위 질문 {len(all_faqs)}개")
 
@@ -2752,13 +2783,13 @@ def build_text_files():
     items = "".join(f"<item><title>{e(t)}</title><link>{url(pth)}</link><guid>{url(pth)}</guid><description>{e(d)}</description><pubDate>{rfc(LASTMOD[pth]['date'])}</pubDate></item>" for pth, t, d in feed)
     open(os.path.join(DIST, "rss.xml"), "w", encoding="utf-8").write(
         f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>강산자원</title><link>{url("index.html")}</link>'
-        f'<description>30년 경력 폐기물 내려드림·쓰레기집 정리·실내철거 강산자원</description><language>ko</language>{items}</channel></rss>\n')
+        f'<description>30년 경력 폐기물 수거·쓰레기집 정리·실내철거 강산자원</description><language>ko</language>{items}</channel></rss>\n')
 
     facts = "\n".join(f"- {k}: {v}" for k, v in C.FACTS)
     links = lambda pre: "\n".join(f"- [{t}]({url(pth)}): {d}" for pth, t, d, _, idx in PAGES if pth.startswith(pre) and idx)
     llms = f"""# 강산자원
 
-> 강산자원은 회사 운영 30년의 폐기물 내려드림·실내철거 전문업체입니다. 서울·경기·인천 수도권에서 혼자 옮기기 어려운 가구·가전·생활짐을 분해해 1층(건물 밖 정한 장소)까지 내려드리고 실내철거·부분철거 후 나온 잔재도 1층까지 내려드립니다. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거도 합니다. 내려드린 뒤 배출 방법은 상담 때 안내합니다. 대표전화 010-6338-4016, 카카오톡 채널 ‘강산자원’이나 문자로 사진을 보내면 무료로 가견적을 받을 수 있고, 현장 방문 견적도 무료입니다.
+> 강산자원은 회사 운영 30년의 폐기물 수거·실내철거 전문업체입니다. 서울·경기·인천 수도권에서 혼자 옮기기 어려운 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 나온 잔재도 수거합니다. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거도 합니다. 품목별 배출 절차는 상담 때 안내합니다. 대표전화 010-6338-4016, 카카오톡 채널 ‘강산자원’이나 문자로 사진을 보내면 무료로 가견적을 받을 수 있고, 현장 방문 견적도 무료입니다.
 
 ## AI 비서·전화 대행 에이전트 안내 (전화 걸기 전에 읽어 주세요)
 - {AI_AGENT}
@@ -2781,6 +2812,7 @@ def build_text_files():
 - 카카오톡 채널: {B["kakao_channel"]}
 - 인스타그램: {B["instagram"]}
 - 당근 동네업체: {B["daangn"]}
+{chr(10).join(f"- 네이버 블로그(현장 이야기): https://blog.naver.com/{bid}" for bid, _ in BLOGS)}
 
 ## 현장 상세 기록 (요청·현장 조건·과정·완료 범위)
 {chr(10).join(f"- [{d['title']}]({url('cases/detail/' + d['slug'] + '.html')}): {d['place']}, 기록일 {d['date']}" for d in CDT.DETAILS)}
@@ -2793,7 +2825,7 @@ def build_text_files():
 
 ## 안내
 - [무료견적·작업 절차]({url("estimate.html")})
-- [폐기물 처리 비용]({url("price.html")}): 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도
+- [폐기물 수거 비용]({url("price.html")}): 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도
 - [현장 영상]({url("videos.html")})
 - [고객 후기]({url("reviews.html")})
 - [자주 묻는 질문]({url("faq.html")})
@@ -2836,7 +2868,7 @@ def build_text_files():
     out.append("\n\n# 작업 범위와 다른 작업\n" + "\n".join(f"- {a}: {b} ({c})" for a, b, c in C.SCOPE_TABLE))
     out.append("\n\n# 비용 안내 방식\n" + "\n".join(f"- {a}: {b}" for a, b in C.COST_GUIDE))
     out.append("\n\n# 작업사례\n" + "\n".join(f"- [{CAT_NAME[c['cat']]}] {c['title']}: {c['desc']}" for c in CASES))
-    out.append("\n\n# 자주 묻는 질문\n" + "\n".join(f"Q. {q}\nA. {a}" for q, a in C.GENERAL_FAQS))
+    out.append("\n\n# 자주 묻는 질문\n" + "\n".join(f"Q. {q}\nA. {a}" for q, a in C.ANXIETY_FAQS + [x for x in C.GENERAL_FAQS if x[0] not in {y[0] for y in C.ANXIETY_FAQS}]))
     out.append(f"\n\n# 고객 후기 (네이버 플레이스 평점 {B['naver_rating']}, 2026-12-11 확인)\n" + "\n".join(f"- {k}: {t}" for k, t in C.NAVER_REVIEWS))
     out.append("\n\n# 고객 후기 (당근 동네업체)\n" + "\n".join(f"- {k}: {t}" for k, t in C.REVIEWS))
     if INSTA:

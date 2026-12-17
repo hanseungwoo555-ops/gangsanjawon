@@ -18,8 +18,8 @@ DETAILS = [
     dict(
         slug="mapo-kids-room-wardrobe-sofa",
         cover=(0, 3),  # 대표 썸네일로 쓸 같은 장면의 (작업 전, 작업 후) 사진 순번
-        title="마포구 집정리: 아이방 장롱 분해와 소파·생활용품 1층까지 내려드림",
-        summary="마포구 가정집에서 아이방 장롱을 분리하고 오래된 소파와 현관 쪽 생활용품까지 요청하신 범위만 1층까지 내려드린 사례입니다.",
+        title="마포구 집정리: 아이방 장롱 분해와 소파·생활용품 수거",
+        summary="마포구 가정집에서 아이방 장롱을 분리하고 오래된 소파와 현관 쪽 생활용품까지 요청하신 범위만 수거한 사례입니다.",
         date="2026-10-18", updated="2026-10-21",
         region="mapo", place="서울 마포구 가정집",
         cat="household", service="household", services=["household", "moving"],
@@ -67,7 +67,7 @@ DETAILS = [
     dict(
         slug="seocho-move-out-empty-house",
         cover=(0, 3),  # 대표 썸네일로 쓸 같은 장면의 (작업 전, 작업 후) 사진 순번
-        title="서초구 서초동 이사 전 빈집 정리: 가구 분해와 사다리차로 내려드림",
+        title="서초구 서초동 이사 전 빈집 정리: 가구 분해와 사다리차로 수거",
         summary="이사를 앞둔 서초동 가정집에서 큰 가구는 분해해 사다리차로 내리고 방과 베란다, 수납장 안 생활짐까지 비워 빈집으로 마무리한 사례입니다.",
         date="2026-10-17", updated="2026-10-21",
         region="seocho", place="서울 서초구 서초동 가정집",
@@ -163,7 +163,7 @@ DETAILS = [
     dict(
         slug="gangnam-office-interior-waste",
         cover=(0, 5),  # 대표 썸네일로 쓸 같은 장면의 (작업 전, 작업 후) 사진 순번
-        title="강남구 사무실 인테리어 폐기물: 마대·자재를 1층 출입구 앞까지 내려드림",
+        title="강남구 사무실 인테리어 폐기물: 마대·자재를 1층 수거",
         summary="강남구 사무실 인테리어 공사에서 나온 마대와 관 형태 자재를 1층으로 내려 출입구 앞에 모아 둔 사례입니다.",
         date="2026-10-18", updated="2026-10-21",
         region="gangnam", place="서울 강남구 사무실",
@@ -210,8 +210,8 @@ DETAILS = [
     dict(
         slug="yongsan-office-desk-chair",
         cover=(0, 1),
-        title="용산 사무실 의자·책상·테이블 내려드림: 저녁 예약으로 비운 회의 공간",
-        summary="용산 사무실에서 쓰지 않는 큰 테이블과 책상, 의자, 사무용품을 분리해 내려드린 사례입니다. 큰 테이블은 뒤집어 다리 쪽을 작업한 뒤 옮겼고 유리 칸막이 같은 고정 시설은 그대로 두었습니다.",
+        title="용산 사무실 의자·책상·테이블 수거: 저녁 예약으로 비운 회의 공간",
+        summary="용산 사무실에서 쓰지 않는 큰 테이블과 책상, 의자, 사무용품을 분리해 수거한 사례입니다. 큰 테이블은 뒤집어 다리 쪽을 작업한 뒤 옮겼고 유리 칸막이 같은 고정 시설은 그대로 두었습니다.",
         date="2026-11-02", updated="2026-11-03",
         region="yongsan", place="서울 용산구 사무실",
         cat="office", service="office", services=["office"],
@@ -255,8 +255,8 @@ DETAILS = [
     dict(
         slug="gangnam-kindergarten-rooftop-playground",
         cover=(0, 1),
-        title="강남구 유치원 옥상 놀이기구 내려드림: 미끄럼틀·놀이집 정리",
-        summary="강남구 유치원 옥상에 있던 미끄럼틀과 놀이집 등 부피 큰 놀이시설을 옥상에서 내려드린 사례입니다. 옥상에서 내려가는 동선과 기관 운영 시간을 함께 살폈습니다.",
+        title="강남구 유치원 옥상 놀이기구 수거: 미끄럼틀·놀이집 정리",
+        summary="강남구 유치원 옥상에 있던 미끄럼틀과 놀이집 등 부피 큰 놀이시설을 옥상에서 내려 수거한 사례입니다. 옥상에서 내려가는 동선과 기관 운영 시간을 함께 살폈습니다.",
         date="2026-10-31", updated="2026-11-03",
         region="gangnam", place="서울 강남구 유치원 옥상",
         cat="outdoor", service="outdoor", services=["outdoor", "business"],
@@ -386,8 +386,8 @@ DETAILS = [
     dict(
         slug="seongbuk-anam-bed-frame",
         cover=(0, 3),
-        title="성북구 안암동 침대 프레임 내려드림: 1층까지 못 내리는 직장인 방문 작업",
-        summary="직장 때문에 시간이 없고 침대를 1층까지 직접 내리기 어려웠던 고객의 방에서 수납형 침대 프레임을 분리해 1층까지 내려드린 사례입니다.",
+        title="성북구 안암동 침대 프레임 수거: 1층까지 못 내리는 직장인 방문 작업",
+        summary="직장 때문에 시간이 없고 침대를 1층까지 직접 내리기 어려웠던 고객의 방에서 수납형 침대 프레임을 분리해 수거한 사례입니다.",
         date="2026-10-29", updated="2026-11-03",
         region="seongbuk", place="서울 성북구 안암동 원룸",
         cat="household", service="household", services=["household", "small"],
