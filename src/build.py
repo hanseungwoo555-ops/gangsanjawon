@@ -258,20 +258,114 @@ def bright_cases():
     return _BRIGHT
 
 
+THUMB_BG, THUMB_Y, THUMB_K = "#fffdf3", "#f6c945", "#15211b"
+THUMB_LOG = []
+
+
+def _runs(text, size):
+    """BlackHanSans 에 없는 글자(·)는 IBM Plex 로 바꿔 그린다."""
+    fd, fb = ImageFont.truetype(FONT_D, size), ImageFont.truetype(FONT_B, size)
+    return [(ch, fd if ch not in "·,()~" else fb) for ch in text]
+
+
+def _mixed_w(d, text, size):
+    return sum(d.textlength(c, font=f) for c, f in _runs(text, size))
+
+
+def _mixed(d, text, cx, cy, size, fill):
+    x = cx - _mixed_w(d, text, size) / 2
+    for c, f in _runs(text, size):
+        d.text((x, cy), c, font=f, fill=fill, anchor="lm")
+        x += d.textlength(c, font=f)
+
+
+def _fit_size(d, text, maxw, size, low=34):
+    while _mixed_w(d, text, size) > maxw and size > low:
+        size -= 2
+    return size
+
+
+def thumb_lines(key, title):
+    """섬네일 두 줄 문구: (위 한 줄, 노란 박스 키워드). 페이지 제목만 나눠 쓰고 새 사실은 만들지 않는다."""
+    if key == "home":
+        return "버리기 힘든 짐,", "한 번에 비워드려요"
+    t = re.split(r"[:|]|, ", title.replace("\n", " "))[0].strip()
+    t = re.sub(r"\s*(수거 )?(작업 )?전후 사진$", "", t)
+    t = re.sub(r"\s+", " ", t)
+    words = t.split(" ")
+    kw = words.pop()
+    while words and len(words[-1]) + 1 + len(kw) <= 11:
+        kw = words.pop() + " " + kw
+    if len(kw) <= 2 and words:  # '수거'처럼 너무 짧으면 앞 낱말을 붙인다
+        kw = words.pop() + " " + kw
+    l1 = " ".join(words)
+    if len(l1) > 20:  # 위 줄이 너무 길면 앞쪽(지역·장소)만 남긴다
+        cut = []
+        for w in words:
+            if len(" ".join(cut + [w])) > 20:
+                break
+            cut.append(w)
+        l1 = " ".join(cut) or l1[:20]
+    if not l1:
+        if key.startswith(("local-", "cases-", "areas-")):
+            l1 = "사진 한 장이면 무료 견적"
+        else:
+            l1 = "집 안에서 꺼내 분해까지"
+    THUMB_LOG.append((key, title, l1, kw))
+    return l1, kw
+
+
+def _badge(d, xy, txt, size, bg, fg):
+    f = ImageFont.truetype(FONT_D, size)
+    tw = d.textlength(txt, font=f)
+    p = size // 3
+    x, y = xy
+    d.rounded_rectangle((x, y, x + tw + 2 * p, y + size + 2 * p), radius=size // 2, fill=bg)
+    d.text((x + p, y + p - size // 10), txt, font=f, fill=fg)
+    return tw + 2 * p
+
+
+def _draw_card(im, pair, single, l1, kw, ph, text_w, badge_xs):
+    """위: 작업 전·후 사진과 전/후 배지, 노란 줄 / 아래: 굵은 한 줄 + 노란 박스 키워드. 글자는 칸 안에서만 줄어들어 겹치지 않는다."""
+    W, H = im.size
+    d = ImageDraw.Draw(im)
+    if pair:
+        half = W // 2
+        for i, src in enumerate(pair[:2]):
+            im.paste(ImageOps.fit(Image.open(src).convert("RGB"), (half - 5, ph), Image.LANCZOS), (i * (half + 5), 0))
+        d.rectangle((half - 5, 0, half + 5, ph), fill=THUMB_BG)
+        bs = max(60, ph // 6)
+        short = {"작업 전": "전", "작업 과정": "중", "작업 후": "후"}
+        labs = [short.get(x, x) for x in (pair[2] if len(pair) > 2 else ("작업 전", "작업 후"))]
+        _badge(d, (badge_xs[0], 24), labs[0], bs, THUMB_K, "#ffffff")
+        _badge(d, (badge_xs[1], 24), labs[1], bs, THUMB_Y, THUMB_K)
+        d.polygon([(half - 22, ph // 2 - 36), (half + 26, ph // 2), (half - 22, ph // 2 + 36)], fill=THUMB_Y, outline=THUMB_K, width=4)
+    elif single:
+        im.paste(ImageOps.fit(Image.open(single).convert("RGB"), (W, ph), Image.LANCZOS), (0, 0))
+    d.rectangle((0, ph, W, ph + 14), fill=THUMB_Y)
+    rest = H - ph - 14
+    l1_h = int(rest * 0.36)
+    s1 = _fit_size(d, l1, text_w, int(l1_h * 0.78))
+    _mixed(d, l1, W // 2, ph + 14 + l1_h // 2 + 4, s1, THUMB_K)
+    top, bot = ph + 14 + l1_h, H - 24
+    s2 = _fit_size(d, kw, text_w - 80, int((bot - top) * 0.74))
+    w2 = _mixed_w(d, kw, s2)
+    d.rectangle((W // 2 - w2 / 2 - 40, top, W // 2 + w2 / 2 + 40, bot), fill=THUMB_Y)
+    _mixed(d, kw, W // 2, (top + bot) // 2, s2, THUMB_K)
+
+
 def make_og(key, title, sub, photo):
-    """1200x630 공유 이미지. 작업 전·후 사진을 화면 가득 넣고 아래 밝은 띠에 제목을 넣는다.
-    네이버 검색 결과는 이 이미지를 정사각형으로 잘라 보여주므로, 어느 부분이 잘려도 사진과 라벨이 보이게 한다."""
+    """1200x630 공유 이미지. 섬네일과 같은 모양(전후 사진 + 전/후 배지 + 노란 박스 키워드).
+    네이버 검색 결과는 가운데를 정사각형으로 잘라 보여주므로 배지와 글자는 가운데 630px 안에 둔다."""
     out_rel = f"images/og/{key}.jpg"
     out = os.path.join(DIST, out_rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     pair = case_pair(photo)
-    W, H, band = 1200, 630, 150
-    im = Image.new("RGB", (W, H), "#1c5a3e")
-    if pair:
-        paste_pair(im, pair, (0, 0, W, H - band), big=True)
-    elif isinstance(photo, str) and os.path.exists(photo):
-        im.paste(ImageOps.fit(Image.open(photo).convert("RGB"), (W, H - band), Image.LANCZOS), (0, 0))
-    photo_band(im, title, "강산자원 · 30년 경력 · 사진 무료 견적 010-6338-4016", band)
+    single = photo if (not pair and isinstance(photo, str) and os.path.exists(photo)) else None
+    W, H = 1200, 630
+    im = Image.new("RGB", (W, H), THUMB_BG)
+    l1, kw = thumb_lines(key, title)
+    _draw_card(im, pair, single, l1, kw, 360, 600, (W // 2 - 300 + 12, W // 2 + 22))
     im.save(out, quality=86, optimize=True, progressive=True)
     return out_rel
 
@@ -284,10 +378,10 @@ def make_thumb(key, title, photo):
     out_rel = f"images/thumb/{key}.jpg"
     out = os.path.join(DIST, out_rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    S, band = 1000, 190
-    im = Image.new("RGB", (S, S), "#1c5a3e")
-    paste_pair(im, pair, (0, 0, S, S - band), big=True)
-    photo_band(im, title, "강산자원 · 사진 무료 견적 010-6338-4016", band)
+    S = 1000
+    im = Image.new("RGB", (S, S), THUMB_BG)
+    l1, kw = thumb_lines(key, title)
+    _draw_card(im, pair, None, l1, kw, 590, S - 90, (24, S // 2 + 29))
     im.save(out, quality=86, optimize=True, progressive=True)
     return out_rel
 
@@ -1134,7 +1228,7 @@ def build_home():
         i, j = x.get("cover") or (0, next(k for k, q in enumerate(ph) if q["kind"] == "after"))
         return {"title": x["title"], "before": ph[i]["src"], "after": ph[j]["src"]}
     hero_picks = [_pair(k, x) for k, x in recent[:6]] or [_pair("case", hero)]
-    recent_cards = "".join((case_card(p, x) if k == "case" else detail_card(p, x)) for k, x in recent[6:18])
+    recent_cards = "".join((case_card(p, x) if k == "case" else detail_card(p, x)) for k, x in recent[:18])
     recent_imgs = [q for pr in hero_picks for q in (pr["before"], pr["after"])]
     svc_items = "".join(
         f'<a class="svc" href="services/{s["slug"]}.html"><h3><small>{i + 1:02d}</small>{e(s["name"])}</h3><p>{e(s["short"])}</p><span class="more">자세히 보기</span></a>'
