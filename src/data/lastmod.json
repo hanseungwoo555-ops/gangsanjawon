@@ -316,12 +316,12 @@
 "date": "2026-12-17"
 },
 "cases/household.html": {
-"hash": "558a76d2de498257",
-"date": "2026-12-17"
+"hash": "b2ebe50568eecba4",
+"date": "2026-12-18"
 },
 "cases/index.html": {
-"hash": "ed0eb26d654d20d6",
-"date": "2026-12-17"
+"hash": "5ad235e238372631",
+"date": "2026-12-18"
 },
 "cases/instagram/ig-after-move-running-machine.html": {
 "hash": "25d9d474d0c4cf6c",
@@ -358,6 +358,10 @@
 "cases/instagram/ig-estate-parents-furniture.html": {
 "hash": "814246ffd193fc53",
 "date": "2026-12-17"
+},
+"cases/instagram/ig-fridge-not-fit-elevator.html": {
+"hash": "e5d3e08053488fae",
+"date": "2026-12-18"
 },
 "cases/instagram/ig-furniture-appliances-one-hour.html": {
 "hash": "9262fb003ec58f19",
@@ -431,6 +435,18 @@
 "hash": "e99640dc3ad14338",
 "date": "2026-12-17"
 },
+"cases/instagram/ig-remodeling-wardrobe-aircon-outdoor-unit.html": {
+"hash": "ec572e8d3261777b",
+"date": "2026-12-18"
+},
+"cases/instagram/ig-side-by-side-fridge-bookshelf-hallway.html": {
+"hash": "0a595f2623585c10",
+"date": "2026-12-18"
+},
+"cases/instagram/ig-stair-landing-boxes.html": {
+"hash": "82db21f5410235c3",
+"date": "2026-12-18"
+},
 "cases/instagram/ig-student-desk-bookcase-drawer.html": {
 "hash": "d208179f52e58510",
 "date": "2026-12-17"
@@ -442,6 +458,10 @@
 "cases/instagram/ig-wardrobe-builtin-closet.html": {
 "hash": "66ca86aa2e54d37f",
 "date": "2026-12-17"
+},
+"cases/instagram/ig-yearend-toy-cabinet-microwave-chairs.html": {
+"hash": "4046ddf74bde539e",
+"date": "2026-12-18"
 },
 "cases/moving.html": {
 "hash": "9aaa9b9486569576",
