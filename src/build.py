@@ -24,6 +24,7 @@ import columns as CL
 import content as C
 import content_more as M
 import insta_cases as IC
+import insta_seo as ISEO
 import page_seo as PS
 import region_info as RI
 import region_seo as RS
@@ -1354,6 +1355,13 @@ def build_home():
   </div>
 </section>
 
+<section class="section band-2">
+  <div class="wrap side">
+    <div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약제, 당일 수거, 소량 수거, 예약 취소, 비대면 수거, 이삿날 일정까지 대표가 직접 답했습니다.</p></div>
+    {faq_html(C.BOOKING_FAQS)}
+  </div>
+</section>
+
 <section class="section">
   <div class="wrap side">
     <div class="sec-head side-head"><h2>강산자원은 이런 업체입니다</h2>
@@ -1364,7 +1372,7 @@ def build_home():
 """
     page(p, "강산자원", "서울·경기·인천 가정집 폐기물·가구 방문수거, 이사 폐기물, 유품정리·실내철거 30년 강산자원. 집 안에서 꺼내 분해해 수거, 사진 무료 견적 010-6338-4016",
          main, head_title="강산자원 | 서울·경기 폐기물 수거 업체 · 가구 방문수거",
-         ld=[faq_ld(C.ANXIETY_FAQS), {"@type": "ItemList", "name": "강산자원 현장 기록과 안내",
+         ld=[faq_ld(C.ANXIETY_FAQS + C.BOOKING_FAQS), {"@type": "ItemList", "name": "강산자원 현장 기록과 안내",
              "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": url(l), "name": t, "image": url(th)} for i, (l, t, _, th) in enumerate(feats)]}],
          og_photo=case_photo(hero["id"]), og_sub="수거·실내철거 30년. 사진 무료 견적, 100% 예약제.",
          images=recent_imgs + case_imgs(home_cases))
@@ -1565,9 +1573,27 @@ def insta_case_card(path, c, lazy=True):
 
 def build_insta_cases():
     """인스타그램 게시물을 글로 정리한 현장 기록 페이지. 게시물에 지역이 없으면 지역을 쓰지 않는다."""
+    ig_url = {v["code"]: v["url"] for v in load_json("instagram.json") or []}
+    BF = dict(C.BOOKING_FAQS)
+    AF = dict(C.ANXIETY_FAQS)
     for c in IC.INSTA_CASES:
         p = f"cases/instagram/{c['slug']}.html"
-        src = f"https://www.instagram.com/reel/{c['code']}/"
+        src = ig_url.get(c["code"]) or f"https://www.instagram.com/p/{c['code']}/"
+        kws = ISEO.KW.get(c["slug"]) or [c["title"].split(":")[0]]
+        # 이 현장에 맞는 질문: 대표가 확인한 답만 쓴다 (C.BOOKING_FAQS·ANXIETY_FAQS)
+        fq_keys = []
+        if c["items"] or c["service"] in ("household", "appliances"):
+            fq_keys.append("화분 1~3개, 침대 하나, 장롱 하나, 냉장고·세탁기·에어컨 1대처럼 소량도 수거하나요?")
+        if c["service"] == "moving" or "moving" in c["services"]:
+            fq_keys += ["이삿날 일정에 맞춰 예약할 수 있나요?", "이삿짐 업체가 버릴 짐을 1층에 모아 둔다는데, 그 짐을 전부 수거해 주나요?"]
+        if any(i in c["items"] for i in ("wardrobe", "bed-mattress")):
+            fq_keys.append("장롱·침대는 분해해 둬야 하나요?")
+        fq_keys += ["비대면 수거도 가능한가요?", "당일 수거도 가능한가요?", "예약제인가요?"]
+        faqs = [(q, BF.get(q) or AF.get(q)) for q in dict.fromkeys(fq_keys) if BF.get(q) or AF.get(q)][:4]
+        _last = (kws[1] if len(kws) > 1 else kws[0])[-1]
+        _josa = "을" if "가" <= _last <= "힣" and (ord(_last) - 0xAC00) % 28 else "를"
+        kw_lead = (f"{kws[0]}" + (f", {kws[1]}" if len(kws) > 1 else "") + _josa + " 알아보고 계셨다면 참고할 만한 강산자원의 실제 현장입니다. "
+                   "사진으로 견적을 받고 예약한 날짜에 방문해, 집 안에서 꺼내고 필요하면 분해해 수거합니다. 강산자원은 서울·경기·인천에서 100% 예약제로 일합니다.")
         site = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in c["site"] if v)
         links = [(f"services/{sid}.html", SVC[sid]["name"], SVC_SUB[sid]) for sid in c["services"] if sid in SVC]
         links += [(f"items/{i['slug']}.html", (i["name"] if i["name"].endswith("수거") else i["name"] + " 수거"), i["sub"]) for i in ITEMS if i["slug"] in c["items"]]
@@ -1579,6 +1605,7 @@ def build_insta_cases():
   <div class="wrap split">
     <article class="prose case-detail">
       <p class="muted meta"><span>게시물 날짜 {c['date']}</span><span>출처: <a href="{src}" target="_blank" rel="noopener">인스타그램 @gangsan_30 원문</a></span><span>지역: 게시물에 적혀 있지 않음</span></p>
+      <p class="lead">{e(kw_lead)}</p>
       <p class="note"><strong>요약</strong> {e(c['summary'])}</p>
       <h2>어떤 요청이었나요</h2>
       <p>{e(c['request'])}</p>
@@ -1592,11 +1619,13 @@ def build_insta_cases():
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in c['scope'])}</ul>
       <p class="muted">{e(c['scope_note'])}</p>
       <h2>현장 사진</h2>
-      <div class="dphotos"><figure class="dphoto dphoto-process">{img(p, f"images/insta/{c['code']}.jpg", c['title'] + ' 인스타그램 현장 사진', 720, 900)}
+      <div class="dphotos"><figure class="dphoto dphoto-process">{img(p, f"images/insta/{c['code']}.jpg", kws[0] + ' 현장 - ' + c['title'] + ' (강산자원 인스타그램)', 720, 900)}
       <figcaption>{e(c['photo_caption'])}</figcaption></figure></div>
       <p>영상과 함께 남은 사진은 <a href="{src}" target="_blank" rel="noopener">인스타그램 원문 게시물</a>에서 볼 수 있습니다.</p>
       <h2>비슷한 상황이라면 이렇게 준비해 주세요</h2>
       <ul class="checklist"><li>버릴 물건 전체 사진과 큰 물건 하나씩 찍은 사진</li><li>동네 이름(동까지), 층수, 엘리베이터 유무</li><li>1층에 짐을 내려놓을 장소와 작업 시간 제한</li><li>희망 날짜와 남길 물건</li></ul>
+      <h2>이 현장과 비슷한 상황에서 자주 묻는 질문</h2>
+      {faq_html(faqs)}
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <h2>관련 서비스·품목</h2>
       {link_cards(p, links)}
@@ -1610,9 +1639,18 @@ def build_insta_cases():
                "datePublished": c["date"], "dateModified": c["date"],
                "image": [url(f"images/insta/{c['code']}.jpg")],
                "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
-               "mainEntityOfPage": url(p), "isBasedOn": src,
+               "mainEntityOfPage": url(p), "isBasedOn": src, "keywords": ", ".join(kws),
                "about": {"@type": "Service", "name": SVC[c["service"]]["name"], "provider": {"@id": url("index.html") + "#business"}}}]
-        page(p, c["title"], c.get("desc") or c["summary"], main, head(c["title"]),
+        if faqs:
+            ld.append(faq_ld(faqs))
+        short = ISEO.SHORT.get(c["slug"]) or c["title"].split(":")[0].strip()
+        pre = "" if kws[0].replace(" ", "") in short.replace(" ", "") else f"{kws[0]} · "
+        while len(f"{pre}{short} | 강산자원") > 40 and " " in short:  # 제목이 잘리지 않게 뒤 낱말부터 줄인다
+            short = short.rsplit(" ", 1)[0]
+        if short != (ISEO.SHORT.get(c["slug"]) or c["title"].split(":")[0].strip()) and short.endswith(("와", "과")):  # '…해체와'처럼 끊기면 그 낱말까지 뺀다
+            short = short.rsplit(" ", 1)[0]
+        page(p, c["title"], f"{kws[0]} 실제 현장. " + (c.get("desc") or c["summary"]), main, head(c["title"]),
+             head_title=f"{pre}{short} | 강산자원",
              crumbs=[("cases/index.html", "작업사례"), (f"cases/{c['cat']}.html", CAT_NAME[c["cat"]]), (p, c.get("crumb") or c["title"][:12])],
              ld=ld, og_photo=os.path.join(DATA, "insta_img", c["code"] + ".jpg"),
              og_sub=f"{CAT_NAME[c['cat']]} · 인스타그램 {c['date']}", images=[f"images/insta/{c['code']}.jpg"], lead_thumb=False)
@@ -1984,12 +2022,13 @@ def build_estimate():
   </div>
 </section>
 <section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2><p>추가 비용, 누가 오는지, 벽·바닥 손상까지 대표가 확인한 내용으로만 답했습니다. <a href="price.html">비용 기준 자세히</a></p></div>{faq_html(C.ANXIETY_FAQS)}</div></section>
+<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약금과 취소, 당일 수거, 비대면 수거, 이삿날 예약까지 대표가 직접 답했습니다.</p></div>{faq_html(C.BOOKING_FAQS)}</div></section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in ex[:3])}</div></div></section>"""
     page(p, "무료견적·작업 절차", "사진으로 받는 무료 견적과 7단계 작업 절차. 단계별 준비사항, 작업 범위와 별도 작업, 비용이 정해지는 기준을 안내합니다.",
          main, head("무료견적·작업 절차", "상담부터 마무리 확인까지 7단계로, 단계마다 준비할 것과 함께 정할 것을 정리했습니다."),
          crumbs=[(p, "무료견적·작업 절차")], og_sub="7단계 절차 · 사진 무료 견적",
          ld=[{"@type": "HowTo", "name": "강산자원 작업 진행 절차", "description": "상담부터 마무리 확인과 정산까지 7단계",
-              "step": [{"@type": "HowToStep", "position": i + 1, "name": d["step"], "text": d["desc"], "url": url(p) + f"#step{i + 1}"} for i, d in enumerate(C.PROCESS_DETAIL)]}, faq_ld(C.ANXIETY_FAQS)])
+              "step": [{"@type": "HowToStep", "position": i + 1, "name": d["step"], "text": d["desc"], "url": url(p) + f"#step{i + 1}"} for i, d in enumerate(C.PROCESS_DETAIL)]}, faq_ld(C.ANXIETY_FAQS + C.BOOKING_FAQS)])
 
 
 def build_about():
@@ -2821,16 +2860,16 @@ def clean_dongs(r):
 
 def build_misc():
     p = "faq.html"
-    _anx_q = {q for q, _ in C.ANXIETY_FAQS}
+    _anx_q = {q for q, _ in C.ANXIETY_FAQS + C.BOOKING_FAQS}
     gen_faqs = [x for x in C.GENERAL_FAQS if x[0] not in _anx_q]
-    all_faqs = list(C.ANXIETY_FAQS) + gen_faqs
+    all_faqs = list(C.ANXIETY_FAQS) + list(C.BOOKING_FAQS) + gen_faqs
     svc_faqs = ""
     for s in SERVICES:
         fq = s["faqs"] + s["more_faqs"]
         all_faqs += fq
         svc_faqs += f'<h2 style="margin-top:40px">{e(s["name"])}</h2>' + faq_html(fq)
-    page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
-         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2>일반 문의</h2></div>{faq_html(gen_faqs)}{svc_faqs}</div></section>',
+    page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 100% 예약제, 예약금과 취소, 당일 수거, 소량 1개 수거, 비대면 수거, 이삿날 예약, 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
+         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 7가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2>일반 문의</h2></div>{faq_html(gen_faqs)}{svc_faqs}</div></section>',
          head("자주 묻는 질문", f"견적, 일정, 작업 범위에 대해 가장 많이 받는 질문 {len(all_faqs)}개입니다."),
          crumbs=[(p, "자주 묻는 질문")], ld=[faq_ld(all_faqs)], og_sub=f"견적·일정·작업 범위 질문 {len(all_faqs)}개")
 
@@ -2917,6 +2956,9 @@ def build_text_files():
 ## 하는 일과 하지 않는 일
 {chr(10).join(f"- {a}: {b}" for a, b, _ in C.SCOPE_TABLE)}
 
+## 예약·일정 (전화·AI 비서 문의에 자주 나오는 질문, 2026-12-18 대표 확인)
+{chr(10).join(f"- Q. {q} A. {a}" for q, a in C.BOOKING_FAQS)}
+
 ## 안내
 - [무료견적·작업 절차]({url("estimate.html")})
 - [폐기물 수거 비용]({url("price.html")}): 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도
@@ -2962,7 +3004,7 @@ def build_text_files():
     out.append("\n\n# 작업 범위와 다른 작업\n" + "\n".join(f"- {a}: {b} ({c})" for a, b, c in C.SCOPE_TABLE))
     out.append("\n\n# 비용 안내 방식\n" + "\n".join(f"- {a}: {b}" for a, b in C.COST_GUIDE))
     out.append("\n\n# 작업사례\n" + "\n".join(f"- [{CAT_NAME[c['cat']]}] {c['title']}: {c['desc']}" for c in CASES))
-    out.append("\n\n# 자주 묻는 질문\n" + "\n".join(f"Q. {q}\nA. {a}" for q, a in C.ANXIETY_FAQS + [x for x in C.GENERAL_FAQS if x[0] not in {y[0] for y in C.ANXIETY_FAQS}]))
+    out.append("\n\n# 자주 묻는 질문\n" + "\n".join(f"Q. {q}\nA. {a}" for q, a in C.ANXIETY_FAQS + C.BOOKING_FAQS + [x for x in C.GENERAL_FAQS if x[0] not in {y[0] for y in C.ANXIETY_FAQS + C.BOOKING_FAQS}]))
     out.append(f"\n\n# 고객 후기 (네이버 플레이스 평점 {B['naver_rating']}, 2026-12-11 확인)\n" + "\n".join(f"- {k}: {t}" for k, t in C.NAVER_REVIEWS))
     out.append("\n\n# 고객 후기 (당근 동네업체)\n" + "\n".join(f"- {k}: {t}" for k, t in C.REVIEWS))
     if INSTA:
