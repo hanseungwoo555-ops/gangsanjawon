@@ -1870,7 +1870,7 @@ def build_case_details():
       <h2>실제 완료 범위</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['scope'])}</ul>
       {f'<p class="muted">{e(d["scope_note"])}</p>' if d['scope_note'] else ''}
-      <h2>사진으로 보는 작업 전·과정·후</h2>
+      <h2>{'철거 전 설치 사진' if all(x["kind"] == "before" for x in ph) else '사진으로 보는 작업 전·과정·후'}</h2>
       <p class="muted">{'현장에서 찍은 원본 사진입니다. 촬영 위치 정보는 지웠고 글자를 넣거나 합성한 사진은 없습니다.' if not d['source'] else '현장 원본 사진입니다. 좌우로 붙어 있던 사진은 한 장씩 나눴고 글자를 넣은 대표 이미지나 예상 이미지는 넣지 않았습니다.'}</p>
       <div class="dphotos">{figs}</div>
       <h2>비슷한 상황이라면 이렇게 준비해 주세요</h2>
