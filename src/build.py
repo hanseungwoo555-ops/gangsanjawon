@@ -40,6 +40,19 @@ TODAY = date.today().isoformat()
 RFC_DATE = date.today().strftime("%a, %d %b %Y 00:00:00 +0900")
 B = C.BIZ
 e = html.escape
+HOME_PICKUP_CSS = """
+.home-pickup-nav h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
+.home-pickup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.home-pickup-grid li { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.home-pickup-grid .pickup-tile, .home-pickup-grid .pickup-group { display: grid; gap: .2rem; padding: .6rem .65rem; }
+.home-pickup-grid .pickup-tile { min-height: 100%; align-content: center; text-decoration: none; }
+.home-pickup-grid b { color: var(--brand); font-size: .95rem; word-break: keep-all; overflow-wrap: anywhere; }
+.home-pickup-grid .pickup-tile span { color: var(--muted); font-size: .78rem; word-break: keep-all; }
+.home-pickup-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+.home-pickup-links a { display: grid; align-items: center; min-height: 44px; padding: .2rem; border: 1px solid var(--line); text-align: center; font-size: .78rem; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; color: var(--brand); }
+.home-pickup-grid a:hover { background: var(--brand-soft); }
+.home-pickup-grid a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+"""
 MASSAGE_CHAIR_MIN = "20만 원부터"
 MASSAGE_CHAIR_PRICE = f"안마의자 방문수거·처리 비용은 {MASSAGE_CHAIR_MIN}입니다. 분해 범위, 층수와 엘리베이터 유무, 반출 동선에 따라 달라지며 현장 확인 후 최종 견적을 안내합니다."
 MASSAGE_CHAIR_CASE = "eunpyeong-sinsa-massage-chair-disassembly-pickup"
@@ -749,6 +762,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="{r("assets/site.css")}">
+{("<style>" + HOME_PICKUP_CSS + "</style>") if path == "index.html" else ""}
 <script type="application/ld+json">{ld_json}</script>
 {analytics_html()}
 </head>
@@ -1477,6 +1491,22 @@ def hero_rotator(p, picks):
     </figure>"""
 
 
+def home_pickup_nav():
+    return """<nav class="home-pickup-nav" aria-labelledby="home-pickup-title">
+      <h2 id="home-pickup-title">어떤 짐을 치우시나요?</h2>
+      <ul class="home-pickup-grid">
+        <li><a class="pickup-tile" href="services/moving.html"><b>이사 전 남은 짐</b><span>가구·가전 한꺼번에</span></a></li>
+        <li class="pickup-group"><b>사무실·학원 정리</b><div class="home-pickup-links">
+          <a href="services/office.html#office-case-choices">사무실</a><a href="services/academy-clearout.html">학원</a>
+        </div></li>
+        <li class="pickup-group"><b>안마의자·매트리스</b><div class="home-pickup-links">
+          <a href="cases/detail/eunpyeong-sinsa-massage-chair-disassembly-pickup.html">안마의자</a><a href="items/bed-mattress.html#pickup-faq">매트리스</a>
+        </div></li>
+        <li><a class="pickup-tile" href="services/stair-carry.html"><b>엘리베이터 없는 집</b><span>계단 수거 안내</span></a></li>
+      </ul>
+    </nav>"""
+
+
 def build_home():
     p = "index.html"
     # 블로그에서 자동으로 뽑은 최신 사례를 먼저 보여준다 (글 하나에 한 장씩, 최신순). 없으면 기존 대표 사례.
@@ -1531,6 +1561,7 @@ def build_home():
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <p class="hero-note">사진만 보내시면 견적은 무료입니다.</p>
       {mascot(p)}
+      {home_pickup_nav()}
     </div>
     {hero_rotator(p, hero_picks)}
   </div>
@@ -1540,7 +1571,7 @@ def build_home():
       <div><dt>누적 현장</dt><dd>10,000건 이상</dd></div>
       <div><dt>상담</dt><dd>24시간</dd></div>
       <div><dt>작업</dt><dd>100% 예약제</dd></div>
-      <div><dt><a href="price.html">비용</a></dt><dd>10만원부터</dd></div>
+      <div><dt><a href="price.html">기본 배차비</a></dt><dd>{e(C.PRICE["base"].replace("만원", "만 원"))}</dd></div>
     </dl>
   </div>
 </section>
@@ -2418,10 +2449,11 @@ def build_price():
     """폐기물 처리 비용 안내 (2026-12-05 대표가 알려준 기준). 숫자는 content.PRICE 한 곳에서 바꾼다."""
     p = "price.html"
     P = C.PRICE
+    dispatch_min = P["base"].replace("만원", "만 원")
     rows = "".join(f'<tr><th scope="row">{e(k)}</th><td>{e(v)}</td></tr>' for k, v in P["factors"])
     faqs = [
         (QUOTE_INCLUSIONS_QUESTION, QUOTE_INCLUSIONS_ANSWER),
-        ("폐기물 수거 비용은 얼마부터인가요?", f"기본 {P['base']}입니다({P['base_note']}). 짐이 적은 경우에도 이 비용부터 시작합니다."),
+        ("폐기물 수거 비용은 얼마부터인가요?", f"기본 배차비는 {dispatch_min}입니다. 최종 견적은 품목, 물량, 분해 여부와 반출 조건에 따라 달라집니다."),
         ("1톤 트럭 한 대 분량이면 얼마인가요?", f"{P['ton1_note']}으로 {P['ton1']}입니다. 같은 양이라도 층수와 엘리베이터 유무, 필요한 인원에 따라 달라집니다."),
         ("사진으로 받은 견적이 최종 금액인가요?", "사진 견적은 가견적입니다. 현장을 확인한 뒤 실견적을 확정하고, 확정한 금액으로 작업합니다."),
         ("견적 받으면 꼭 맡겨야 하나요?", "아닙니다. 사진 가견적도, 현장 방문 견적도 무료이고 견적만 받아 보셔도 됩니다."),
@@ -2430,30 +2462,30 @@ def build_price():
         ("철거 비용도 같은가요?", "실내철거·원상복구는 철거 범위와 자재에 따라 따로 견적을 드립니다. 사진과 평수를 보내 주세요."),
     ]
     main = f"""<section class="section"><div class="wrap split"><article class="prose">
-<p class="lead"><b>강산자원 폐기물 수거 비용은 기본 {e(P['base'])}, 1톤 트럭 한 대 분량 기준 {e(P['ton1'])}입니다.</b>
-폐기물 양, 차량 대수, 인원, 층수, 엘리베이터 유무에 따라 달라지므로 사진으로 무료 가견적을 드리고 현장 확인 후 실견적을 확정합니다.</p>
+<p class="lead"><b>기본 배차비 {e(dispatch_min)}</b><br>
+이 금액은 출동 기본 기준이며 모든 품목의 수거비가 같다는 뜻은 아닙니다. 물건의 양과 크기, 분해 필요 여부, 층수와 엘리베이터 유무를 보고 사진으로 무료 가견적을 안내합니다. 최종 비용은 현장 확인 후 확정합니다.</p>
 <div class="btn-row">{btn_kakao("카카오톡으로 사진 보내기", "비용 상단")}{btn_call(B["phone"] + " 전화", "비용 상단")}</div>
 <h2 id="quote-included">{e(QUOTE_INCLUSIONS_QUESTION)}</h2>
 <p>{e(QUOTE_INCLUSIONS_ANSWER)}</p>
-<h2>기본 비용</h2>
-<div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">비용</th><th scope="col">설명</th></tr></thead><tbody>
-<tr><th scope="row">기본</th><td><b>{e(P['base'])}</b></td><td>{e(P['base_note'])}</td></tr>
-<tr><th scope="row">1톤 트럭 한 대 분량</th><td><b>{e(P['ton1'])}</b></td><td>원룸 이사 짐, 가구 여러 개를 정리하는 경우가 많습니다</td></tr>
-<tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
-</tbody></table></div>
-<p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
 <h2 id="common-pickup-quotes">자주 묻는 품목별 견적 기준</h2>
 <p>아래는 품목별로 사진 견적을 드릴 때 확인하는 조건입니다. 건별 실제 결제 사례나 정액표가 아닙니다.</p>
 {link_cards(p, [
     ("items/bed-mattress.html", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
     ("items/sofa.html", "소파 한 점", "몇 인용인지와 분리 여부, 현관·계단 폭과 엘리베이터 유무를 확인합니다."),
     ("services/office.html", "사무실 박스·잔짐", "박스 개수·크기와 내용물, 층수, 엘리베이터와 차량 정차 위치를 확인합니다."),
-    (f"cases/detail/{MASSAGE_CHAIR_CASE}.html", f"안마의자 방문수거·처리 {MASSAGE_CHAIR_MIN}", "정액이 아닌 시작가로, 분해 범위와 반출 동선에 따라 최종 견적이 달라집니다. 실제 작업 전후 사진을 확인하세요."),
+    (f"cases/detail/{MASSAGE_CHAIR_CASE}.html", "안마의자 방문수거·처리", "분해 범위와 반출 동선을 확인합니다. 실제 사례와 안마의자 별도 시작가 안내를 보세요."),
 ])}
 <p class="note"><strong>확정 견적에는 수거하기로 한 물건의 운반비와 폐기물 처리비가 포함됩니다.</strong> 맡기신 물건의 구청 대형폐기물 스티커는 따로 구매하지 않으셔도 됩니다.</p>
 {price_reference_html(p)}
 <h2>비용이 달라지는 다섯 가지</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{rows}</tbody></table></div>
+<h2>차량 분량별 참고 비용</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">비용</th><th scope="col">설명</th></tr></thead><tbody>
+<tr><th scope="row">기본 배차비</th><td><b>{e(dispatch_min)}</b></td><td>{e(P['base_note'])}</td></tr>
+<tr><th scope="row">1톤 트럭 한 대 분량</th><td><b>{e(P['ton1'])}</b></td><td>원룸 이사 짐, 가구 여러 개를 정리하는 경우가 많습니다</td></tr>
+<tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
+</tbody></table></div>
+<p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
 <h2>견적은 이렇게 나옵니다</h2>
 <ol class="plain-steps">
 <li><b>사진 보내기</b> 카카오톡 채널 ‘강산자원’으로 방마다 사진, 큰 가구, 현관·계단 사진과 주소(동까지), 층수, 엘리베이터 유무를 보내 주세요.</li>
@@ -2469,9 +2501,9 @@ def build_price():
 <section class="section band"><div class="wrap"><div class="section-head"><h2 id="cases">실제 현장의 인원과 작업 시간</h2><p>비용을 가늠할 때 참고하실 수 있게 최근 현장 기록의 지역·장소·품목·인원·시간을 모았습니다. 같은 냉장고라도 엘리베이터가 있는지, 사다리차가 필요한지, 수거 장소와 양이 어떤지에 따라 비용이 달라서 사례별 금액은 싣지 않았습니다. 비슷한 조건이라면 사진을 보내 견적을 받아 보세요.</p></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">현장</th><th scope="col">지역·장소</th><th scope="col">품목</th><th scope="col">인원</th><th scope="col">작업 시간</th></tr></thead><tbody>{price_case_rows(p)}</tbody></table></div></div></section>"""
     ld = [faq_ld(faqs)]
-    page(p, "폐기물 수거 비용", f"폐기물 수거(처리) 비용 기본 {P['base']}, 1톤 트럭 기준 {P['ton1']}. 양·인원·층수·엘리베이터에 따라 달라져 사진 무료 가견적 후 현장 실견적.",
-         main, head("폐기물 수거 비용 안내", f"기본 {P['base']} · 1톤 트럭 기준 {P['ton1']} · 사진 무료 가견적", "비용"),
-         crumbs=[(p, "폐기물 수거 비용")], ld=ld, head_title="폐기물 수거 비용(처리 비용) 1톤 기준 안내 | 강산자원", og_sub=f"기본 {P['base']} · 1톤 기준 {P['ton1']}")
+    page(p, "폐기물 수거 비용", f"폐기물 수거 기본 배차비 {dispatch_min}. 품목·물량과 반출 조건에 따라 비용이 달라집니다. 사진 무료 가견적과 운반비·폐기물 처리비 포함 기준.",
+         main, head("폐기물 수거 비용 안내", f"기본 배차비 {dispatch_min} · 수거 품목과 현장 조건에 따라 개별 견적", "비용"),
+         crumbs=[(p, "폐기물 수거 비용")], ld=ld, head_title="폐기물 수거 비용 · 기본 배차비 안내 | 강산자원", og_sub=f"기본 배차비 {dispatch_min} · 사진 무료 가견적")
 
 
 def build_estimate():
@@ -2498,7 +2530,7 @@ def build_estimate():
 <section class="section">
   <div class="wrap split">
     <article class="prose">
-      <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 수거하기로 한 물건의 운반비와 폐기물 처리비는 견적에 포함됩니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
+      <p class="note"><strong>요약</strong> 폐기물 수거 기본 배차비는 {e(C.PRICE["base"].replace("만원", "만 원"))}이며, 최종 견적은 품목·물량과 반출 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 수거하기로 한 물건의 운반비와 폐기물 처리비는 견적에 포함됩니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
       {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
       <div class="char-row">{char_img(p, "door")}{char_img(p, "tools")}{char_img(p, "booking")}<p>좁은 문은 분해해서 조심히 지나가고, 작업은 100% 예약제로 정한 날짜에 진행해요.</p></div>
