@@ -925,7 +925,35 @@ def detail_card(path, d, lazy=True):
 # 각 페이지에서 이미 공개한 실제 현장만 선별해 상단에 배치한다.
 EARLY_CASES = {
     "eunpyeong": ("oneroom-sliding-mirror-wardrobe", "bed-mattress-storage-frame"),
+    "mapo": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "carved-wood-wardrobe-stone-bed"),
+    "seodaemun": ("seodaemun-hongje-plant-pots", "booth-front-plant-pots-clear"),
+    "goyang": ("goyang-hwajeong-massage-chair", "apartment-bed-tall-wardrobe-rooms"),
     "household": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "oneroom-sliding-mirror-wardrobe"),
+}
+
+
+# 서비스 가능 범위와 검증된 지역 작업 이력은 구분한다.
+REGION_FEATURE = {
+    "eunpyeong": (
+        "은평구 장롱·침대 수거, 실제 작업 전후",
+        "진관동 원룸 옷장과 갈현동 가정집 침대 사례입니다. 증산동을 비롯한 은평구 전역에 출동하며, 집 안에서 분해가 필요한 가구나 엘리베이터 없는 빌라도 현장 조건을 보고 상담합니다.",
+        ("동네·층수·엘리베이터 유무", "버릴 짐 전체 사진과 장롱·침대 등 큰 물건의 사진", "반출이 어려워 보이면 현관과 계단 사진, 희망 날짜"),
+    ),
+    "mapo": (
+        "마포구 가구 수거: 망원동 계단 반출과 동교동 대형 가구",
+        "망원동은 엘리베이터 없는 빌라 2·3층에서 짐과 가구를 계단으로 옮겼고, 동교동에서는 대형 장롱과 돌침대를 정리했습니다. 이사 전에 층수와 반출 동선을 알려주시면 분해와 운반 가능 여부를 먼저 상담해 드립니다.",
+        ("동네·층수·엘리베이터 유무", "장롱·돌침대 등 큰 가구와 버릴 짐 전체 사진", "좁은 현관이나 계단참 사진, 이사 날짜와 작업 희망 시간"),
+    ),
+    "seodaemun": (
+        "서대문구 폐기물 정리: 홍제동·연희동 화분 수거",
+        "홍제2동 복도의 화분과 잡동사니, 연희동 주차장 관리 부스 앞 대형 화분이 실제 작업 사례입니다. 화분이나 베란다 짐은 흙의 양과 물건 크기, 놓인 위치를 보고 반출 방법을 안내합니다.",
+        ("동네와 화분이 있는 곳: 집 안·복도·베란다·주차장", "화분 개수와 크기가 보이는 전체 사진, 함께 정리할 짐", "층수·엘리베이터 유무, 흙이 많이 든 큰 화분 여부"),
+    ),
+    "goyang": (
+        "고양시 안마의자·대형 가구 수거: 화정동·백석동 사례",
+        "덕양구 화정1동에서 대형 안마의자를 정리했고, 일산동구 백석동에서는 침대와 대형 장롱을 수거했습니다. 가구가 현관을 통과하는지, 분해가 필요한지, 엘리베이터나 계단으로 옮길 수 있는지를 확인하고 견적을 안내합니다.",
+        ("동네·층수·엘리베이터 유무", "안마의자·장롱·침대의 전체 사진과 대략적인 크기", "현관이나 계단 폭이 좁으면 반출 경로 사진, 희망 날짜"),
+    ),
 }
 
 
@@ -2775,12 +2803,8 @@ def build_locals(region_kws, rcol=()):
             loc_details = details_where(lambda d: d["region"] == r["slug"])
         loc_cards = [CASE[cid] for cid, rs in CASE_REGION_ALL.items() if rs == r["slug"] and cid in CASE and cid not in CDT.CARD_TO_DETAIL]
         featured = early_pick(r["slug"], loc_details)
-        early = early_case_panel(
-            p, featured,
-            title="은평구 장롱·침대 수거, 실제 작업 전후",
-            intro="진관동 원룸 옷장과 갈현동 가정집 침대 사례입니다. 증산동을 비롯한 은평구 전역에 출동하며, 집 안에서 분해가 필요한 가구나 엘리베이터 없는 빌라도 현장 조건을 보고 상담합니다.",
-            checks=("동네·층수·엘리베이터 유무", "버릴 짐 전체 사진과 장롱·침대 등 큰 물건의 사진", "반출이 어려워 보이면 현관과 계단 사진, 희망 날짜"),
-        )
+        config = REGION_FEATURE.get(r["slug"])
+        early = early_case_panel(p, featured, title=config[0], intro=config[1], checks=config[2]) if config else ""
         if loc_details or loc_cards:
             case_head = f"{r['name']}에서 작업한 사례"
             case_note = f"아래는 {r['name']}에서 실제로 작업한 현장입니다."
