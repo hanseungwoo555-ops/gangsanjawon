@@ -40,6 +40,9 @@ TODAY = date.today().isoformat()
 RFC_DATE = date.today().strftime("%a, %d %b %Y 00:00:00 +0900")
 B = C.BIZ
 e = html.escape
+MASSAGE_CHAIR_MIN = "20만 원부터"
+MASSAGE_CHAIR_PRICE = f"안마의자 방문수거·처리 비용은 {MASSAGE_CHAIR_MIN}입니다. 분해 범위, 층수와 엘리베이터 유무, 반출 동선에 따라 달라지며 현장 확인 후 최종 견적을 안내합니다."
+MASSAGE_CHAIR_CASE = "eunpyeong-sinsa-massage-chair-disassembly-pickup"
 
 # ---------------------------------------------------------------- 문구 정리 (2026-11-10)
 # 강산자원은 '방문수거' 업체로 소개하되 허가·처리업·최종 처리 표현은 쓰지 않는다. soften.py 참고.
@@ -1884,6 +1887,8 @@ def build_items():
             "bed-mattress": ("싱글·슈퍼싱글 침대 프레임은 두고 매트리스만 수거할 수 있나요?", "네. 프레임은 건드리지 않고 싱글·슈퍼싱글 매트리스 한 장만 수거합니다. 매트리스 크기·사진과 지역, 층수, 엘리베이터 유무를 알려 주시면 비용을 안내합니다."),
         }.get(it["slug"])
         item_faqs = ([extra_faq] if extra_faq else []) + it["faqs"]
+        if it["slug"] == "sofa":
+            item_faqs = [("안마의자 수거·처리는 얼마부터인가요?", MASSAGE_CHAIR_PRICE)] + item_faqs
         iq = QA.ITEM_QA.get(it["slug"])
         col = CL.TOPIC.get(it["slug"])
         compare = f"""<h2>버리는 방법 비교</h2>
@@ -2225,6 +2230,8 @@ def build_case_details():
       <h2>비슷한 상황이라면 이렇게 준비해 주세요</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['prepare'])}</ul>
 """
+        if d["slug"] == MASSAGE_CHAIR_CASE:
+            article += f'<h2 id="massage-chair-price">안마의자 수거 비용 안내</h2><p>{e(MASSAGE_CHAIR_PRICE)} 이 금액은 서비스 시작가이며, 위 현장의 실제 결제액은 아닙니다.</p><p><a href="{rel(p, "price.html")}#common-pickup-quotes">품목별 견적 기준 보기</a></p>'
         if not d["source"]:
             RSS_CASES.append((p, d["title"], d["date"], article))
         quick = ""
@@ -2413,6 +2420,7 @@ def build_price():
     ("items/bed-mattress.html", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
     ("items/sofa.html", "소파 한 점", "몇 인용인지와 분리 여부, 현관·계단 폭과 엘리베이터 유무를 확인합니다."),
     ("services/office.html", "사무실 박스·잔짐", "박스 개수·크기와 내용물, 층수, 엘리베이터와 차량 정차 위치를 확인합니다."),
+    (f"cases/detail/{MASSAGE_CHAIR_CASE}.html", f"안마의자 방문수거·처리 {MASSAGE_CHAIR_MIN}", "정액이 아닌 시작가로, 분해 범위와 반출 동선에 따라 최종 견적이 달라집니다. 실제 작업 전후 사진을 확인하세요."),
 ])}
 <p class="note"><strong>확정 견적에는 수거하기로 한 물건의 운반비와 폐기물 처리비가 포함됩니다.</strong> 맡기신 물건의 구청 대형폐기물 스티커는 따로 구매하지 않으셔도 됩니다.</p>
 {price_reference_html(p)}
@@ -2741,6 +2749,9 @@ def build_columns(topic_kws, rcol=()):
             qcards = [CASE[x] for x in q["cases"] if x in CASE]
             case_html = ('<div class="cases">' + "".join(detail_card(p, d) for d in qcases) + "".join(case_card(p, c) for c in qcards) + "</div>")
             faqs = q["faqs"] + [f for f in t["faqs"] if all(f[0] != x[0] for x in q["faqs"])]
+            massage_price_tip = ""
+            if t["slug"] == "massage-chair":
+                massage_price_tip = f'<p class="note">{e(MASSAGE_CHAIR_PRICE)} <a href="{rel(p, f"cases/detail/{MASSAGE_CHAIR_CASE}.html")}">은평구 신사동 안마의자 분해 수거 전후</a></p>'
             cs = qcards + [c for c in cs if c not in qcards]
             main = f"""
 <section class="section">
@@ -2748,6 +2759,7 @@ def build_columns(topic_kws, rcol=()):
     <article class="prose">
       <p class="note"><strong>요약</strong> {e(q['lead'])}</p>
       <nav class="toc" aria-label="이 글의 질문"><ol>{"".join(f'<li><a href="#q{i + 1}">{e(h)}</a></li>' for i, (h, _) in enumerate(q['sections']))}</ol></nav>
+      {massage_price_tip}
       {qa_sections(p, q['sections'], case_html)}
       <h2>자주 묻는 질문</h2>
       {faq_html(faqs, open_first=True)}
