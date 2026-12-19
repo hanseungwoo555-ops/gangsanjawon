@@ -1514,10 +1514,12 @@ DETAILS[:0] = [
             "작업자 2명이 에어컨 본체와 실외기를 모두 철거했고, 철거한 두 기기를 현장에서 수거했습니다.",
         ],
         scope=["스탠드형 에어컨 실내기 철거·수거", "창문 바깥 실외기 철거·수거"],
-        scope_note="사진은 철거 전 설치 상태입니다. 약 1시간은 이 현장에 걸린 시간이며, 실외기 위치와 작업 접근 여건에 따라 달라집니다.",
+        scope_note="사진은 같은 창가와 난간에서 촬영한 철거 전후입니다. 약 1시간은 이 현장에 걸린 시간이며, 실외기 위치와 작업 접근 여건에 따라 달라집니다.",
         photos=[
             ("field:sinsa-aircon-indoor-before.jpg", None, "before", "강남구 신사동, 창가에 놓인 스탠드형 에어컨 본체"),
+            ("field:sinsa-aircon-indoor-after.jpg", None, "after", "실내기를 철거하고 비워진 창가 자리"),
             ("field:sinsa-aircon-outdoor-before.jpg", None, "before", "창문 안쪽에서 본 난간 바깥 실외기 설치 상태"),
+            ("field:sinsa-aircon-outdoor-after.jpg", None, "after", "난간 바깥 실외기를 철거하고 비워진 거치 자리"),
         ],
         prepare=[
             "실내기 전체와 실외기가 놓인 자리를 각각 찍어 주세요. 실외기가 바깥에 있다면 몸을 내밀지 말고 실내에서 보이는 범위만 찍어 주세요.",
