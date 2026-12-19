@@ -1713,6 +1713,8 @@ def build_services():
         notes = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in s["notes"])
         selfs = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in s.get("self", []))
         faqs = s["faqs"] + s["more_faqs"]
+        if s["slug"] == "academy-clearout":
+            faqs = [("학원 수업이 끝난 저녁이나 공휴일 밤에도 책상·의자를 수거하나요?", "네. 저녁이나 공휴일 밤에도 학원 책상·의자·사물함 수거를 예약할 수 있습니다. 당일 예약은 해당 지역 배차와 건물 출입 시간이 맞으면 가능합니다. 수업 종료 시간과 희망 방문 시간, 짐 사진, 층수와 엘리베이터 유무를 알려 주세요.")] + faqs
         rel_items = [i for i in ITEMS if i["service"] == s["slug"]]
         guides = [g for g in GUIDES if s["slug"] in g["related"]]
         others = "".join(f'<li><a href="{o["slug"]}.html">{e(o["name"])}</a></li>' for o in SERVICES if o is not s)
