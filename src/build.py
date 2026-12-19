@@ -566,6 +566,60 @@ def page_char(path):
             return k, say
     return None
 
+# 네이버 플레이스용 강산자원 원본 안내 카드를 주제별 페이지에 한 번씩 배치한다.
+PLACE_CARDS = {
+    "about.html": ("강산자원의 작업 안내", (
+        ("experience", "폐기물 수거·철거 30년 경력", "강산자원의 현장 경험과 기본 작업 범위를 소개합니다.", None),
+        ("surface-protection", "바닥과 벽을 살피면서 옮깁니다", "좁은 현관이나 보호가 필요한 바닥이 있으면 견적 문의 때 알려 주세요.", None),
+    )),
+    "contact.html": ("카카오톡으로 사진 보내기", (
+        ("kakao", "강산자원 카카오톡 채널 상담", "사진과 수거 지역을 보내면 가견적을 안내합니다. 작업 일정과 최종 견적은 따로 확인합니다.", "kakao"),
+    )),
+    "estimate.html": ("사진 견적과 방문 예약 안내", (
+        ("photo-quote", "사진과 수거 지역을 보내면 견적 안내", "버릴 물건 전체와 큰 물건별 사진, 지역·층수·엘리베이터 유무, 희망 날짜를 함께 보내 주세요.", None),
+        ("reservation", "방문 작업은 100% 예약제", "희망 날짜와 시간대를 알려 주시면 가능한 일정으로 잡습니다.", None),
+        ("weekends", "주말과 공휴일도 일정 상담 가능", "주말·공휴일 작업도 예약제로 진행하며, 가능한 시간은 문의 시 확인해 주세요.", None),
+    )),
+    "areas/index.html": ("방문 수거 지역 한눈에 보기", (
+        ("service-area", "서울·경기·인천 방문수거", "시·구·동을 알려 주시면 방문 일정과 반출 조건을 확인합니다.", None),
+    )),
+    "services/household.html": ("가구 방문수거 전에 알아두세요", (
+        ("indoor-pickup", "무거운 가구는 집 안에서부터 방문수거", "장롱이나 소파를 직접 밖으로 옮겨 놓지 않아도 됩니다.", None),
+        ("stairs", "엘리베이터가 없어도 계단 반출 상담", "층수와 계단 폭, 좁은 계단참이 있는지 알려 주세요.", None),
+        ("pickup-steps", "가구 분해와 수거 과정", "분해와 반출 범위는 사전에 맞추고, 품목별 배출·처리 방법은 견적 상담 때 안내합니다.", None),
+        ("cleanup", "가구를 비운 자리까지 마무리 확인", "수거 자리의 기본 정리 범위는 현장마다 다릅니다. 입주 청소·소독은 기본 작업에 포함되지 않습니다.", None),
+    )),
+    "items/wardrobe.html": ("대형 장롱 수거 전후 안내", (
+        ("wardrobe", "대형 장롱을 수거하기 전과 후", "장롱 전체와 주변 통로를 찍어 보내 주세요. 분해가 필요한지 확인해 드립니다.", "cases/index.html"),
+    )),
+    "items/sofa.html": ("소파 수거 전후 안내", (
+        ("sofa", "소파를 수거하기 전과 후", "소파 길이와 현관 폭을 함께 알려 주시면 반출 방법을 안내합니다.", "cases/index.html"),
+    )),
+}
+
+
+def place_card_section(path):
+    config = PLACE_CARDS.get(path)
+    if not config:
+        return ""
+    title, cards = config
+    figures = []
+    for key, heading, caption, link in cards:
+        src = f"images/place-cards/{key}.webp"
+        photo = img(path, src, heading, 1080, 1080)
+        if link == "kakao":
+            action = f'<div class="btn-row">{btn_kakao()}</div>'
+        elif link:
+            action = f'<p class="place-promo-more"><a href="{rel(path, link)}">실제 작업사례 더 보기</a></p>'
+        else:
+            action = ""
+        figures.append(f'<figure class="place-promo-card">{photo}<figcaption><strong>{e(heading)}</strong><p>{e(caption)}</p>{action}</figcaption></figure>')
+    return f"""<section class="section band" id="service-cards" aria-labelledby="service-card-title"><div class="wrap">
+    <div class="section-head"><h2 id="service-card-title">{e(title)}</h2></div>
+    <div class="place-promo-grid">{"".join(figures)}</div>
+  </div></section>"""
+
+
 def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title=None,
          og_photo=None, og_sub=None, indexable=True, canonical=None, images=None, lead_thumb=True):
     desc = PS.PAGE_DESC.get(path) or desc
@@ -588,6 +642,9 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         fig = (f'<figure class="lead-thumb"><img src="{rel(path, thumb_rel)}" alt="{e(title)} 작업 전후 사진 - 강산자원" width="1000" height="1000" decoding="async">'
                f'<figcaption>{e(title)} 실제 작업 전과 후</figcaption></figure>')
         main = main.replace('<article class="prose">', '<article class="prose">' + fig, 1)
+    if path in PLACE_CARDS:
+        main += place_card_section(path)
+        images = list(images or []) + [f"images/place-cards/{c[0]}.webp" for c in PLACE_CARDS[path][1]]
     ld = ld or []
     mod = lastmod_for(path, full_title, desc, main, head_html,
                       json.dumps(ld, ensure_ascii=False, sort_keys=True).replace(TODAY, ""))
@@ -943,6 +1000,9 @@ EARLY_CASES = {
     "bucheon": ("bucheon-estate-family-help",),
     "gwangmyeong": ("bedroom-storage-bed-frame-dismantle", "house-room-big-chair-nightstand"),
     "bupyeong": ("building-corridor-side-by-side-fridge-disassembly",),
+    "seoul": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "gangnam-station-office-conference-table-removal"),
+    "gyeonggi": ("goyang-hwajeong-massage-chair", "bucheon-estate-family-help"),
+    "incheon": ("building-corridor-side-by-side-fridge-disassembly",),
 }
 
 
@@ -1032,6 +1092,21 @@ REGION_FEATURE = {
         "인천 부평구 양문형 냉장고 문짝 분리·수거",
         "부평구 건물 복도에서 대형 양문형 냉장고가 조립된 채로는 엘리베이터에 들어가지 않아 문짝 등을 분리한 뒤 수거했습니다. 같은 냉장고라도 출입문과 복도 폭에 따라 작업 방식이 달라집니다.",
         ("냉장고의 종류와 앞·옆 전체 사진", "냉장고가 놓인 복도와 엘리베이터 문 폭", "층수, 바닥 보호나 승강기 사용 예약이 필요한지"),
+    ),
+    "seoul": (
+        "서울 방문수거 사례: 엘리베이터 없는 빌라와 사무실 대형 가구",
+        "마포구 망원동 빌라에서는 집 안의 짐을 계단으로 반출했고, 강남역 인근 사무실에서는 엘리베이터에 들어가지 않던 회의 테이블을 분해해 수거했습니다. 집 전체 정리와 사무실 가구 수거 모두, 놓인 자리에서 차량까지 어떻게 옮길지가 중요합니다.",
+        ("작업할 구·동과 건물 종류, 수거할 층", "계단 폭·엘리베이터 크기와 가장 큰 품목 사진", "남길 물건과 수거할 범위, 희망 작업일"),
+    ),
+    "gyeonggi": (
+        "경기도 방문수거 사례: 안마의자 한 점부터 가정집 정리까지",
+        "고양시 화정동에서는 대형 안마의자를 수거했고, 부천시에서는 가족이 보관할 물건을 구분한 뒤 방과 베란다를 정리했습니다. 품목 하나만 가져가는지, 여러 공간을 비우는지 먼저 알려 주세요.",
+        ("고양·부천 등 시·동과 현장 층수, 승강기 사용 여부", "안마의자처럼 큰 품목의 전체 사진 또는 정리할 공간별 사진", "가족이 남길 물건과 방문 희망일"),
+    ),
+    "incheon": (
+        "인천 방문수거 사례: 부평구 대형 양문형 냉장고 반출",
+        "인천 부평구에서는 양문형 냉장고가 엘리베이터에 통째로 들어가지 않아 문짝을 분리한 뒤 수거했습니다. 부평구 현장 사진이며, 다른 인천 지역은 동네와 건물 조건을 알려 주시면 방문 일정을 안내합니다.",
+        ("인천 구·동과 층수, 엘리베이터 유무", "냉장고 전체와 문·복도가 함께 보이는 사진", "차량을 세울 수 있는 위치와 방문 희망 시간"),
     ),
 }
 
