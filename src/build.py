@@ -1750,6 +1750,7 @@ def build_services():
             )
             rel_items = [i for i in ITEMS if i["slug"] in ("wardrobe", "storage-furniture", "sofa", "fridge", "washer")]
         quick = ""
+        office_examples = ""
         if s["slug"] == "moving":
             quick = inquiry_strip(p, "어떤 이사 정리가 필요하세요?",
                                   "출국 전에 남은 살림을 비우는 일과 원룸 퇴실 전에 가구 몇 점을 빼는 일은 준비할 사진과 일정이 다릅니다.",
@@ -1768,6 +1769,19 @@ def build_services():
                 (("column/office.html", "사무실 폐기물 작업 범위와 실제 사례"),),
                 photo_cta=True,
             )
+            office_case_topics = (
+                ("office-corridor-books-documents", "책·서류·상자가 남은 사무실", "서초구 서초동 · 책, 서류 묶음, 상자와 바구니를 수거한 전후 사진"),
+                ("mapo-hongdae-office-planter-chair-pickup", "화분과 고장 난 의자만", "마포구 홍대 · 흙이 담긴 화분과 의자 수거, 1명 · 1시간 이내"),
+                ("jongno-office-closure-warehouse-mixed-waste-pickup", "박스와 큰 짐이 섞인 창고", "종로구 · 사무실 폐업 후 창고 정리, 2명 · 1시간 30분"),
+            )
+            by_slug = {d["slug"]: d for d in CDT.DETAILS}
+            cards = "".join(detail_card(p, dict(by_slug[slug], title=label, summary=detail))
+                            for slug, label, detail in office_case_topics if slug in by_slug)
+            office_examples = f"""<section class="section" aria-labelledby="office-case-choices"><div class="wrap">
+  <div class="section-head"><h2 id="office-case-choices">우리 사무실과 비슷한 수거 사례</h2>
+  <p>가져갈 물건을 기준으로 비슷한 현장의 작업 전후를 바로 확인하세요.</p></div>
+  <div class="cases">{cards}</div>
+</div></section>""" if cards else ""
         elif answer := SCENARIO_QUICK_ANSWER.get(s["slug"]):
             quick = inquiry_strip(p, *answer, photo_cta=True)
         pickup_faqs = {
@@ -1798,7 +1812,7 @@ def build_services():
       <p>예를 들어 박스가 20개 정도라면 개수만으로 금액을 정하기보다 박스 크기·내용물·반출 동선을 함께 확인합니다. 고객 정보가 있는 문서와 저장장치는 미리 따로 빼 두시고, 임대 장비는 반납 대상인지 확인해 주세요. <a href="{rel(p, 'estimate.html')}#cost">견적 기준 보기</a></p>
       <p><strong>실제 수거 사례:</strong> 사무실 복도에 쌓인 책과 서류 봉투 묶음, 상자, 플라스틱 바구니를 정리했습니다. <a href="{rel(p, 'cases/detail/office-corridor-books-documents.html')}">책·서류·상자 수거 전후 사진 보기</a></p>"""
         main = f"""
-{quick}{early}<section class="section">
+{quick}{office_examples}{early}<section class="section">
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> {e(summary)}</p>
@@ -2393,6 +2407,14 @@ def build_price():
 <tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
 </tbody></table></div>
 <p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
+<h2 id="common-pickup-quotes">자주 묻는 품목별 견적 기준</h2>
+<p>아래는 품목별로 사진 견적을 드릴 때 확인하는 조건입니다. 건별 실제 결제 사례나 정액표가 아닙니다.</p>
+{link_cards(p, [
+    ("items/bed-mattress.html", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
+    ("items/sofa.html", "소파 한 점", "몇 인용인지와 분리 여부, 현관·계단 폭과 엘리베이터 유무를 확인합니다."),
+    ("services/office.html", "사무실 박스·잔짐", "박스 개수·크기와 내용물, 층수, 엘리베이터와 차량 정차 위치를 확인합니다."),
+])}
+<p class="note"><strong>확정 견적에는 수거하기로 한 물건의 운반비와 폐기물 처리비가 포함됩니다.</strong> 맡기신 물건의 구청 대형폐기물 스티커는 따로 구매하지 않으셔도 됩니다.</p>
 {price_reference_html(p)}
 <h2>비용이 달라지는 다섯 가지</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{rows}</tbody></table></div>
