@@ -204,7 +204,7 @@
 "date": "2026-12-19"
 },
 "cases/detail/mangwon-villa-2nd-3rd-floor-whole-house-clear.html": {
-"hash": "3b0e04ab5f4e5322",
+"hash": "ec4c8b8b676fbcb2",
 "date": "2026-12-19"
 },
 "cases/detail/mapo-kids-room-wardrobe-sofa.html": {
@@ -676,8 +676,8 @@
 "date": "2026-12-17"
 },
 "column/academy-closing.html": {
-"hash": "b43e5e937c08f438",
-"date": "2026-12-17"
+"hash": "4a1aa7305d358183",
+"date": "2026-12-19"
 },
 "column/aircon.html": {
 "hash": "a9451dcb529504ee",
@@ -1888,7 +1888,7 @@
 "date": "2026-12-19"
 },
 "local/mapo.html": {
-"hash": "36538b23f6d4115c",
+"hash": "d407d81b710e5011",
 "date": "2026-12-19"
 },
 "local/namdong.html": {
@@ -1976,15 +1976,15 @@
 "date": "2026-12-19"
 },
 "price.html": {
-"hash": "1710fe5ef7600ac9",
-"date": "2026-12-17"
+"hash": "b742c23681b62945",
+"date": "2026-12-19"
 },
 "reviews.html": {
 "hash": "cded59ebccc77e55",
 "date": "2026-12-17"
 },
 "services/academy-clearout.html": {
-"hash": "5d6e40928067d73a",
+"hash": "7f347d6fbd6eb6ee",
 "date": "2026-12-19"
 },
 "services/appliances.html": {
@@ -2000,7 +2000,7 @@
 "date": "2026-12-19"
 },
 "services/emigration.html": {
-"hash": "2171ad0eed0de58f",
+"hash": "b5aa4e1050bd078d",
 "date": "2026-12-19"
 },
 "services/estate.html": {
@@ -2016,7 +2016,7 @@
 "date": "2026-12-19"
 },
 "services/moving.html": {
-"hash": "91090403d358ece1",
+"hash": "ad8e7afdb72dc267",
 "date": "2026-12-19"
 },
 "services/office.html": {
@@ -2032,7 +2032,7 @@
 "date": "2026-12-19"
 },
 "services/stair-carry.html": {
-"hash": "4c73acc6ad5b58ce",
+"hash": "51ac78fc9ae9dac3",
 "date": "2026-12-19"
 },
 "services/store.html": {
@@ -2040,7 +2040,7 @@
 "date": "2026-12-19"
 },
 "services/studio-moveout.html": {
-"hash": "d39c075626797da4",
+"hash": "a9b4603c13dfe558",
 "date": "2026-12-19"
 },
 "services/trash-house.html": {
