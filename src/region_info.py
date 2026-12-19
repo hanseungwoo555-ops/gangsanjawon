@@ -55,6 +55,36 @@ REGION_INFO = {
         ],
         "neighbors": ["eunpyeong", "seodaemun", "yongsan", "yeongdeungpo", "gangseo", "goyang"],
     },
+    "seodaemun": {
+        "official": {
+            "office": "서대문구청",
+            "title": "서대문구 대형폐기물 배출절차",
+            "url": "https://www.sdm.go.kr/civil/print/waste/procedures.do",
+            "apply_url": "https://www.sdm.go.kr/civil/print/xpay/reg.do",
+            "checked": "2026-12-19",
+            "points": [
+                "구청 홈페이지에서 품목을 신고하고 수수료를 결제한 뒤, 출력한 신고필증을 붙여 배출합니다.",
+                "동별 대행업체를 통한 신청 방법은 구청 배출절차 안내에서 확인할 수 있습니다.",
+                "집 안에 있는 무거운 짐을 분해하거나 계단으로 옮겨야 한다면 직접 배출과 별도로 방문수거를 상담할 수 있습니다.",
+            ],
+            "contact": "품목별 수수료와 동별 대행업체는 서대문구 공식 안내를 확인하세요.",
+        },
+    },
+    "goyang": {
+        "official": {
+            "office": "고양특례시",
+            "title": "고양특례시 대형폐기물 배출 안내",
+            "url": "https://www.goyang.go.kr/www/www03/www03_3/www03_3_3/www03_3_3_tab2.jsp",
+            "apply_url": "https://clean.gys.or.kr/clean/request",
+            "checked": "2026-12-19",
+            "points": [
+                "대형폐기물 인터넷신고센터에서 배출 정보를 입력하고 수수료를 결제합니다.",
+                "결제 후 신고필증을 물건에 붙여 신청한 배출일에 내놓습니다.",
+                "안마의자나 장롱처럼 집 안에서 옮기기 힘든 물건은 직접 배출과 별도로 방문수거를 상담할 수 있습니다.",
+            ],
+            "contact": "품목별 수수료와 배출 조건은 고양시 인터넷신고센터를 확인하세요.",
+        },
+    },
 }
 
 # 모든 지역 공통: 현장 상담 때 확인하는 조건 (확인할 사항이며 작업 이력이 아님)

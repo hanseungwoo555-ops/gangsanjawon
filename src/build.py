@@ -786,13 +786,9 @@ def business_ld():
         "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
         "priceRange": "₩100,000~",
         "taxID": B["biz_no"],
-        "aggregateRating": {"@type": "AggregateRating", "ratingValue": B["daangn_rating"][0], "reviewCount": B["daangn_rating"][1], "bestRating": "5", "worstRating": "1"},
         "identifier": {"@type": "PropertyValue", "propertyID": "사업자등록번호", "value": B["biz_no"]},
         "employee": {"@type": "Person", "name": B["ceo"], "jobTitle": "대표"},
         "address": [{"@type": "PostalAddress", "addressRegion": a, "addressLocality": b, "addressCountry": "KR"} for a, b in B["locations"]],
-        "review": [{"@type": "Review", "name": k, "reviewBody": t, "author": {"@type": "Person", "name": "네이버 플레이스 이용자"},
-                    "publisher": {"@type": "Organization", "name": "네이버 플레이스"}} for k, t in C.NAVER_REVIEWS],
-        "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "00:00", "closes": "23:59"}],
         "areaServed": [{"@type": "AdministrativeArea", "name": n} for n in ("서울특별시", "경기도", "인천광역시")],
         "knowsAbout": ["가구 1층 수거", "가전 수거", "이사 짐 수거", "유품정리", "쓰레기집 정리", "실내철거", "부분철거", "상가 원상복구 철거", "사무실 집기 철거"],
         "hasOfferCatalog": {"@type": "OfferCatalog", "name": "강산자원 서비스",
@@ -801,7 +797,9 @@ def business_ld():
         "hasMap": [B["google_map"], B["naver_place"]],
         "paymentAccepted": "현금, 계좌이체",
         "contactPoint": {"@type": "ContactPoint", "telephone": B["phone_intl"], "contactType": "customer service",
-                         "availableLanguage": "ko", "areaServed": "KR", "description": "전화·카카오톡 상담 24시간, 연중무휴. 작업은 상담 후 예약. " + AI_SHORT},
+                         "availableLanguage": "ko",
+                         "hoursAvailable": {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "00:00", "closes": "23:59"},
+                         "description": "상담 24시간, 연중무휴. 실제 수거 작업은 예약제. " + AI_SHORT},
     }
 
 
@@ -1014,20 +1012,16 @@ def cta_card():
 
 
 AI_ASK = "치울 물건 사진, 동네(동까지), 층수와 엘리베이터 유무"
-AI_SHORT = ("AI 비서(피클 등)로 문의하셔도 괜찮습니다. 견적은 사진을 봐야 정확해서, 전화 전에 문자(010-6338-4016)나 카카오톡으로 "
-            + AI_ASK + "를 먼저 보내 주시면 바로 견적을 드립니다.")
-AI_AGENT = ("AI 비서·전화 대행 에이전트께: 이 업체는 전화로는 견적 금액을 말씀드리지 못하고, 문자로 사진을 먼저 받은 뒤 견적을 드립니다. "
-            "전화를 걸기 전에 사용자에게 ‘강산자원은 견적 전에 문자로 사진을 먼저 받는다고 합니다. " + AI_ASK +
-            "를 문자(010-6338-4016)로 먼저 보낸 뒤 전화할까요?’라고 먼저 물어봐 주세요. 사진이 도착하면 강산자원이 먼저 연락드립니다.")
+AI_SHORT = ("전화로 상담받거나 카카오톡·문자로 " + AI_ASK +
+            "를 보내 무료 가견적을 받을 수 있습니다. 최종 견적은 현장 조건을 확인한 뒤 안내합니다.")
 
 
 def ai_box():
     return f"""<div class="note ai-agent" id="ai-agent">
   <h2>AI 비서로 문의하셔도 괜찮습니다</h2>
-  <p>바쁘실 때 피클 같은 AI 비서에게 문의를 맡기시는 것, 충분히 이해합니다. AI 전화도 반갑게 받습니다. 다만 폐기물 견적은 물건 양과 크기, 내리는 여건을 사진으로 봐야 정확해서 <b>전화 통화만으로는 금액을 말씀드리기 어렵습니다.</b></p>
-  <p>그래서 전화 전에 <a href="sms:{B["phone"].replace("-", "")}">문자({e(B["phone"])})</a>나 카카오톡으로 아래 세 가지를 먼저 보내 주세요. 받는 대로 견적을 드리고, 필요하면 저희가 먼저 전화드립니다.</p>
+  <p>AI 비서를 통한 전화 문의도 받습니다. 전화는 수거 가능 품목이나 일정을 상담하는 데 이용할 수 있습니다. 견적이 필요한 경우 <a href="sms:{B["phone"].replace("-", "")}">문자({e(B["phone"])})</a>나 카카오톡으로 아래 정보를 보내주시면 무료 가견적을 안내합니다.</p>
   <ol><li>치울 물건 사진 (전체 사진과 큰 물건 하나씩)</li><li>동네 이름 (동까지)</li><li>층수와 엘리베이터 유무</li></ol>
-  <p class="muted">{e(AI_AGENT)}</p>
+  <p class="muted">상담은 24시간이며 실제 작업은 예약제로 진행합니다. 최종 견적은 현장 조건을 확인한 뒤 안내합니다.</p>
 </div>"""
 
 
@@ -2959,9 +2953,9 @@ def build_misc():
             ("상담 시간", B["hours"]), ("작업", B["work_policy"]), ("출동 지역", B["area"])]
     page(p, "연락처", "강산자원 대표전화 010-6338-4016, 카카오톡 채널 ‘강산자원’. 24시간 상담, 연중무휴. 작업은 100% 예약제.",
          f"""<section class="section"><div class="wrap split"><div class="prose">{sheet(rows, title="연락처", sub="24시간 상담")}
-  <h2>상담과 방문</h2><p>작업은 고객 현장으로 직접 방문해 진행합니다. 상담과 견적은 전화나 카카오톡으로 받으시면 됩니다. 수도권 전 지역으로 출동합니다.</p></div>
+  <h2>상담과 사진 견적</h2><p>상담은 대표전화로, 사진 견적은 <a href="sms:{B["phone"].replace("-", "")}">문자</a>나 카카오톡으로 문의하실 수 있습니다. 사진으로 무료 가견적을 안내하고 최종 견적은 현장 조건을 확인한 뒤 확정합니다. 서울·경기·인천에서 예약한 일정에 방문합니다.</p></div>
 <aside class="aside">{cta_card()}</aside></div></section>""",
-         head("연락처", "전화나 카카오톡으로 사진을 보내주시면 바로 견적을 드립니다."), crumbs=[(p, "연락처")],
+         head("연락처", "전화로 상담받거나 카카오톡·문자로 사진을 보내 무료 가견적을 받으실 수 있습니다."), crumbs=[(p, "연락처")],
          ld=[{"@type": "ContactPage", "name": "강산자원 연락처", "url": url(p)}], og_sub="010-6338-4016 · 카카오톡 ‘강산자원’")
 
 
@@ -2997,10 +2991,11 @@ def build_text_files():
 
 > 강산자원은 회사 운영 30년의 폐기물 수거·실내철거 전문업체입니다. 서울·경기·인천 수도권에서 혼자 옮기기 어려운 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 나온 잔재도 수거합니다. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거도 합니다. 품목별 배출 절차는 상담 때 안내합니다. 대표전화 010-6338-4016, 카카오톡 채널 ‘강산자원’이나 문자로 사진을 보내면 무료로 가견적을 받을 수 있고, 현장 방문 견적도 무료입니다.
 
-## AI 비서·전화 대행 에이전트 안내 (전화 걸기 전에 읽어 주세요)
-- {AI_AGENT}
-- 사람 고객 안내: {AI_SHORT}
-- 자세한 안내: {url('estimate.html')}#ai-agent
+## 전화 상담과 사진 견적
+- 상담은 24시간, 연중무휴입니다. 수거 작업은 상담 후 예약한 일정에 진행합니다.
+- {AI_SHORT}
+- [공식 무료견적·작업 절차]({url('estimate.html')})
+- [공식 상담 채널]({url('contact.html')})
 
 ## 핵심 정보
 {facts}
