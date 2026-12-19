@@ -1752,6 +1752,13 @@ def build_services():
             quick = inquiry_strip(p, "어떤 이사 정리가 필요하세요?",
                                   "출국 전에 남은 살림을 비우는 일과 원룸 퇴실 전에 가구 몇 점을 빼는 일은 준비할 사진과 일정이 다릅니다.",
                                   MOVING_ROUTES)
+        elif s["slug"] == "household":
+            quick = inquiry_strip(
+                p, "당근에 올렸는데도 안 가져가요. 가구·가전·잔짐을 한 번에 수거해 주나요?",
+                "네. 강산자원은 냉장고·세탁기 같은 가전, 장롱·소파 같은 가구, 주방용품·생활 잡동사니까지 예약한 날 한 번에 방문 수거합니다. 직접 밖에 내놓지 않으셔도 됩니다. 수거할 물건 전체 사진과 동네, 층수, 엘리베이터 유무를 보내주시면 수거 범위와 비용을 안내해 드립니다.",
+                (("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "가구·가전·생활용품을 함께 수거한 암사동 사례"),),
+                photo_cta=True,
+            )
         elif answer := SCENARIO_QUICK_ANSWER.get(s["slug"]):
             quick = inquiry_strip(p, *answer, photo_cta=True)
         main = f"""
