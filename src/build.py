@@ -925,7 +925,8 @@ def detail_card(path, d, lazy=True):
 
 # 각 페이지에서 이미 공개한 실제 현장만 선별해 상단에 배치한다.
 EARLY_CASES = {
-    "eunpyeong": ("oneroom-sliding-mirror-wardrobe", "bed-mattress-storage-frame"),
+    "eunpyeong": ("eunpyeong-galhyeon-household-mattress-furniture", "oneroom-sliding-mirror-wardrobe"),
+    "gangdong": ("gangdong-amsa-fridge-washer-wardrobe-clear",),
     "mapo": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "carved-wood-wardrobe-stone-bed"),
     "seodaemun": ("seodaemun-hongje-plant-pots", "booth-front-plant-pots-clear"),
     "goyang": ("goyang-hwajeong-massage-chair", "apartment-bed-tall-wardrobe-rooms"),
@@ -937,7 +938,7 @@ EARLY_CASES = {
 REGION_FEATURE = {
     "eunpyeong": (
         "은평구 장롱·침대 수거, 실제 작업 전후",
-        "진관동 원룸 옷장과 갈현동 가정집 침대 사례입니다. 증산동을 비롯한 은평구 전역에 출동하며, 집 안에서 분해가 필요한 가구나 엘리베이터 없는 빌라도 현장 조건을 보고 상담합니다.",
+        "갈현동에서는 매트리스·책상·유아용품을 한 번에 수거했고, 진관동에서는 원룸의 대형 옷장을 정리했습니다. 증산동을 비롯한 은평구 전역에 출동하며, 집 안에서 분해가 필요한 가구나 엘리베이터 없는 빌라도 현장 조건을 보고 상담합니다.",
         ("동네·층수·엘리베이터 유무", "버릴 짐 전체 사진과 장롱·침대 등 큰 물건의 사진", "반출이 어려워 보이면 현관과 계단 사진, 희망 날짜"),
     ),
     "mapo": (
@@ -949,6 +950,11 @@ REGION_FEATURE = {
         "서대문구 폐기물 정리: 홍제동·연희동 화분 수거",
         "홍제2동 복도의 화분과 잡동사니, 연희동 주차장 관리 부스 앞 대형 화분이 실제 작업 사례입니다. 화분이나 베란다 짐은 흙의 양과 물건 크기, 놓인 위치를 보고 반출 방법을 안내합니다.",
         ("동네와 화분이 있는 곳: 집 안·복도·베란다·주차장", "화분 개수와 크기가 보이는 전체 사진, 함께 정리할 짐", "층수·엘리베이터 유무, 흙이 많이 든 큰 화분 여부"),
+    ),
+    "gangdong": (
+        "강동구 암사동 냉장고·세탁기·장롱 수거 전후",
+        "암사동 가정집에서 4명이 3시간 동안 냉장고와 장롱, 좁은 화장실 안의 세탁기까지 함께 수거했습니다. 강동구에서 가구와 가전을 한 번에 정리하려면 가장 큰 품목과 반출 경로부터 알려 주세요.",
+        ("동네·층수·엘리베이터 유무", "냉장고·세탁기·장롱과 버릴 짐 전체 사진", "세탁기 설치 자리와 문 폭, 좁은 계단이나 복도가 있으면 그 사진"),
     ),
     "goyang": (
         "고양시 안마의자·대형 가구 수거: 화정동·백석동 사례",
