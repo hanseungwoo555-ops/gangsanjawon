@@ -1793,7 +1793,8 @@ def build_services():
         <li>내용물이 보이는 대표 사진 몇 장: 종이·파일철, 플라스틱, 전선, 소형 사무용품 등</li>
         <li>층수, 화물 엘리베이터나 계단, 차량 정차 가능 여부, 반출 가능한 시간</li>
       </ul>
-      <p>예를 들어 박스가 20개 정도라면 개수만으로 금액을 정하기보다 박스 크기·내용물·반출 동선을 함께 확인합니다. 고객 정보가 있는 문서와 저장장치는 미리 따로 빼 두시고, 임대 장비는 반납 대상인지 확인해 주세요. <a href="{rel(p, 'estimate.html')}#cost">견적 기준 보기</a></p>"""
+      <p>예를 들어 박스가 20개 정도라면 개수만으로 금액을 정하기보다 박스 크기·내용물·반출 동선을 함께 확인합니다. 고객 정보가 있는 문서와 저장장치는 미리 따로 빼 두시고, 임대 장비는 반납 대상인지 확인해 주세요. <a href="{rel(p, 'estimate.html')}#cost">견적 기준 보기</a></p>
+      <p><strong>실제 수거 사례:</strong> 사무실 복도에 쌓인 책과 서류 봉투 묶음, 상자, 플라스틱 바구니를 정리했습니다. <a href="{rel(p, 'cases/detail/office-corridor-books-documents.html')}">책·서류·상자 수거 전후 사진 보기</a></p>"""
         main = f"""
 {quick}{early}<section class="section">
   <div class="wrap split">
