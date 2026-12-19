@@ -2358,12 +2358,17 @@ def price_reference_html(path):
 </section>"""
 
 
+QUOTE_INCLUSIONS_QUESTION = "견적에 운반비와 폐기물 처리비가 포함되나요? 스티커도 사야 하나요?"
+QUOTE_INCLUSIONS_ANSWER = "네. 강산자원이 안내하는 방문수거 견적은 수거하기로 한 물건의 운반비와 폐기물 처리비를 포함한 금액입니다. 강산자원에 방문수거를 맡기시면 구청 대형폐기물 스티커를 따로 구매하거나 배출 신청을 하실 필요가 없습니다. 사진으로는 가견적을 안내하고, 현장에서 물량과 작업 범위를 확인한 뒤 최종 금액을 확정합니다."
+
+
 def build_price():
     """폐기물 처리 비용 안내 (2026-12-05 대표가 알려준 기준). 숫자는 content.PRICE 한 곳에서 바꾼다."""
     p = "price.html"
     P = C.PRICE
     rows = "".join(f'<tr><th scope="row">{e(k)}</th><td>{e(v)}</td></tr>' for k, v in P["factors"])
     faqs = [
+        (QUOTE_INCLUSIONS_QUESTION, QUOTE_INCLUSIONS_ANSWER),
         ("폐기물 수거 비용은 얼마부터인가요?", f"기본 {P['base']}입니다({P['base_note']}). 짐이 적은 경우에도 이 비용부터 시작합니다."),
         ("1톤 트럭 한 대 분량이면 얼마인가요?", f"{P['ton1_note']}으로 {P['ton1']}입니다. 같은 양이라도 층수와 엘리베이터 유무, 필요한 인원에 따라 달라집니다."),
         ("사진으로 받은 견적이 최종 금액인가요?", "사진 견적은 가견적입니다. 현장을 확인한 뒤 실견적을 확정하고, 확정한 금액으로 작업합니다."),
@@ -2376,6 +2381,8 @@ def build_price():
 <p class="lead"><b>강산자원 폐기물 수거 비용은 기본 {e(P['base'])}, 1톤 트럭 한 대 분량 기준 {e(P['ton1'])}입니다.</b>
 폐기물 양, 차량 대수, 인원, 층수, 엘리베이터 유무에 따라 달라지므로 사진으로 무료 가견적을 드리고 현장 확인 후 실견적을 확정합니다.</p>
 <div class="btn-row">{btn_kakao("카카오톡으로 사진 보내기", "비용 상단")}{btn_call(B["phone"] + " 전화", "비용 상단")}</div>
+<h2 id="quote-included">{e(QUOTE_INCLUSIONS_QUESTION)}</h2>
+<p>{e(QUOTE_INCLUSIONS_ANSWER)}</p>
 <h2>기본 비용</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">비용</th><th scope="col">설명</th></tr></thead><tbody>
 <tr><th scope="row">기본</th><td><b>{e(P['base'])}</b></td><td>{e(P['base_note'])}</td></tr>
@@ -2430,7 +2437,7 @@ def build_estimate():
 <section class="section">
   <div class="wrap split">
     <article class="prose">
-      <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 작업은 방문수거까지이고 품목별 배출 절차는 상담 때 안내합니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
+      <p class="note"><strong>요약</strong> 강산자원 작업 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이고 물량과 현장 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 수거하기로 한 물건의 운반비와 폐기물 처리비는 견적에 포함됩니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
       {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
       <div class="char-row">{char_img(p, "door")}{char_img(p, "tools")}{char_img(p, "booking")}<p>좁은 문은 분해해서 조심히 지나가고, 작업은 100% 예약제로 정한 날짜에 진행해요.</p></div>
@@ -2453,6 +2460,7 @@ def build_estimate():
         <li>남길 물건, 귀중품, 개인정보가 담긴 기기를 따로 두었는지</li>
       </ul>
       <h2 id="cost">비용은 이런 기준으로 정해집니다</h2>
+      <p id="quote-included">{e(QUOTE_INCLUSIONS_ANSWER)}</p>
       <div class="char-row">{char_img(p, "calc")}<p>품목·양·층수·엘리베이터 유무로 비용이 정해져요. 사진을 보고 안내드리는 게 가장 정확해요.</p></div>
       <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{factors}</tbody></table></div>
       <div class="why why-2">{cost}</div>
@@ -3319,7 +3327,7 @@ def clean_dongs(r):
 def build_misc():
     p = "faq.html"
     _anx_q = {q for q, _ in C.ANXIETY_FAQS + C.BOOKING_FAQS}
-    gen_faqs = [x for x in C.GENERAL_FAQS if x[0] not in _anx_q]
+    gen_faqs = [(QUOTE_INCLUSIONS_QUESTION, QUOTE_INCLUSIONS_ANSWER)] + [x for x in C.GENERAL_FAQS if x[0] not in _anx_q and x[0] != QUOTE_INCLUSIONS_QUESTION]
     all_faqs = list(C.ANXIETY_FAQS) + list(C.BOOKING_FAQS) + gen_faqs
     svc_faqs = ""
     for s in SERVICES:
@@ -3327,7 +3335,7 @@ def build_misc():
         all_faqs += fq
         svc_faqs += f'<h2 style="margin-top:40px">{e(s["name"])}</h2>' + faq_html(fq)
     page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 100% 예약제, 예약금과 취소, 당일 수거, 소량 1개 수거, 비대면 수거, 이삿날 예약, 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
-         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 7가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2>일반 문의</h2></div>{faq_html(gen_faqs)}{svc_faqs}</div></section>',
+         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 7가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2 id="quote-included">견적과 일반 문의</h2></div>{faq_html(gen_faqs, open_first=True)}{svc_faqs}</div></section>',
          head("자주 묻는 질문", f"견적, 일정, 작업 범위에 대해 가장 많이 받는 질문 {len(all_faqs)}개입니다."),
          crumbs=[(p, "자주 묻는 질문")], ld=[faq_ld(all_faqs)], og_sub=f"견적·일정·작업 범위 질문 {len(all_faqs)}개")
 
