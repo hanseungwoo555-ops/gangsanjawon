@@ -922,6 +922,40 @@ def detail_card(path, d, lazy=True):
 </article>"""
 
 
+# 각 페이지에서 이미 공개한 실제 현장만 선별해 상단에 배치한다.
+EARLY_CASES = {
+    "eunpyeong": ("oneroom-sliding-mirror-wardrobe", "bed-mattress-storage-frame"),
+    "household": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "oneroom-sliding-mirror-wardrobe"),
+}
+
+
+def early_pick(key, cases):
+    by_slug = {d["slug"]: d for d in cases}
+    return [by_slug[slug] for slug in EARLY_CASES.get(key, ()) if slug in by_slug]
+
+
+def early_case_panel(path, examples, *, title, intro, checks):
+    if not examples:
+        return ""
+    checklist = "".join(f"<li>{e(t)}</li>" for t in checks)
+    cards = "".join(detail_card(path, d) for d in examples)
+    return f'''<section class="section" aria-labelledby="featured-cases">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="featured-cases">{e(title)}</h2>
+      <p>{e(intro)}</p>
+    </div>
+    <div class="note">
+      <strong>사진으로 무료 견적 받을 때 보내주세요</strong>
+      <ul class="checklist">{checklist}</ul>
+      <div class="btn-row">{btn_kakao()}<a class="btn" href="{rel(path, 'estimate.html')}#cost">비용 기준 보기</a></div>
+    </div>
+    <div class="cases">{cards}</div>
+  </div>
+</section>
+'''
+
+
 def details_where(fn):
     return [d for d in CDT.DETAILS if fn(d)]
 
@@ -1404,8 +1438,16 @@ def build_services():
         others = "".join(f'<li><a href="{o["slug"]}.html">{e(o["name"])}</a></li>' for o in SERVICES if o is not s)
         summary = f"강산자원은 서울·경기·인천에서 {s['name']} 작업을 합니다. {s['short']} 사진을 보내주시면 무료로 견적을 안내하고 작업은 예약한 날짜에 진행합니다."
         sd = details_where(lambda d: s["slug"] == d["service"] or s["slug"] in d["services"])
+        featured = early_pick(s["slug"], sd)
+        sd = [d for d in sd if d not in featured]
+        early = early_case_panel(
+            p, featured,
+            title="집 안에서 분해해 가져가는 가구 방문수거",
+            intro="장롱·침대·소파를 직접 1층에 내놓기 어려우면 집 안에서 꺼내 반출하는 작업을 상담해 드립니다. 엘리베이터가 없는 빌라도 계단 폭과 가구 크기를 보고 가능 여부를 안내합니다.",
+            checks=("버릴 물건 전체 사진과 장롱·침대·소파처럼 큰 가구의 사진", "동네·층수·엘리베이터 유무, 가능하면 현관과 계단 사진", "희망 날짜와 분해가 필요한 가구"),
+        )
         main = f"""
-<section class="section">
+{early}<section class="section">
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> {e(summary)}</p>
@@ -2732,10 +2774,17 @@ def build_locals(region_kws, rcol=()):
         else:
             loc_details = details_where(lambda d: d["region"] == r["slug"])
         loc_cards = [CASE[cid] for cid, rs in CASE_REGION_ALL.items() if rs == r["slug"] and cid in CASE and cid not in CDT.CARD_TO_DETAIL]
+        featured = early_pick(r["slug"], loc_details)
+        early = early_case_panel(
+            p, featured,
+            title="은평구 장롱·침대 수거, 실제 작업 전후",
+            intro="진관동 원룸 옷장과 갈현동 가정집 침대 사례입니다. 증산동을 비롯한 은평구 전역에 출동하며, 집 안에서 분해가 필요한 가구나 엘리베이터 없는 빌라도 현장 조건을 보고 상담합니다.",
+            checks=("동네·층수·엘리베이터 유무", "버릴 짐 전체 사진과 장롱·침대 등 큰 물건의 사진", "반출이 어려워 보이면 현관과 계단 사진, 희망 날짜"),
+        )
         if loc_details or loc_cards:
             case_head = f"{r['name']}에서 작업한 사례"
             case_note = f"아래는 {r['name']}에서 실제로 작업한 현장입니다."
-            case_html = "".join(detail_card(p, d) for d in loc_details) + "".join(case_card(p, c) for c in loc_cards)
+            case_html = "".join(detail_card(p, d) for d in loc_details if d not in featured) + "".join(case_card(p, c) for c in loc_cards)
         else:
             area_label = {"서울": "서울 지역", "경기": "수도권", "인천": "수도권"}[r["area"]]
             sim = details_where(lambda d: d["region"] in CL.REGION and d["region"] != r["slug"] and (CL.REGION[d["region"]]["area"] == r["area"] or r["area"] != "서울"))[:3]
@@ -2792,7 +2841,7 @@ def build_locals(region_kws, rcol=()):
         _reg = [x for x in _mine if x[3] is None]
         rc_links = (f'<h3>{e(r["name"])} 주제별 안내</h3>' + img_links(p, [(x[5], x[6], rc_photo_id(x[5], x[2])) for x in _reg])) if _reg else ""
         main = f"""
-<section class="section">
+{early}<section class="section">
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>① 요약</strong> {e(lead_text)}</p>
