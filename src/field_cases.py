@@ -1699,3 +1699,29 @@ DETAILS[:0] = [
         prepare=["화환 수량과 받침대까지 보이는 사진을 보내 주세요.", "행사 종료 시간과 희망 수거 시간, 지역·층수와 엘리베이터 유무를 알려 주세요.", "저녁이나 공휴일에 건물 출입 제한이 있다면 함께 알려 주세요."],
     ),
 ]
+
+# 대표 제공 사진 4장 및 확인된 작업 조건으로 작성.
+DETAILS[:0] = [
+    dict(
+        slug="eunpyeong-sinsa-massage-chair-disassembly-pickup", cover=(0, 3),
+        title="은평구 신사동 안마의자 수거: 대형 안마의자 한 대를 실내에서 분해해 반출",
+        summary="서울 은평구 신사동에서 무거운 대형 안마의자 한 대를 통째로 옮기기 어려워 현장에서 부품을 나눠 수거했습니다. 작업자 2명이 방문해 분해부터 반출까지 약 1시간 걸린 실제 사례입니다.",
+        date="2026-12-19", updated="2026-12-19",
+        region="eunpyeong", place="서울 은평구 신사동",
+        cat="household", service="household", services=["household", "appliances", "small"],
+        items=["sofa"], columns=["massage-chair"], source="",
+        request="방 안에 놓인 무거운 안마의자 한 대를 치워 달라는 요청이었습니다. 그대로 한 번에 들고 나오기 어려운 크기와 무게였습니다.",
+        site=[("지역", "서울 은평구 신사동"), ("품목", "대형 안마의자 한 대"), ("작업 인원", "2명"), ("작업 시간", "약 1시간"), ("반출 방식", "현장에서 부품별로 분해한 뒤 반출")],
+        problems=["안마의자는 한 대라도 부피와 무게 때문에 통째로 들어 옮기기 어려울 때가 있습니다.", "이번 현장은 한 번에 반출할 수 없어 분해 작업부터 필요했습니다."],
+        process=["작업자 두 명이 방문했습니다.", "제품을 통째로 들지 않고 본체를 부품별로 나눠 분해한 뒤 실내에서 옮겨 수거했습니다.", "안마의자가 있던 창가 자리를 비우고 두 각도에서 수거 후 모습을 남겼습니다."],
+        scope=["대형 안마의자 한 대 현장 분해", "분리한 부품 반출 및 수거"],
+        scope_note="사진은 작업 전 두 장과 작업 후 두 장입니다. 약 1시간은 이 현장의 실제 소요 시간이며 모델과 반출 동선에 따라 달라집니다.",
+        photos=[
+            ("field:eunpyeong-sinsa-chair-before-front.jpg", None, "before", "은평구 신사동 대형 안마의자 수거 전 정면"),
+            ("field:eunpyeong-sinsa-chair-before-side.jpg", None, "before", "안마의자 옆면과 조작부, 분해 수거 전"),
+            ("field:eunpyeong-sinsa-chair-after-side.jpg", None, "after", "안마의자를 수거한 뒤 비워진 창가 자리, 측면"),
+            ("field:eunpyeong-sinsa-chair-after-front.jpg", None, "after", "안마의자를 수거한 뒤 드러난 바닥, 정면"),
+        ],
+        prepare=["안마의자 정면·옆면 사진과 모델을 알 수 있으면 함께 보내 주세요.", "지역·층수와 엘리베이터 유무, 문과 복도 사진을 알려 주세요.", "안마의자 외에 같이 수거할 물건이 있으면 전체 사진도 보내 주세요."],
+    ),
+]
