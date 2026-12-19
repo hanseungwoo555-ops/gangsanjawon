@@ -1431,6 +1431,8 @@ DETAILS[:0] = [
             ("field:on-site-3423.jpg", None, "before", "갈현동 매트리스·책상·컴퓨터 의자와 수납장 수거 전"),
             ("field:on-site-3422.jpg", None, "before", "놀이매트와 유아용품, 러그가 함께 모여 있는 모습"),
             ("field:on-site-3424.jpg", None, "after", "같은 벽 앞의 매트리스와 폐가구를 수거한 뒤"),
+            ("field:galhyeon-leftovers-extra-after-front.jpg", None, "after", "정면에서 본 갈현동 수거 후 공간, 가구와 짐이 빠진 벽 앞"),
+            ("field:galhyeon-leftovers-extra-after-side.jpg", None, "after", "옆에서 본 갈현동 수거 후 공간, 비워진 모서리와 바닥"),
         ],
         prepare=[
             "은평구 갈현동처럼 동 이름과 건물 층수, 엘리베이터 유무를 알려 주세요. 엘리베이터가 없어도 계단과 반출 여건을 보고 안내합니다.",
