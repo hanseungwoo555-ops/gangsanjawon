@@ -1759,6 +1759,13 @@ def build_services():
                 (("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "가구·가전·생활용품을 함께 수거한 암사동 사례"),),
                 photo_cta=True,
             )
+        elif s["slug"] == "office":
+            quick = inquiry_strip(
+                p, "사무실 폐업·이전 때 박스와 잔짐만 남아도 수거하나요?",
+                "네. 종이·플라스틱이 섞인 박스, 책과 파일철, 전선, 문구류와 소형 사무용품처럼 여러 종류가 섞여 있어도 방문 수거할 수 있습니다. 남은 책상·의자·캐비닛도 같이 맡기실 수 있습니다.",
+                (("column/office.html", "사무실 폐기물 작업 범위와 실제 사례"),),
+                photo_cta=True,
+            )
         elif answer := SCENARIO_QUICK_ANSWER.get(s["slug"]):
             quick = inquiry_strip(p, *answer, photo_cta=True)
         pickup_faqs = {
@@ -1778,6 +1785,15 @@ def build_services():
             "appliances": (("services/household.html#pickup-faq", "가구·가전 일괄 수거 품목 확인"),),
         }.get(s["slug"], [])
         pickup_link_html = ''.join(f'<p><a href="{rel(p, dest.split("#")[0])}{("#" + dest.split("#")[1]) if "#" in dest else ""}">{e(label)}</a></p>' for dest, label in pickup_links)
+        office_quote = ""
+        if s["slug"] == "office":
+            office_quote = f"""<h2 id="office-box-quote">사무실 폐기물 견적은 사진을 어떻게 보내면 되나요?</h2>
+      <ul class="checklist">
+        <li>버릴 물건을 모아 찍은 전체 사진과 박스·봉투의 대략적인 개수와 크기</li>
+        <li>내용물이 보이는 대표 사진 몇 장: 종이·파일철, 플라스틱, 전선, 소형 사무용품 등</li>
+        <li>층수, 화물 엘리베이터나 계단, 차량 정차 가능 여부, 반출 가능한 시간</li>
+      </ul>
+      <p>예를 들어 박스가 20개 정도라면 개수만으로 금액을 정하기보다 박스 크기·내용물·반출 동선을 함께 확인합니다. 고객 정보가 있는 문서와 저장장치는 미리 따로 빼 두시고, 임대 장비는 반납 대상인지 확인해 주세요. <a href="{rel(p, 'estimate.html')}#cost">견적 기준 보기</a></p>"""
         main = f"""
 {quick}{early}<section class="section">
   <div class="wrap split">
@@ -1788,6 +1804,7 @@ def build_services():
       <h2>{e(s['name'])}, 왜 어려울까요</h2>
       {intro}
       {context_link}
+      {office_quote}
       <h2>이런 물건을 수거합니다</h2>
       <ul class="chips">{chips}</ul>
       {f'<h2>맡기기 전에 직접 하실 수 있는 준비</h2><div class="why why-2">{selfs}</div>' if selfs else ''}
