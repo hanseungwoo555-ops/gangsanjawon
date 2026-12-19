@@ -12,7 +12,9 @@ import os
 import re
 import shutil
 import sys
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+from email.utils import format_datetime
+from urllib.parse import urljoin
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageStat
 
@@ -140,6 +142,7 @@ def load_json(name):
 BLOG = []
 INSTA = []
 PAGES = []  # (path, title, desc, images, indexable)
+RSS_CASES = []  # (path, title, published, public article body)
 
 
 def url(path):
@@ -1847,10 +1850,7 @@ def build_case_details():
             links.append((f"local/{r['slug']}.html", f"{r['name']} 폐기물·철거 안내", "지역 안내"))
         links.append(("estimate.html#process", "진행 절차와 비용 기준", "단계별 준비사항"))
         others = [x for x in CDT.DETAILS if x is not d]
-        main = f"""
-<section class="section">
-  <div class="wrap split">
-    <article class="prose case-detail">
+        article = f"""
       <p class="muted meta"><span>기록일 {d['date']}</span><span>수정일 {d['updated']}</span><span>출처: {'강산자원 현장 촬영 사진' if not d['source'] else '강산자원 작업 기록'}</span></p>
       <p class="note"><strong>요약</strong> {e(d['summary'])}</p>
       <h2>고객 요청</h2>
@@ -1869,6 +1869,13 @@ def build_case_details():
       <div class="dphotos">{figs}</div>
       <h2>비슷한 상황이라면 이렇게 준비해 주세요</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['prepare'])}</ul>
+"""
+        if not d["source"]:
+            RSS_CASES.append((p, d["title"], d["date"], article))
+        main = f"""
+<section class="section">
+  <div class="wrap split">
+    <article class="prose case-detail">{article.rstrip()}
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <h2>관련 서비스·품목·지역</h2>
       {link_cards(p, links)}
@@ -2977,13 +2984,26 @@ def build_text_files():
     sm.append("</urlset>")
     open(os.path.join(DIST, "sitemap.xml"), "w", encoding="utf-8").write("\n".join(sm) + "\n")
 
-    # 네이버 서치어드바이저 RSS 제출용: 서비스·품목·가이드·사례 분류 페이지
-    feed = [(pth, t, d) for pth, t, d, _, idx in PAGES if idx and pth.startswith(("services/", "items/", "guide/", "cases/", "column/", "local/")) and not pth.endswith("index.html")]
-    rfc = lambda d: date.fromisoformat(d).strftime("%a, %d %b %Y 00:00:00 +0900")
-    items = "".join(f"<item><title>{e(t)}</title><link>{url(pth)}</link><guid>{url(pth)}</guid><description>{e(d)}</description><pubDate>{rfc(LASTMOD[pth]['date'])}</pubDate></item>" for pth, t, d in feed)
+    # RSS는 최근 원본 작업사례의 공개 본문, 사이트맵은 모든 색인 가능 URL을 담당한다.
+    indexable = {pth for pth, _, _, _, idx in PAGES if idx}
+    def published(value):
+        return format_datetime(datetime.combine(date.fromisoformat(value), datetime.min.time(),
+                                                timezone(timedelta(hours=9))))
+    items = []
+    for pth, title, day, article in sorted(RSS_CASES, key=lambda x: (x[2], x[0]), reverse=True):
+        if pth not in indexable:
+            continue
+        canonical = url(pth)
+        body = re.sub(r'(?P<attr>\b(?:href|src))="(?P<value>[^"]+)"',
+                      lambda m: f'{m["attr"]}="{e(urljoin(canonical, html.unescape(m["value"])))}"', article)
+        items.append(f'<item><title>{e(title)}</title><link>{e(canonical)}</link>'
+                     f'<guid isPermaLink="true">{e(canonical)}</guid><description>{e(body)}</description>'
+                     f'<pubDate>{published(day)}</pubDate></item>')
+        if len(items) == 15:
+            break
     open(os.path.join(DIST, "rss.xml"), "w", encoding="utf-8").write(
-        f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>강산자원</title><link>{url("index.html")}</link>'
-        f'<description>30년 경력 폐기물 수거·쓰레기집 정리·실내철거 강산자원</description><language>ko</language>{items}</channel></rss>\n')
+        f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>강산자원 최신 작업사례</title><link>{url("index.html")}</link>'
+        f'<description>강산자원이 직접 기록한 최근 작업사례와 작업 전후 사진</description><language>ko</language>{"".join(items)}</channel></rss>\n')
 
     facts = "\n".join(f"- {k}: {v}" for k, v in C.FACTS)
     links = lambda pre: "\n".join(f"- [{t}]({url(pth)}): {d}" for pth, t, d, _, idx in PAGES if pth.startswith(pre) and idx)
