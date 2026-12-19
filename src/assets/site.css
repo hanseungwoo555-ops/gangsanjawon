@@ -848,3 +848,14 @@ h2 { letter-spacing: -.01em; }
 .place-promo-card .place-promo-more { margin-top:10px }
 .place-promo-card .btn-row { margin-top:10px }
 #service-cards { scroll-margin-top:96px }
+
+/* Short inquiry answers are immediately below the page heading. */
+.inquiry-strip { margin-block: clamp(12px, 2.5vw, 28px) 0; }
+.inquiry-strip .note { padding: clamp(14px, 2.5vw, 24px); }
+.inquiry-strip h2 { font-size: clamp(1.16rem, 2.4vw, 1.55rem); line-height: 1.35; margin: 0 0 .4em; }
+.inquiry-strip p { margin: 0 0 .65em; max-width: 67ch; }
+.inquiry-strip .btn-row { flex-wrap: wrap; margin-top: .45em; }
+.inquiry-strip .btn { white-space: normal; min-height: 44px; text-align: center; }
+.inquiry-strip + .section { padding-top: clamp(20px, 3vw, 38px); }
+.price-references article + article { margin-top: 12px; }
+.price-references article h3 { margin-top: 0; }

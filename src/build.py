@@ -1608,6 +1608,45 @@ def build_home():
 
 
 # ---------------------------------------------------------------- 서비스
+def inquiry_strip(path, title, answer, choices=(), photo_cta=False):
+    """Short direct answers and contextual links, not a replacement for the original evidence."""
+    links = "".join(f'<a class="btn btn-ghost" href="{rel(path, link)}">{e(label)}</a>' for link, label in choices)
+    photo = btn_kakao("사진으로 무료 견적 받기", "상단") if photo_cta else ""
+    return f"""<section class="wrap inquiry-strip" aria-labelledby="quick-answer">
+  <div class="note">
+    <h2 id="quick-answer">{e(title)}</h2>
+    <p>{e(answer)}</p>
+    <div class="btn-row">{photo}{links}</div>
+  </div>
+</section>"""
+
+
+STAIR_ROUTE = ("services/stair-carry.html", "빌라 계단 수거와 견적 사진 안내")
+ACADEMY_ROUTE = ("services/academy-clearout.html", "철거 없이 학원 집기만 수거")
+MOVING_ROUTES = (
+    ("services/emigration.html", "출국 전 집 비우기"),
+    ("services/studio-moveout.html", "원룸·오피스텔 퇴거 짐 수거"),
+)
+SCENARIO_QUICK_ANSWER = {
+    "studio-moveout": (
+        "빌트인 냉장고는 두고 침대와 짐만 수거할 수 있나요?",
+        "네. 임대인 옵션인 냉장고·세탁기 등은 남기고 수거하기로 한 침대와 가구·생활짐만 가져갑니다. 실제 여의도 원룸도 냉장고와 바닥 매트를 남겼습니다. 남길 물건, 층수와 퇴실·열쇠 반납 시간을 함께 알려 주세요.",
+    ),
+    "emigration": (
+        "이미 출국했는데 한국 집을 정리할 수 있나요?",
+        "출입 권한이 있는 가족이나 대리인을 확인한 뒤, 수거할 물건 목록과 남길 짐을 먼저 합의합니다. 예약한 날 합의된 품목만 반출하고 작업 후 사진으로 확인할 수 있습니다. 해외 이삿짐 포장·운송은 하지 않습니다.",
+    ),
+    "stair-carry": (
+        "엘리베이터 없는 빌라도 집 안에서 수거하나요?",
+        "계단으로 안전하게 옮길 수 있는지 먼저 보고, 통째로 돌리기 어려운 가구는 현장 분해를 검토합니다. 물건 전체, 현관, 계단이 꺾이는 곳 사진과 층수를 보내 주세요. 계단 반출이 어렵다면 다른 경로의 가능 여부를 안내합니다.",
+    ),
+    "academy-clearout": (
+        "벽이나 바닥은 건드리지 않고 학원 집기만 가져갈 수 있나요?",
+        "네. 책상·의자·사물함 등 이동식 집기만 수거할 수 있어요. 고정 칸막이나 벽면 시설, 바닥재 철거는 범위를 따로 확인합니다. 교실별 집기 수량과 남길 물건을 사진에 표시해 보내 주세요.",
+    ),
+}
+
+
 SERVICE_SCENARIO_FEATURES = {
     "studio-moveout": (
         "여의도·염창동 원룸 퇴거 정리 전후",
@@ -1684,8 +1723,15 @@ def build_services():
                 checks=("동네·층수·엘리베이터 유무, 가장 큰 가구와 출입 동선 사진", "남길 물건을 구분한 방별 사진과 수거 희망 품목", "해외 포장일·출국일·집 인도일, 대리인 확인이 필요한지"),
             )
             rel_items = [i for i in ITEMS if i["slug"] in ("wardrobe", "storage-furniture", "sofa", "fridge", "washer")]
+        quick = ""
+        if s["slug"] == "moving":
+            quick = inquiry_strip(p, "어떤 이사 정리가 필요하세요?",
+                                  "출국 전에 남은 살림을 비우는 일과 원룸 퇴실 전에 가구 몇 점을 빼는 일은 준비할 사진과 일정이 다릅니다.",
+                                  MOVING_ROUTES)
+        elif answer := SCENARIO_QUICK_ANSWER.get(s["slug"]):
+            quick = inquiry_strip(p, *answer, photo_cta=True)
         main = f"""
-{early}<section class="section">
+{quick}{early}<section class="section">
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> {e(summary)}</p>
@@ -2091,8 +2137,13 @@ def build_case_details():
 """
         if not d["source"]:
             RSS_CASES.append((p, d["title"], d["date"], article))
+        quick = ""
+        if d["slug"] == "mangwon-villa-2nd-3rd-floor-whole-house-clear":
+            quick = inquiry_strip(p, "비슷한 빌라 계단 작업을 맡기려면",
+                                  "물건 전체, 현관, 계단이 꺾이는 곳의 사진과 층수를 보내 주세요. 계단 폭과 가구 크기를 보고 분해·반출이 가능한지 안내합니다.",
+                                  (STAIR_ROUTE,))
         main = f"""
-<section class="section">
+{quick}<section class="section">
   <div class="wrap split">
     <article class="prose case-detail">{article.rstrip()}
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
@@ -2207,6 +2258,33 @@ def price_case_rows(p, n=10):
     return "".join(rows)
 
 
+PRICE_REFERENCE_CASES = (
+    ("wardrobe-blue-door-10-panel", "장롱 한 점",
+     "강남구 삼성동 · 문 10짝 대형 장롱 분해·반출, 옆 서랍장은 제외 · 2명, 30분",
+     "장롱 가로·높이, 문짝 수와 벽 고정 여부, 층수와 엘리베이터를 확인합니다."),
+    ("oneroom-move-bed-chair-trash-bags", "원룸에 남은 가구와 봉투 짐",
+     "영등포구 여의도동 · 수납 침대 분해, 의자·봉투 짐 수거, 냉장고와 바닥 매트는 제외 · 2명, 1시간",
+     "가구 수와 봉투 개수, 남길 임대인 옵션, 반출 경로와 퇴실 시간을 확인합니다."),
+    ("building-corridor-side-by-side-fridge-disassembly", "대형 양문형 냉장고 한 점",
+     "인천 부평구 · 엘리베이터에 통째로 들어가지 않아 문짝·부품을 분리한 뒤 수거 · 2명, 1시간",
+     "냉장고와 출입문 폭, 승강기 내부 크기, 층수와 분해 필요 여부를 확인합니다."),
+)
+
+
+def price_reference_html(path):
+    cards = "".join(f"""<article class="note"><h3>{e(title)}</h3><p>{e(scope)}</p>
+      <p><strong>견적 전에:</strong> {e(check)}</p>
+      <a href="{rel(path, f'cases/detail/{slug}.html')}">이 현장 작업 전후 사진 보기</a></article>"""
+                    for slug, title, scope, check in PRICE_REFERENCE_CASES)
+    return f"""<section class="price-references" aria-labelledby="quote-examples">
+  <h2 id="quote-examples">내 상황과 비슷한 실제 작업</h2>
+  <p>아래는 현장에서 확인한 작업 범위·인원·시간입니다. 사례별 결제 금액은 공개하지 않으며, 같은 품목도 반출 조건에 따라 달라집니다.</p>
+  {cards}
+  <p>사진 가견적에서 분해·반출 등 포함 항목과 사다리차·별도 철거처럼 추가 협의할 항목을 구분해 안내합니다.</p>
+  <div class="btn-row">{btn_kakao("내 물건 사진 보내기", "본문")}</div>
+</section>"""
+
+
 def build_price():
     """폐기물 처리 비용 안내 (2026-12-05 대표가 알려준 기준). 숫자는 content.PRICE 한 곳에서 바꾼다."""
     p = "price.html"
@@ -2232,6 +2310,7 @@ def build_price():
 <tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
 </tbody></table></div>
 <p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
+{price_reference_html(p)}
 <h2>비용이 달라지는 다섯 가지</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{rows}</tbody></table></div>
 <h2>견적은 이렇게 나옵니다</h2>
@@ -2545,6 +2624,12 @@ def build_columns(topic_kws, rcol=()):
         det_html = (f'''<section class="section"><div class="wrap"><div class="section-head"><h2>설명을 보충하는 현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in tdet)}</div></div></section>''' if tdet else "")
         q = QA.QA.get(t["slug"])
         emigration_link = '<p>해외 이사를 앞두셨다면 <a href="../services/emigration.html">이민정리 서비스와 실제 집 비우기 사례</a>를 확인하세요.</p>' if t["slug"] == "moving" else ""
+        academy = t["slug"] == "academy-closing"
+        academy_top = inquiry_strip(p, "학원 철거 없이 책상·사물함만 빼려면",
+                                   "이동식 집기만 수거하는 작업과 고정 시설·바닥재를 철거하는 작업은 견적 범위가 다릅니다.",
+                                   (ACADEMY_ROUTE,)) if academy else ""
+        next_service = ('<p>책상·의자·사물함만 정리한다면 <a href="../services/academy-clearout.html">학원 폐업·이전 집기 수거</a>, 고정 칸막이·바닥재 등을 떼어야 한다면 <a href="../services/store.html">상가 철거·원상복구</a>를 확인하세요.</p>'
+                        if academy else f'<p>관련 서비스: <a href="../services/{svc["slug"]}.html">{e(svc["name"])}</a></p>')
         if q:  # 질문형으로 다시 쓴 칼럼
             qcases = [CDT.DETAIL[x] for x in q["cases"] if x in CDT.DETAIL]
             qcards = [CASE[x] for x in q["cases"] if x in CASE]
@@ -2576,7 +2661,7 @@ def build_columns(topic_kws, rcol=()):
                  og_photo=detail_pair(qcases[0], q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
             continue
         main = f"""
-<section class="section">
+{academy_top}<section class="section">
   <div class="wrap">
     <p class="note" style="margin-bottom:20px"><strong>요약</strong> {e(summary)}</p>
     <h2 class="gallery-title">{e(t['noun'])} 현장 작업 전후</h2>
@@ -2598,7 +2683,7 @@ def build_columns(topic_kws, rcol=()):
       <p>{e(t['care'])}</p>
       <h2>자주 묻는 질문</h2>
       {faq_html(t['faqs'], open_first=True)}
-      <p>관련 서비스: <a href="../services/{svc['slug']}.html">{e(svc['name'])}</a></p>
+      {next_service}
     </article>
     <aside class="aside">{cta_card()}<div class="note"><strong>같은 분류 칼럼</strong><ul>{"".join(f'<li><a href="{x["slug"]}.html">{e(x["title"])}</a></li>' for x in related)}</ul></div></aside>
   </div>
@@ -3086,8 +3171,13 @@ def build_locals(region_kws, rcol=()):
         _mine = sorted([x for x in rcol if x[1] == r["slug"]], key=lambda x: (x[3] is not None, x[3] or 0, x[2]))
         _reg = [x for x in _mine if x[3] is None]
         rc_links = (f'<h3>{e(r["name"])} 주제별 안내</h3>' + img_links(p, [(x[5], x[6], rc_photo_id(x[5], x[2])) for x in _reg])) if _reg else ""
+        quick = ""
+        if r["slug"] == "mapo":
+            quick = inquiry_strip(p, "마포구 빌라에 엘리베이터가 없나요?",
+                                  "물건 전체, 현관, 계단이 꺾이는 곳의 사진과 층수를 보내 주세요. 망원동 빌라 2·3층 사례처럼 계단으로 옮길 수 있는지와 가구 분해 필요 여부를 확인합니다.",
+                                  (STAIR_ROUTE,))
         main = f"""
-{early}<section class="section">
+{quick}{early}<section class="section">
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>① 요약</strong> {e(lead_text)}</p>

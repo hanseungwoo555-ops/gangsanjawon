@@ -1,6 +1,6 @@
 # 문의 측정과 검색 도구 설정 (내부용)
 
-## 1. 현재 상태 (2026-10-21 확인)
+## 1. 현재 상태 (2026-12-19 재확인)
 
 - GA4·GTM·네이버 애널리틱스: **설치되어 있지 않음** (`src/content.py` `ANALYTICS` 값이 비어 있음, 페이지에 스크립트 없음)
 - 클릭 측정 코드: `src/assets/site.js` 에 구현 완료. 측정 ID가 들어가면 바로 GA4로 전송됨
@@ -28,6 +28,9 @@
 - 전화번호, 이름, 주소, 상담 내용, 사진은 보내지 않습니다.
 - 문서 전체에 리스너 하나만 있어 한 번 클릭에 한 번만 기록됩니다. `preventDefault` 를 쓰지 않아 전화·카톡 이동을 막지 않습니다.
 - **클릭은 통화·상담·예약이 아닙니다.** 보고서에서 ‘문의 클릭’으로만 읽어 주세요.
+- 전체 클릭은 `contact_click` 하나를 집계하거나 `click_call + click_kakao`만 더합니다. 두 방식을 합하면 이중 집계됩니다. 수집 전 값은 0으로 입력하지 말고 ‘미집계’로 둡니다.
+- 우선 볼 주소: `/services/moving.html`, `/services/emigration.html`, `/services/studio-moveout.html`, `/services/stair-carry.html`, `/services/academy-clearout.html`, `/price.html`. 조회 기간과 시간대를 맞추고 전화·카톡을 채널별로 나눕니다.
+- 신규 안내 상단의 카톡 버튼은 `button_location=상단`으로 구분합니다. 정규화한 페이지 경로를 사용하고 후속 상담 기록에 개인 식별 정보는 넣지 않습니다.
 
 ## 4. 실제 상담·예약 (qualified_lead, booking_confirmed)
 
