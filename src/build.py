@@ -1761,6 +1761,23 @@ def build_services():
             )
         elif answer := SCENARIO_QUICK_ANSWER.get(s["slug"]):
             quick = inquiry_strip(p, *answer, photo_cta=True)
+        pickup_faqs = {
+            "household": [
+                ("이사 전에 소파, 키큰장, TV, TV장, 화장대, 와인셀러, 전신거울, 전자레인지를 다 가져가 주나요?", "네. 소파, 키 큰 수납장(키큰장), TV, TV장, 화장대, 와인셀러(와인냉장고), 전신거울, 전자레인지 모두 한 번에 수거할 수 있습니다. 벽걸이 TV나 고정된 거울·수납장은 고정 상태도 사진으로 보여 주세요."),
+                ("프레임은 두고 싱글·슈퍼싱글 매트리스 한 장만 버릴 수 있나요?", "네. 침대 프레임은 그대로 두고 매트리스 한 장만 수거할 수 있습니다. 크기와 사진, 지역·층수·엘리베이터 유무를 알려 주시면 비용을 안내합니다."),
+            ],
+            "moving": [("이삿짐은 남기고 버릴 가구·가전만 가져갈 수 있나요?", "네. 소파·키큰장·TV장·화장대·전신거울과 TV·와인셀러·전자레인지를 한 번에 수거할 수 있습니다. 가져갈 이삿짐과 버릴 물건만 구분해 주세요.")],
+            "appliances": [("TV·와인셀러·전자레인지도 가구와 같이 수거하나요?", "네. TV·와인셀러(와인냉장고)·전자레인지와 소파·TV장·화장대 같은 가구를 한 번에 맡기실 수 있습니다. 벽걸이·빌트인 제품은 설치 상태가 보이는 사진도 보내 주세요.")],
+            "office": [("사무실 폐업 때 박스·종이·플라스틱·사무용품도 수거하나요?", "네. 종이와 플라스틱이 담긴 박스, 빈 상자, 문구류·파일철 등 사무용품을 수거합니다. 책상·의자·캐비닛이 함께 있으면 같이 맡기실 수 있고, 사무 가구 없이 박스만 있어도 견적을 안내합니다. 예를 들어 박스가 20개 정도라면 상자 전체와 내용물 사진, 크기, 층수와 엘리베이터 유무를 보내 주세요. 개인정보가 있는 문서와 저장장치는 미리 따로 챙겨 주세요.")],
+        }.get(s["slug"], [])
+        faqs = pickup_faqs + faqs
+        pickup_links = {
+            "household": (("items/storage-furniture.html", "키큰장·TV장·화장대·전신거울"), ("items/bed-mattress.html", "프레임 없이 매트리스 한 장 수거"), ("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "실제 가구·가전 혼합 수거 전후")),
+            "office": (("items/office-furniture.html", "사무 가구·박스·사무용품 수거 안내"), ("column/office.html", "사무실 정리·비용·현장 사례")),
+            "moving": (("services/household.html#pickup-faq", "한 번에 수거할 수 있는 품목 확인"),),
+            "appliances": (("services/household.html#pickup-faq", "가구·가전 일괄 수거 품목 확인"),),
+        }.get(s["slug"], [])
+        pickup_link_html = ''.join(f'<p><a href="{rel(p, dest.split("#")[0])}{("#" + dest.split("#")[1]) if "#" in dest else ""}">{e(label)}</a></p>' for dest, label in pickup_links)
         main = f"""
 {quick}{early}<section class="section">
   <div class="wrap split">
@@ -1788,7 +1805,7 @@ def build_services():
 </section>
 {f'''<section class="section band"><div class="wrap"><div class="section-head"><h2>{e(s['name'])} 현장 상세 기록</h2><p>요청 내용, 현장 조건, 작업 과정과 완료 범위까지 정리한 사례입니다.</p></div><div class="cases">{"".join(detail_card(p, d) for d in sd)}</div></div></section>''' if sd else ''}
 {f'''<section class="section band"><div class="wrap"><div class="section-head"><h2>{e(s['name'])} 작업사례</h2><p>강산자원이 작업한 현장의 전후 사진입니다.</p></div><div class="cases">{"".join(case_card(p, c) for c in cs)}</div></div></section>''' if cs else ''}
-<section class="section"><div class="wrap"><div class="section-head"><h2>{e(s['name'])} 자주 묻는 질문</h2></div>{faq_html(faqs, open_first=True)}</div></section>
+<section class="section"><div class="wrap"><div class="section-head"><h2 id="pickup-faq">{e(s['name'])} 자주 묻는 질문</h2></div>{faq_html(faqs, open_first=True)}{pickup_link_html}</div></section>
 {f'<section class="section band"><div class="wrap"><div class="section-head"><h2>관련 품목</h2></div>{link_cards(p, [(f"items/{i['slug']}.html", i["name"], i["sub"]) for i in rel_items])}</div></section>' if rel_items else ''}
 {f'<section class="section"><div class="wrap"><div class="section-head"><h2>함께 읽으면 좋은 글</h2></div>{link_cards(p, [(f"guide/{g['slug']}.html", g["title"], g["desc"]) for g in guides])}</div></section>' if guides else ''}
 """
@@ -1825,6 +1842,14 @@ def build_items():
         others = "".join(f'<li><a href="{o["slug"]}.html">{e(o["name"])}</a></li>' for o in ITEMS if o is not it)
         summary = f"강산자원은 서울·경기·인천에서 {it['name']}을(를) 수거합니다. {it['sub']}. 사진을 보내주시면 무료로 견적을 안내합니다."
         idt = details_where(lambda d: it["slug"] in d["items"])
+        extra_faq = {
+            "sofa": ("소파랑 TV장·TV도 한 번에 가져가 주나요?", "네. 소파와 TV장·화장대 같은 가구, TV·전자레인지 같은 가전도 함께 수거합니다."),
+            "storage-furniture": ("키큰장·TV장·화장대와 전신거울도 수거하나요?", "네. 키 큰 수납장(키큰장)과 TV장, 화장대, 전신거울을 함께 수거합니다. 유리나 거울이 붙어 있거나 벽에 고정돼 있다면 사진으로 보여 주세요."),
+            "fridge": ("와인셀러(와인냉장고)도 수거하나요?", "네. 와인셀러도 수거합니다. TV·전자레인지 같은 가전이나 가구도 함께 맡길 수 있어요. 빌트인이라면 설치 상태가 보이는 사진을 보내 주세요."),
+            "office-furniture": ("책상·캐비닛 말고 박스랑 사무용품도 가져가나요?", "네. 종이·플라스틱이 든 박스와 문구류·파일철 등을 사무 가구와 함께 수거합니다. 박스 수량과 내용물 사진을 보내 주시고 개인정보가 있는 서류는 미리 빼 두세요."),
+            "bed-mattress": ("싱글·슈퍼싱글 침대 프레임은 두고 매트리스만 수거할 수 있나요?", "네. 프레임은 건드리지 않고 싱글·슈퍼싱글 매트리스 한 장만 수거합니다. 매트리스 크기·사진과 지역, 층수, 엘리베이터 유무를 알려 주시면 비용을 안내합니다."),
+        }.get(it["slug"])
+        item_faqs = ([extra_faq] if extra_faq else []) + it["faqs"]
         iq = QA.ITEM_QA.get(it["slug"])
         col = CL.TOPIC.get(it["slug"])
         compare = f"""<h2>버리는 방법 비교</h2>
@@ -1848,8 +1873,8 @@ def build_items():
       {intro}
       {"" if iq else f'<h2>강산자원이 하는 일</h2><ul class="checklist">{pts}</ul>'}
       {compare}
-      <h2>자주 묻는 질문</h2>
-      {faq_html(it['faqs'], open_first=True)}
+      <h2 id="pickup-faq">자주 묻는 질문</h2>
+      {faq_html(item_faqs, open_first=True)}
       <p>관련 서비스: <a href="../services/{s['slug']}.html">{e(s['name'])}</a></p>
     </article>
     <aside class="aside">{cta_card()}<div class="note"><strong>다른 품목</strong><ul>{others}</ul></div></aside>
@@ -1862,7 +1887,7 @@ def build_items():
         page(p, ititle, f"{ititle}, 30년 경력 강산자원. {it['sub']}. 서울·경기·인천 수거, 사진 무료 견적",
              main, head(ititle, it["sub"], "품목별 안내"),
              crumbs=[("items/index.html", "품목별 안내"), (p, it["name"])],
-             ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(it["faqs"])],
+             ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(item_faqs)],
              og_photo=case_photo(cs[0]["id"], "before") if cs else None, og_sub=it["sub"], images=case_imgs(cs))
 
 
