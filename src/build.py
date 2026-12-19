@@ -1022,23 +1022,25 @@ def detail_card(path, d, lazy=True):
 
 # 각 페이지에서 이미 공개한 실제 현장만 선별해 상단에 배치한다.
 EARLY_CASES = {
+    "jongno": ("jongno-office-closure-warehouse-mixed-waste-pickup",),
+    "gwanak": ("gwanak-nakseongdae-fridge-washer-water-purifier-pickup",),
     "studio-moveout": ("oneroom-move-bed-chair-trash-bags", "oneroom-kitchen-bathroom-living-clear"),
     "stair-carry": ("mangwon-villa-2nd-3rd-floor-whole-house-clear",),
     "academy-clearout": ("academy-office-locker-shelf-clear",),
     "emigration": ("yongsan-seobinggo-apartment-emigration-whole-house-clear",),
-    "eunpyeong": ("eunpyeong-galhyeon-household-mattress-furniture", "oneroom-sliding-mirror-wardrobe"),
+    "eunpyeong": ("eunpyeong-galhyeon-household-mattress-furniture", "eunpyeong-sinsa-massage-chair-disassembly-pickup",),
     "gangdong": ("gangdong-amsa-fridge-washer-wardrobe-clear",),
-    "mapo": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "carved-wood-wardrobe-stone-bed"),
+    "mapo": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "mapo-hongdae-office-planter-chair-pickup",),
     "seodaemun": ("seodaemun-hongje-plant-pots", "booth-front-plant-pots-clear"),
     "goyang": ("goyang-hwajeong-massage-chair", "apartment-bed-tall-wardrobe-rooms"),
     "household": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "oneroom-sliding-mirror-wardrobe"),
     "yongsan": ("yongsan-seobinggo-apartment-emigration-whole-house-clear", "yongsan-office-desk-chair"),
-    "seongbuk": ("seongbuk-anam-bed-frame",),
+    "seongbuk": ("night-event-wreath-same-day-pickup", "seongbuk-anam-bed-frame",),
     "nowon": ("nowon-estate-cleanup",),
     "dongjak": ("dongjak-noryangjin-bookshelf-dining-table",),
     "seocho": ("seocho-move-out-empty-house", "builtin-style-large-wardrobe-drawers"),
     "gangnam": ("gangnam-sinsa-aircon-outdoor-unit-removal", "gangnam-nonhyeon-after-move-leftovers"),
-    "yeongdeungpo": ("yeongdeungpo-dangsan-wardrobe-shelf", "large-apartment-move-out-fridge-washer-racks"),
+    "yeongdeungpo": ("yeouido-restaurant-closure-table-chair-removal", "yeongdeungpo-dangsan-wardrobe-shelf",),
     "yangcheon": ("apartment-white-leather-corner-sofa", "apartment-elevator-hall-clutter"),
     "gangseo": ("gangseo-deungchon-wardrobe-aircon", "gangseo-store-entrance-wood-pallet-clear"),
     "bucheon": ("bucheon-estate-family-help",),
@@ -1052,15 +1054,25 @@ EARLY_CASES = {
 
 # 서비스 가능 범위와 검증된 지역 작업 이력은 구분한다.
 REGION_FEATURE = {
+    "jongno": (
+        "종로구 사무실 폐업 후 창고 짐 수거",
+        "목재와 철제 프레임, 플라스틱 깔판, 상자와 잔짐을 함께 수거해 창고를 비운 현장입니다.",
+        ("창고 입구와 짐 전체 사진", "큰 프레임의 길이와 박스 수량, 차량 접근 위치",),
+    ),
+    "gwanak": (
+        "관악구 낙성대 냉장고·세탁기·정수기 방문수거",
+        "낙성대에서 작업자 2명이 방문해 요청하신 가전 3점을 1시간 이내에 수거했습니다.",
+        ("수거할 가전 전체 사진과 품목 수", "동네·층수·엘리베이터 유무",),
+    ),
     "eunpyeong": (
-        "은평구 장롱·침대 수거, 실제 작업 전후",
-        "갈현동에서는 매트리스·책상·유아용품을 한 번에 수거했고, 진관동에서는 원룸의 대형 옷장을 정리했습니다. 증산동을 비롯한 은평구 전역에 출동하며, 집 안에서 분해가 필요한 가구나 엘리베이터 없는 빌라도 현장 조건을 보고 상담합니다.",
-        ("동네·층수·엘리베이터 유무", "버릴 짐 전체 사진과 장롱·침대 등 큰 물건의 사진", "반출이 어려워 보이면 현관과 계단 사진, 희망 날짜"),
+        "은평구 갈현동 매트리스·가구와 신사동 안마의자 수거",
+        "갈현동에서는 매트리스와 책상, 유아용품을 함께 수거했습니다. 신사동에서는 통째로 옮기기 어려운 안마의자 한 대를 현장에서 분해해 반출했습니다.",
+        ("수거할 물건과 공간 전체 사진", "동네·층수·엘리베이터 유무와 희망 시간",),
     ),
     "mapo": (
-        "마포구 가구 수거: 망원동 계단 반출과 동교동 대형 가구",
-        "망원동은 엘리베이터 없는 빌라 2·3층에서 짐과 가구를 계단으로 옮겼고, 동교동에서는 대형 장롱과 돌침대를 정리했습니다. 이사 전에 층수와 반출 동선을 알려주시면 분해와 운반 가능 여부를 먼저 상담해 드립니다.",
-        ("동네·층수·엘리베이터 유무", "장롱·돌침대 등 큰 가구와 버릴 짐 전체 사진", "좁은 현관이나 계단참 사진, 이사 날짜와 작업 희망 시간"),
+        "마포구 망원동 계단 수거와 홍대 사무실 화분·의자 수거",
+        "망원동에서는 엘리베이터 없는 빌라 2·3층에서 가구를 계단으로 옮겼습니다. 홍대 사무실에서는 흙이 든 화분과 고장 난 의자를 주말에 함께 수거했습니다.",
+        ("수거할 물건과 공간 전체 사진", "동네·층수·엘리베이터 유무와 희망 시간",),
     ),
     "seodaemun": (
         "서대문구 폐기물 정리: 홍제동·연희동 화분 수거",
@@ -1083,9 +1095,9 @@ REGION_FEATURE = {
         ("이사 예정일이나 사무실에서 작업 가능한 시간", "소파·회의 테이블의 길이와 문 폭, 분해가 필요한 품목", "엘리베이터 유무와 실내에서 차량까지의 반출 경로"),
     ),
     "seongbuk": (
-        "성북구 안암동 침대 프레임 분해·방문수거",
-        "안암동에서는 고객이 1층까지 직접 내리기 어려웠던 수납형 침대 프레임을 방 안에서 분리해 수거했습니다. 프레임만 버리실지, 매트리스나 수납 서랍도 함께 가져갈지 알려 주세요.",
-        ("침대 크기와 수납형 프레임 전체 사진", "매트리스·수납 서랍을 함께 수거할지", "층수, 엘리베이터 유무, 방문 앞 통로 사진"),
+        "성북구 장위동 야간 화환 수거와 안암동 침대 분해",
+        "장위동에서는 행사 당일 밤 9시에 화환 3개를 수거했고, 안암동에서는 수납형 침대 프레임을 방 안에서 분리해 반출했습니다.",
+        ("수거할 물건과 공간 전체 사진", "동네·층수·엘리베이터 유무와 희망 시간",),
     ),
     "nowon": (
         "노원구 중계동 유품정리: 남길 물건부터 구분한 현장",
@@ -1108,9 +1120,9 @@ REGION_FEATURE = {
         ("철거할 본체와 실외기 사진은 실내에서 안전하게 촬영", "이사 뒤 남은 폐기물은 품목별 사진과 놓인 장소", "반출 제한 시간, 층수, 차량이 접근할 수 있는 위치"),
     ),
     "yeongdeungpo": (
-        "영등포구 당산동 장롱 분해와 도림동 냉장고·세탁기 수거",
-        "당산2동에서는 장롱형 수납장을 분해해 방을 비웠고, 도림동에서는 이사 뒤 남은 4도어 냉장고와 드럼 세탁기, 선반을 함께 정리했습니다. 가구와 가전을 한 번에 가져갈 때도 반출 경로는 품목별로 확인합니다.",
-        ("장롱 문과 내부, 냉장고·세탁기 전면 사진", "세탁기 설치 공간과 가장 좁은 출입문 사진", "이사 후 회수할 짐 목록과 엘리베이터 사용 여부"),
+        "영등포구 여의도 음식점 집기와 당산동 장롱 수거",
+        "여의도 음식점 폐업 현장에서는 홀의 식탁과 의자를 분해해 수거했습니다. 당산2동에서는 장롱형 수납장을 분해해 방을 비웠습니다.",
+        ("수거할 물건과 공간 전체 사진", "동네·층수·엘리베이터 유무와 희망 시간",),
     ),
     "yangcheon": (
         "양천구 목동 대형 소파와 신월동 복도 가구 수거",
@@ -1864,6 +1876,17 @@ def build_services():
 
 
 # ---------------------------------------------------------------- 품목별
+ITEM_FEATURE = {
+    "sofa": ("집 안에서 안마의자를 분해해 수거한 현장", "eunpyeong-sinsa-massage-chair-disassembly-pickup",),
+    "bed-mattress": ("매트리스와 남은 가구를 함께 수거한 현장", "eunpyeong-galhyeon-household-mattress-furniture",),
+    "office-furniture": ("사무실 의자와 화분을 함께 수거한 현장", "mapo-hongdae-office-planter-chair-pickup",),
+    "fridge": ("냉장고와 다른 가전을 함께 수거한 현장", "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
+    "washer": ("세탁기와 다른 가전을 함께 수거한 현장", "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
+    "plants": ("흙이 든 도자기 화분과 행사 화환 수거 현장", "mapo-hongdae-office-planter-chair-pickup", "night-event-wreath-same-day-pickup",),
+    "pallet-wood": ("창고 목재·깔판과 잔짐을 함께 수거한 현장", "jongno-office-closure-warehouse-mixed-waste-pickup",),
+}
+
+
 def build_items():
     p = "items/index.html"
     page(p, "품목별 안내", "장롱, 서랍장·책장·수납장, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 수거하는 방법과 주의할 점.",
@@ -1879,6 +1902,11 @@ def build_items():
         others = "".join(f'<li><a href="{o["slug"]}.html">{e(o["name"])}</a></li>' for o in ITEMS if o is not it)
         summary = f"강산자원은 서울·경기·인천에서 {it['name']}을(를) 수거합니다. {it['sub']}. 사진을 보내주시면 무료로 견적을 안내합니다."
         idt = details_where(lambda d: it["slug"] in d["items"])
+        feature = ITEM_FEATURE.get(it["slug"])
+        by_slug = {d["slug"]: d for d in idt}
+        featured = [by_slug[slug] for slug in feature[1:] if slug in by_slug] if feature else []
+        top_cases = (f'<section class="section" aria-labelledby="item-featured-cases"><div class="wrap"><div class="section-head"><h2 id="item-featured-cases">{e(feature[0])}</h2><p>사례 제목을 누르면 실제 작업 전후와 수거 범위를 볼 수 있습니다.</p></div><div class="cases">{"".join(detail_card(p, d) for d in featured)}</div></div></section>' if featured else "")
+        idt = [d for d in idt if d not in featured]
         extra_faq = {
             "sofa": ("소파랑 TV장·TV도 한 번에 가져가 주나요?", "네. 소파와 TV장·화장대 같은 가구, TV·전자레인지 같은 가전도 함께 수거합니다."),
             "storage-furniture": ("키큰장·TV장·화장대와 전신거울도 수거하나요?", "네. 키 큰 수납장(키큰장)과 TV장, 화장대, 전신거울을 함께 수거합니다. 유리나 거울이 붙어 있거나 벽에 고정돼 있다면 사진으로 보여 주세요."),
@@ -1905,7 +1933,7 @@ def build_items():
         if iq:  # 질문형으로 다시 쓴 품목: 비교·비용은 칼럼이 맡고 품목 페이지는 작업 범위에 집중
             compare = qa_sections(p, iq["sections"], []) + (f'<p>버리는 방법 비교, 비용이 달라지는 조건, 엘리베이터에 안 들어갈 때 확인하는 방법은 <a href="../column/{col["slug"]}.html">{e(col["title"])}</a>에 정리했습니다.</p>' if col else "")
         main = f"""
-<section class="section">
+{top_cases}<section class="section">
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> {e(iq["lead"] if iq else summary)}</p>
