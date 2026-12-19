@@ -238,23 +238,23 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
   });
 })();
 
-// 카카오 상담 유입 페이지 시범 적용: 공개 주소 2개와 지정 상담 링크만 허용.
+// 카카오 상담의 '이전 페이지': 공개 페이지의 정식 주소와 지정 상담 링크만 사용한다.
 (function () {
-  var publicUrls = [
-    "https://gangsanjawon.com/local/eunpyeong.html",
-    "https://gangsanjawon.com/services/household.html"
-  ];
-  if (publicUrls.indexOf(window.location.href) === -1) return;
+  function isPublicCanonicalPage() {
+    var loc = window.location;
+    var canonical = document.querySelector('link[rel="canonical"]');
+    return loc.origin === "https://gangsanjawon.com" &&
+      canonical && canonical.href === loc.href &&
+      loc.href === loc.origin + loc.pathname;
+  }
   document.addEventListener("click", function (event) {
-    if (!event.isTrusted || event.defaultPrevented ||
-        publicUrls.indexOf(window.location.href) === -1) return;
+    if (!event.isTrusted || event.defaultPrevented || !isPublicCanonicalPage()) return;
     var origin = event.target;
     var link = origin && typeof origin.closest === "function" &&
       origin.closest('a[data-channel="kakao"]');
     if (!link || link.href !== "https://pf.kakao.com/_rxnxbSX/chat") return;
     var prior = link.getAttribute("referrerpolicy");
-    // 정확히 일치한 주소만 사용하므로 쿼리·해시·개인정보가 전달되지 않는다.
-    // 기존 링크와 기본 클릭 동작은 그대로 둔다.
+    // URL의 쿼리·해시는 전달하지 않는다. 다른 링크와 기본 클릭 동작은 그대로 둔다.
     link.setAttribute("referrerpolicy", "no-referrer-when-downgrade");
     window.setTimeout(function () {
       if (prior === null) link.removeAttribute("referrerpolicy");
