@@ -796,6 +796,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         <li><a href="{r("reviews.html")}">고객 후기</a></li>
         <li><a href="{r("areas/index.html")}">출동지역</a></li>
         <li><a href="{r("contact.html")}">연락처·오시는 길</a></li>
+        {f'<li><a href="{r("contact.html")}#visit-measurement">방문 통계 안내</a></li>' if C.ANALYTICS.get("ga4") else ''}
       </ul>
     </div>
     <div>
@@ -840,10 +841,33 @@ EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
 def analytics_html():
     a = getattr(C, "ANALYTICS", {})
     out = ""
-    if a.get("ga4"):
-        g = e(a["ga4"])
-        out += (f'<script async src="https://www.googletagmanager.com/gtag/js?id={g}"></script>'
-                f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','{g}');</script>")
+    g = a.get("ga4", "")
+    if re.fullmatch(r"G-[A-Z0-9]+", g):
+        out += f"""<script>
+(function () {{
+  if (location.protocol !== 'https:' || location.hostname !== 'gangsanjawon.com' ||
+      navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') return;
+  var id = '{g}';
+  var incoming = '';
+  try {{ incoming = document.referrer ? new URL(document.referrer).origin : ''; }} catch (err) {{}}
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () {{ window.dataLayer.push(arguments); }};
+  window.gtag('consent', 'default', {{
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+  }});
+  window.gtag('js', new Date());
+  window.gtag('config', id, {{
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+    page_location: location.origin + location.pathname,
+    page_referrer: incoming
+  }});
+  var tag = document.createElement('script');
+  tag.async = true;
+  tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.appendChild(tag);
+}})();
+</script>"""
     if a.get("naver"):
         out += ('<script src="https://wcs.naver.net/wcslog.js"></script>'
                 f'<script>if(!window.wcs_add)window.wcs_add={{}};wcs_add["wa"]="{e(a["naver"])}";if(window.wcs){{wcs_do();}}</script>')
@@ -3269,9 +3293,15 @@ def build_misc():
     p = "contact.html"
     rows = [("대표전화", B["phone"]), ("카카오톡", "카카오톡 채널 ‘강산자원’ (사진 보내기 가능)"), 
             ("상담 시간", B["hours"]), ("작업", B["work_policy"]), ("출동 지역", B["area"])]
+    visit_notice = """<section aria-labelledby="visit-measurement">
+  <h2 id="visit-measurement">방문 통계 안내</h2>
+  <p>강산자원은 어떤 페이지에서 문의 버튼을 찾는지 살펴보기 위해 Google 애널리틱스로 페이지 방문과 전화·카카오톡 버튼 클릭을 측정합니다. 이 기능은 방문 통계용 쿠키를 사용할 수 있습니다.</p>
+  <p>상담 내용·고객 연락처·사진은 방문 통계로 보내지 않습니다. 버튼 클릭은 실제 통화, 대화 또는 예약을 뜻하지 않습니다. 광고 개인화와 추가 자동 측정은 사용하지 않습니다.</p>
+  <p><a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 데이터 사용 안내</a> · <a href="https://tools.google.com/dlpage/gaoptout?hl=ko">Google 애널리틱스 차단 도구</a></p>
+</section>""" if C.ANALYTICS.get("ga4") else ""
     page(p, "연락처", "강산자원 대표전화 010-6338-4016, 카카오톡 채널 ‘강산자원’. 24시간 상담, 연중무휴. 작업은 100% 예약제.",
          f"""<section class="section"><div class="wrap split"><div class="prose">{sheet(rows, title="연락처", sub="24시간 상담")}
-  <h2>상담과 사진 견적</h2><p>상담은 대표전화로, 사진 견적은 <a href="sms:{B["phone"].replace("-", "")}">문자</a>나 카카오톡으로 문의하실 수 있습니다. 사진으로 무료 가견적을 안내하고 최종 견적은 현장 조건을 확인한 뒤 확정합니다. 서울·경기·인천에서 예약한 일정에 방문합니다.</p></div>
+  <h2>상담과 사진 견적</h2><p>상담은 대표전화로, 사진 견적은 <a href="sms:{B["phone"].replace("-", "")}">문자</a>나 카카오톡으로 문의하실 수 있습니다. 사진으로 무료 가견적을 안내하고 최종 견적은 현장 조건을 확인한 뒤 확정합니다. 서울·경기·인천에서 예약한 일정에 방문합니다.</p>{visit_notice}</div>
 <aside class="aside">{cta_card()}</aside></div></section>""",
          head("연락처", "전화로 상담받거나 카카오톡·문자로 사진을 보내 무료 가견적을 받으실 수 있습니다."), crumbs=[(p, "연락처")],
          ld=[{"@type": "ContactPage", "name": "강산자원 연락처", "url": url(p)}], og_sub="010-6338-4016 · 카카오톡 ‘강산자원’")
