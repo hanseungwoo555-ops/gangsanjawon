@@ -84,20 +84,33 @@ for _s in C.SERVICES + [M.TRASH_SERVICE]:
         _s["name"], _s["short"] = SERVICE_NAMES[_s["slug"]]
 
 # ---------------------------------------------------------------- 데이터 정리
-SERVICES = list(C.SERVICES)
-SERVICES.insert(4, M.TRASH_SERVICE)  # 유품정리 다음에 쓰레기집
+# 메뉴에서는 각 상황을 기존 관련 서비스 바로 뒤에서 찾을 수 있게 배치한다.
+_service_source = {s["slug"]: s for s in C.SERVICES + [M.TRASH_SERVICE]}
+SERVICES = [_service_source[k] for k in (
+    "household", "stair-carry", "appliances", "moving", "studio-moveout", "emigration",
+    "estate", "trash-house", "office", "store", "academy-clearout", "demolition", "business", "small", "outdoor",
+)]
+SERVICES.extend(s for k, s in _service_source.items() if k not in {o["slug"] for o in SERVICES})
 for s in SERVICES:
     s.update({k: v for k, v in M.SERVICE_MORE.get(s["slug"], {}).items() if k in ("self", "approach")})
     s["more_faqs"] = M.SERVICE_MORE.get(s["slug"], {}).get("faqs", [])
 SVC = {s["slug"]: s for s in SERVICES}
 # 2026-12-17: 소비자 검색 의도(가구 방문수거·가정집 폐기물·이사 폐기물·폐가전 수거)에 맞춘 탭 제목. URL은 그대로 둔다.
 SVC_TITLE = {
+    "studio-moveout": "원룸·오피스텔 퇴거 짐 수거 | 서울·경기·인천 강산자원",
+    "stair-carry": "엘리베이터 없는 빌라 계단 가구 수거 | 강산자원",
+    "academy-clearout": "학원 폐업·이전 집기 수거 | 책상·의자·사물함 | 강산자원",
+    "emigration": "이민정리·해외 이사 전 집 비우기 | 서울·경기·인천 강산자원",
     "household": "가구 방문수거·가정집 대형폐기물 수거 | 강산자원",
     "moving": "이사 폐기물 수거·이사 전후 남은 짐 방문수거 | 강산자원",
     "appliances": "폐가전 수거·냉장고·세탁기 방문수거 | 강산자원",
     "small": "소량 폐기물 수거·가구 한두 점 방문수거 | 강산자원",
 }
 SVC_SUB = {
+    "studio-moveout": "퇴거 전 침대·가전·생활짐 반출",
+    "stair-carry": "계단 폭과 가구 크기를 보고 실내에서 반출",
+    "academy-clearout": "교실 책상·의자·사물함과 창고 짐 수거",
+    "emigration": "해외로 보내지 않을 가구·가전과 생활짐 방문수거",
     "household": "장롱·침대·소파 분해해 방문수거", "appliances": "냉장고·에어컨·세탁기·업소용 가전",
     "moving": "이사 전후 남은 짐 한 번에", "estate": "부모님 댁·고인의 집 정리",
     "trash-house": "쓰레기와 짐이 쌓인 집 비우기", "office": "책상·파티션·캐비닛 철수",
@@ -982,6 +995,10 @@ def detail_card(path, d, lazy=True):
 
 # 각 페이지에서 이미 공개한 실제 현장만 선별해 상단에 배치한다.
 EARLY_CASES = {
+    "studio-moveout": ("oneroom-move-bed-chair-trash-bags", "oneroom-kitchen-bathroom-living-clear"),
+    "stair-carry": ("mangwon-villa-2nd-3rd-floor-whole-house-clear",),
+    "academy-clearout": ("academy-office-locker-shelf-clear",),
+    "emigration": ("yongsan-seobinggo-apartment-emigration-whole-house-clear",),
     "eunpyeong": ("eunpyeong-galhyeon-household-mattress-furniture", "oneroom-sliding-mirror-wardrobe"),
     "gangdong": ("gangdong-amsa-fridge-washer-wardrobe-clear",),
     "mapo": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "carved-wood-wardrobe-stone-bed"),
@@ -1591,6 +1608,28 @@ def build_home():
 
 
 # ---------------------------------------------------------------- 서비스
+SERVICE_SCENARIO_FEATURES = {
+    "studio-moveout": (
+        "여의도·염창동 원룸 퇴거 정리 전후",
+        "여의도 현장은 바닥 매트와 냉장고는 남기고 침대·의자·봉투 짐을 수거했습니다. 염창동 현장은 주방 식기와 방 수납장, 욕실 물건까지 정리했습니다.",
+        ("입주 옵션과 남길 물건을 구분한 사진", "방·주방·욕실에서 가져갈 짐과 큰 품목 사진", "층수·엘리베이터 유무 및 퇴실·열쇠 반납 시간"),
+        ("bed-mattress", "storage-furniture", "fridge", "washer"),
+    ),
+    "stair-carry": (
+        "망원동 빌라 2·3층 계단 반출 전후",
+        "엘리베이터가 없는 망원동 빌라에서 4명이 약 4시간 동안 방과 계단참, 옥상 창고의 가구와 짐을 옮겼습니다. 같은 층이어도 짐 양과 계단 구조에 따라 시간은 달라질 수 있습니다.",
+        ("층수와 현관, 계단참, 가장 좁게 꺾이는 구간 사진", "가장 큰 가구·가전의 사진과 대략적인 크기", "차량 정차 위치, 관리실 작업 시간 및 방문 희망일"),
+        ("wardrobe", "bed-mattress", "sofa", "storage-furniture", "fridge", "washer"),
+    ),
+    "academy-clearout": (
+        "반포동 학원 사물함·선반 수거 전후",
+        "서초구 반포동 학원 사무실과 창고에서 원목 사물함, 선반, 상자 짐과 소형 냉장고를 수거했습니다. 사용 중인 화이트보드와 책상은 그대로 남겼습니다.",
+        ("교실·사무실·창고별 사진과 책상·의자·사물함 수량", "남길 집기와 수거할 집기 표시, 고정 시설은 별도 사진", "층수·승강기 유무와 퇴거일·작업 가능 시간"),
+        ("office-furniture", "storage-furniture", "fridge"),
+    ),
+}
+
+
 def build_services():
     p = "services/index.html"
     items = "".join(
@@ -1624,6 +1663,27 @@ def build_services():
             intro="장롱·침대·소파를 직접 1층에 내놓기 어려우면 집 안에서 꺼내 반출하는 작업을 상담해 드립니다. 엘리베이터가 없는 빌라도 계단 폭과 가구 크기를 보고 가능 여부를 안내합니다.",
             checks=("버릴 물건 전체 사진과 장롱·침대·소파처럼 큰 가구의 사진", "동네·층수·엘리베이터 유무, 가능하면 현관과 계단 사진", "희망 날짜와 분해가 필요한 가구"),
         )
+        context_link = ""
+        if s["slug"] == "moving":
+            context_link = '<p>출국 전이라면 <a href="emigration.html">이민정리</a>, 원룸 계약 종료가 다가오면 <a href="studio-moveout.html">원룸·오피스텔 퇴거 짐 수거</a>를 확인하세요.</p>'
+        if s["slug"] == "household":
+            context_link = '<p>승강기가 없거나 가구가 들어가지 않나요? <a href="stair-carry.html">빌라 계단 수거와 실제 작업 전후 사진</a>을 확인하세요.</p>'
+        if s["slug"] in ("store", "office"):
+            context_link = '<p>학원을 비우시나요? <a href="academy-clearout.html">학원 폐업·이전 집기 수거</a>에서 철거와 집기 수거의 범위를 비교해 보세요.</p>'
+        if feature := SERVICE_SCENARIO_FEATURES.get(s["slug"]):
+            title, explanation, checks, item_slugs = feature
+            early = early_case_panel(p, featured, title=title, intro=explanation, checks=checks)
+            rel_items = [i for i in ITEMS if i["slug"] in item_slugs]
+        if s["slug"] == "emigration":
+            summary = "이민이나 해외 발령 전, 국내 집에 남겨 버릴 가구·가전과 생활짐을 서울·경기·인천에서 방문 수거합니다. 해외 이삿짐 운송은 하지 않으며, 짐 사진과 퇴거 일정을 받으면 방문 가능 여부와 견적을 안내합니다."
+            context_link = '<p>국내 이사나 일반 퇴거라면 <a href="moving.html">이사 짐 수거 안내</a>를 확인하세요.</p>'
+            early = early_case_panel(
+                p, featured,
+                title="용산 서빙고로 이민 전 집 전체 정리",
+                intro="해외 이사를 앞두고 가구·가전·생활짐을 수거한 실제 현장입니다. 엘리베이터에 들어가지 않던 소파는 현장에서 분해해 반출했습니다. 5명이 약 4시간 작업한 사례로, 다른 현장의 소요 시간은 물량과 동선에 따라 달라집니다.",
+                checks=("동네·층수·엘리베이터 유무, 가장 큰 가구와 출입 동선 사진", "남길 물건을 구분한 방별 사진과 수거 희망 품목", "해외 포장일·출국일·집 인도일, 대리인 확인이 필요한지"),
+            )
+            rel_items = [i for i in ITEMS if i["slug"] in ("wardrobe", "storage-furniture", "sofa", "fridge", "washer")]
         main = f"""
 {early}<section class="section">
   <div class="wrap split">
@@ -1633,6 +1693,7 @@ def build_services():
       <ul class="checklist">{sits}</ul>
       <h2>{e(s['name'])}, 왜 어려울까요</h2>
       {intro}
+      {context_link}
       <h2>이런 물건을 수거합니다</h2>
       <ul class="chips">{chips}</ul>
       {f'<h2>맡기기 전에 직접 하실 수 있는 준비</h2><div class="why why-2">{selfs}</div>' if selfs else ''}
@@ -1640,7 +1701,7 @@ def build_services():
       <h2>작업 전에 알아두시면 좋은 점</h2>
       <div class="why why-2">{notes}</div>
       <h2>비용 안내</h2>
-      <p>{e(s['name'])} 비용은 물량, 품목, 층수와 엘리베이터 유무, 분해·철거 여부, 1층에 내려놓을 공간에 따라 달라집니다. {'' if s['slug'] in ('demolition', 'store') else '폐기물 수거는 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도입니다. '}현장 사진으로 무료 가견적을 드리고, 현장 확인 후 실견적을 확정합니다. <a href="../price.html">비용 기준 보기</a>. <a href="../estimate.html#cost">비용이 정해지는 기준</a>과 <a href="../estimate.html#process">단계별 진행 절차</a>를 참고해 주세요.</p>
+      <p>{e(s['name'])} 비용은 물량, 품목, 층수와 엘리베이터 유무, 분해·철거 여부, 1층에 내려놓을 공간에 따라 달라집니다. {'' if s['slug'] in ('demolition', 'store', 'emigration', 'studio-moveout', 'stair-carry', 'academy-clearout') else '폐기물 수거는 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도입니다. '}현장 사진으로 무료 가견적을 드리고, 현장 확인 후 실견적을 확정합니다. <a href="../price.html">비용 기준 보기</a>. <a href="../estimate.html#cost">비용이 정해지는 기준</a>과 <a href="../estimate.html#process">단계별 진행 절차</a>를 참고해 주세요.</p>
     </article>
     <aside class="aside">
       {cta_card()}
@@ -1654,22 +1715,27 @@ def build_services():
 {f'<section class="section band"><div class="wrap"><div class="section-head"><h2>관련 품목</h2></div>{link_cards(p, [(f"items/{i['slug']}.html", i["name"], i["sub"]) for i in rel_items])}</div></section>' if rel_items else ''}
 {f'<section class="section"><div class="wrap"><div class="section-head"><h2>함께 읽으면 좋은 글</h2></div>{link_cards(p, [(f"guide/{g['slug']}.html", g["title"], g["desc"]) for g in guides])}</div></section>' if guides else ''}
 """
+        featured_photo = None
+        if featured:
+            lead = featured[0]
+            featured_photo = DETAIL_PHOTOS[lead["slug"]][lead.get("cover", (0, 0))[0]]["src"]
+        photos = case_imgs(cs) or ([featured_photo] if featured_photo else [])
         desc = f"{s['name']}, 30년 경력 강산자원. {SVC_SUB[s['slug']]}. 서울·경기·인천 출동, 사진 무료 견적 010-6338-4016"
         ld = [{"@type": "Service", "name": s["name"], "serviceType": s["name"], "description": s["short"] + " " + " ".join(s["intro"]),
                "provider": {"@id": url("index.html") + "#business"},
                "areaServed": [{"@type": "AdministrativeArea", "name": n} for n in ("서울특별시", "경기도", "인천광역시")],
-               "image": [url(x) for x in case_imgs(cs[:2])],
+               "image": [url(x) for x in (case_imgs(cs[:2]) or photos)],
                "offers": {"@type": "Offer", "description": "현장 사진을 보고 견적 안내 (견적은 무료, 작업 비용은 견적으로 안내)"}}, faq_ld(faqs)]
         page(p, s["name"], desc, main, head(s["name"], s["short"], "서비스"),
              crumbs=[("services/index.html", "서비스"), (p, s["name"])], ld=ld,
-             og_photo=case_photo(cs[0]["id"]) if cs else None, og_sub=SVC_SUB[s["slug"]] + " · 사진 무료 견적",
-             images=case_imgs(cs), head_title=SVC_TITLE.get(s["slug"]))
+             og_photo=case_photo(cs[0]["id"]) if cs else featured_photo, og_sub=SVC_SUB[s["slug"]] + " · 사진 무료 견적",
+             images=photos, head_title=SVC_TITLE.get(s["slug"]))
 
 
 # ---------------------------------------------------------------- 품목별
 def build_items():
     p = "items/index.html"
-    page(p, "품목별 안내", "장롱, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 수거하는 방법과 주의할 점.",
+    page(p, "품목별 안내", "장롱, 서랍장·책장·수납장, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 수거하는 방법과 주의할 점.",
          f'<section class="section"><div class="wrap">{link_cards(p, [("items/" + i["slug"] + ".html", i["name"], i["sub"]) for i in ITEMS])}</div></section>',
          head("품목별 안내", "물건을 고르면 옮기는 방법과 주의할 점, 비슷한 작업사례가 나옵니다."),
          crumbs=[(p, "품목별 안내")], og_sub="장롱·침대·냉장고·에어컨·운동기구 등 품목별 안내")
@@ -2478,6 +2544,7 @@ def build_columns(topic_kws, rcol=()):
         tdet = details_where(lambda d: t["slug"] in d["columns"])
         det_html = (f'''<section class="section"><div class="wrap"><div class="section-head"><h2>설명을 보충하는 현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in tdet)}</div></div></section>''' if tdet else "")
         q = QA.QA.get(t["slug"])
+        emigration_link = '<p>해외 이사를 앞두셨다면 <a href="../services/emigration.html">이민정리 서비스와 실제 집 비우기 사례</a>를 확인하세요.</p>' if t["slug"] == "moving" else ""
         if q:  # 질문형으로 다시 쓴 칼럼
             qcases = [CDT.DETAIL[x] for x in q["cases"] if x in CDT.DETAIL]
             qcards = [CASE[x] for x in q["cases"] if x in CASE]
@@ -2493,6 +2560,7 @@ def build_columns(topic_kws, rcol=()):
       {qa_sections(p, q['sections'], case_html)}
       <h2>자주 묻는 질문</h2>
       {faq_html(faqs, open_first=True)}
+      {emigration_link}
       <p>{f'맡기실 때의 작업 범위와 진행은 <a href="../items/{t["slug"]}.html">품목별 안내: {e(ITEM_BY_SLUG[t["slug"]]["name"])}</a>, ' if t["slug"] in ITEM_BY_SLUG else ''}서비스 전체 안내는 <a href="../services/{svc['slug']}.html">{e(svc['name'])}</a>, 단계별 준비와 비용 기준은 <a href="../estimate.html">무료견적·작업 절차</a>에 정리해 두었습니다.</p>
     </article>
     <aside class="aside">{cta_card()}<div class="note"><strong>같은 분류 칼럼</strong><ul>{"".join(f'<li><a href="{x["slug"]}.html">{e(x["title"])}</a></li>' for x in related)}</ul></div></aside>
