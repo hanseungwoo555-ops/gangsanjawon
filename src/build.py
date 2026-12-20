@@ -28,6 +28,7 @@ import content_more as M
 import insta_cases as IC
 import insta_seo as ISEO
 import page_seo as PS
+import pickup_seo as PU
 import region_info as RI
 import region_seo as RS
 import soften as SF
@@ -1521,7 +1522,7 @@ def home_pickup_nav():
           <a href="services/office.html#office-case-choices">사무실</a><a href="services/academy-clearout.html">학원</a>
         </div></li>
         <li class="pickup-group"><b>안마의자·매트리스</b><div class="home-pickup-links">
-          <a href="cases/detail/eunpyeong-sinsa-massage-chair-disassembly-pickup.html">안마의자</a><a href="items/bed-mattress.html#pickup-faq">매트리스</a>
+          <a href="items/sofa.html#massage-chair">안마의자 수거</a><a href="items/bed-mattress.html#mattress-pickup">매트리스 수거</a>
         </div></li>
         <li><a class="pickup-tile" href="services/stair-carry.html"><b>엘리베이터 없는 집</b><span>계단 수거 안내</span></a></li>
       </ul>
@@ -1939,10 +1940,52 @@ ITEM_FEATURE = {
 }
 
 
+def pickup_topic_links(path, *, item=None, column=None, case=None):
+    selected = [x for x in PU.TOPICS if (item is not None and x[0] == item)
+                or (column is not None and x[-1] == column)
+                or (case is not None and any(k == case for k, _ in x[6]))]
+    if not selected:
+        return ""
+    return '<ul class="checklist">' + "".join(
+        f'<li><a href="{rel(path, f"items/{t[0]}.html")}#{t[1]}">{e(t[2])}</a></li>' for t in selected) + "</ul>"
+
+
+def pickup_item_sections(path, item):
+    """실제 기록 경로가 존재하는 경우만 품목 상세 링크에 노출."""
+    out, faqs = [], []
+    valid = {f"detail/{d['slug']}" for d in CDT.DETAILS} | {f"instagram/{c['slug']}" for c in IC.INSTA_CASES}
+    group = [x for x in PU.TOPICS if x[0] == item]
+    if not group:
+        return "", []
+    for _, anchor, title, method, cost, photos, records, questions, column in group:
+        refs = [(k, label) for k, label in records if k in valid]
+        if len(refs) != len(records):
+            raise ValueError(f"Unknown pickup case: {anchor}")
+        questions = list(questions)
+        if anchor == "massage-chair":
+            questions.insert(0, ("안마의자 수거·처리는 얼마부터인가요?", MASSAGE_CHAIR_PRICE))
+        faqs.extend(questions)
+        source = (f'<p class="muted">공식 안내: <a href="{PU.FREE_ITEMS}" target="_blank" rel="noopener">무상수거 대상 품목</a> · <a href="{PU.FREE_APPLIANCE}" target="_blank" rel="noopener">이용 조건</a>. 신청 전 최신 기준을 확인하세요.</p>'
+                  if anchor in ("massage-chair", "oversized-fridge", "aircon-outdoor-unit", "treadmill") else "")
+        recs = "".join(f'<li><a href="{rel(path, f"cases/{k}.html")}">{e(label)}</a></li>' for k, label in refs)
+        out.append(f"""<section aria-labelledby="{anchor}">
+        <h2 id="{anchor}">{e(title)}</h2>
+        <h3>직접 배출과 방문수거 비교</h3><p>{e(method)}</p>{source}
+        <h3>견적을 정하는 조건</h3><p>{e(cost)}</p>
+        <p>{e(MASSAGE_CHAIR_PRICE) if anchor == "massage-chair" else "기본 배차비는 10만원부터이며, 품목 정액표가 아닙니다. 최종 견적은 현장 확인 후 확정합니다."} <a href="{rel(path, "price.html")}">폐기물 수거 비용 기준</a></p>
+        <h3>실제 작업 기록</h3><ul>{recs}</ul>
+        <h3>이 품목을 버릴 때 자주 묻는 질문</h3>{faq_html(questions)}
+        <h3>사진 무료견적 준비</h3><p>준비할 사진: {e(photos)}. 여러 물건이라면 각각 한 장씩, 동네·층수·엘리베이터 유무와 희망 일정을 함께 알려 주세요.</p>
+        <p><a href="{rel(path, "estimate.html")}">사진 무료견적 및 예약 방법</a> · <a href="{rel(path, f"column/{column}.html")}">관련 폐기 방법 칼럼</a></p>
+        </section>""")
+    return '<nav aria-label="품목별 상세 안내">' + pickup_topic_links(path, item=item) + '</nav>' + "".join(out), faqs
+
+
 def build_items():
     p = "items/index.html"
+    topic_index = "<ul>" + "".join(f'<li><a href="{rel(p, f"items/{x[0]}.html")}#{x[1]}">{e(x[2])}</a></li>' for x in PU.TOPICS) + "</ul>"
     page(p, "품목별 안내", "장롱, 서랍장·책장·수납장, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 수거하는 방법과 주의할 점.",
-         f'<section class="section"><div class="wrap">{link_cards(p, [("items/" + i["slug"] + ".html", i["name"], i["sub"]) for i in ITEMS])}</div></section>',
+         f'<section class="section"><div class="wrap">{link_cards(p, [("items/" + i["slug"] + ".html", i["name"], i["sub"]) for i in ITEMS])}<div class="prose"><h2>품목별 수거 비용과 버리는 방법</h2>{topic_index}</div></div></section>',
          head("품목별 안내", "물건을 고르면 옮기는 방법과 주의할 점, 비슷한 작업사례가 나옵니다."),
          crumbs=[(p, "품목별 안내")], og_sub="장롱·침대·냉장고·에어컨·운동기구 등 품목별 안내")
     for it in ITEMS:
@@ -1967,15 +2010,16 @@ def build_items():
             "bed-mattress": ("싱글·슈퍼싱글 침대 프레임은 두고 매트리스만 수거할 수 있나요?", "네. 프레임은 건드리지 않고 싱글·슈퍼싱글 매트리스 한 장만 수거합니다. 매트리스 크기·사진과 지역, 층수, 엘리베이터 유무를 알려 주시면 비용을 안내합니다."),
         }.get(it["slug"])
         item_faqs = ([extra_faq] if extra_faq else []) + it["faqs"]
-        if it["slug"] == "sofa":
-            item_faqs = [("안마의자 수거·처리는 얼마부터인가요?", MASSAGE_CHAIR_PRICE)] + item_faqs
+        pickup_sections, pickup_faqs = pickup_item_sections(p, it["slug"])
+        # 새 상세 FAQ와 기존 FAQ를 모두 유지하되 같은 질문은 중복 렌더링하지 않는다.
+        item_faqs = [f for f in item_faqs if f[0] not in {q for q, _ in pickup_faqs}]
         iq = QA.ITEM_QA.get(it["slug"])
         col = CL.TOPIC.get(it["slug"])
         compare = f"""<h2>버리는 방법 비교</h2>
       <div class="table-wrap"><table>
         <thead><tr><th scope="col"></th><th scope="col">구청 대형폐기물 신고</th><th scope="col">강산자원 수거</th></tr></thead>
         <tbody>
-          <tr><th scope="row">신고·스티커</th><td>직접 신고하고 수수료 납부</td><td>필요 없음</td></tr>
+          <tr><th scope="row">신고·스티커</th><td>관할 지자체 배출 기준에 따라 신고·납부</td><td>견적 포함 범위 및 배출 절차 상담</td></tr>
           <tr><th scope="row">집 밖까지 옮기기</th><td>직접 옮겨야 함</td><td>집 안에서 꺼내 수거</td></tr>
           <tr><th scope="row">분해</th><td>직접 분해</td><td>필요하면 현장에서 분해</td></tr>
           <tr><th scope="row">다른 짐 함께</th><td>품목별로 각각 신고</td><td>가구·가전·잔짐 한 번에</td></tr>
@@ -1992,6 +2036,7 @@ def build_items():
       {intro}
       {"" if iq else f'<h2>강산자원이 하는 일</h2><ul class="checklist">{pts}</ul>'}
       {compare}
+      {pickup_sections}
       <h2 id="pickup-faq">자주 묻는 질문</h2>
       {faq_html(item_faqs, open_first=True)}
       <p>관련 서비스: <a href="../services/{s['slug']}.html">{e(s['name'])}</a></p>
@@ -2006,7 +2051,7 @@ def build_items():
         page(p, ititle, f"{ititle}, 30년 경력 강산자원. {it['sub']}. 서울·경기·인천 수거, 사진 무료 견적",
              main, head(ititle, it["sub"], "품목별 안내"),
              crumbs=[("items/index.html", "품목별 안내"), (p, it["name"])],
-             ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(item_faqs)],
+             ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(pickup_faqs + item_faqs)],
              og_photo=case_photo(cs[0]["id"], "before") if cs else None, og_sub=it["sub"], images=case_imgs(cs))
 
 
@@ -2106,7 +2151,8 @@ def build_insta_cases():
         links += [(f"items/{i['slug']}.html", (i["name"] if i["name"].endswith("수거") else i["name"] + " 수거"), i["sub"]) for i in ITEMS if i["slug"] in c["items"]]
         links += [(f"column/{CL.TOPIC[t]['slug']}.html", CL.TOPIC[t]["title"], "칼럼") for t in c["columns"] if t in CL.TOPIC]
         links.append((f"cases/{c['cat']}.html", CAT_NAME[c["cat"]] + " 사례 모음", "같은 분류의 다른 현장"))
-        links.append(("estimate.html#process", "진행 절차와 비용 기준", "단계별 준비사항"))
+        links.append(("price.html", "폐기물 수거 비용 기준", "기본 배차비 10만원부터 · 작업 조건별 견적"))
+        links.append(("estimate.html", "사진 무료견적·방문 예약", "물건별 사진·동네·층수·엘리베이터 유무"))
         main = f"""
 <section class="section">
   <div class="wrap split">
@@ -2135,6 +2181,7 @@ def build_insta_cases():
       {faq_html(faqs)}
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <h2>관련 서비스·품목</h2>
+      {pickup_topic_links(p, case="instagram/" + c["slug"])}
       {link_cards(p, links)}
     </article>
     <aside class="aside">{cta_card()}</aside>
@@ -2254,6 +2301,7 @@ def build_records():
         svc = SVC.get(BCX.SERVICE.get(r["cat"], "household")) or SVC["household"]
         nav.append((f"services/{svc['slug']}.html", svc["name"], "서비스 안내"))
         nav.append(("price.html", "폐기물 수거 비용", "기본 10만원부터 · 사진 무료 견적"))
+        nav.append(("estimate.html", "사진 무료견적·방문 예약", "품목별 사진·동네·층수·엘리베이터 유무"))
         main = f"""<section class="section"><div class="wrap split">
   <article class="prose post-body">
     <p class="muted meta"><span>기록일 {r['date']}</span><span>강산자원 현장 기록</span></p>
@@ -2288,7 +2336,8 @@ def build_case_details():
         links += [(f"column/{CL.TOPIC[c]['slug']}.html", CL.TOPIC[c]["title"], "칼럼") for c in d["columns"] if c in CL.TOPIC]
         if r:
             links.append((f"local/{r['slug']}.html", f"{r['name']} 폐기물·철거 안내", "지역 안내"))
-        links.append(("estimate.html#process", "진행 절차와 비용 기준", "단계별 준비사항"))
+        links.append(("price.html", "폐기물 수거 비용 기준", "기본 배차비 10만원부터 · 작업 조건별 견적"))
+        links.append(("estimate.html", "사진 무료견적·방문 예약", "물건별 사진·동네·층수·엘리베이터 유무"))
         others = [x for x in CDT.DETAILS if x is not d]
         article = f"""
       <p class="muted meta"><span>기록일 {d['date']}</span><span>수정일 {d['updated']}</span><span>출처: {'강산자원 현장 촬영 사진' if not d['source'] else '강산자원 작업 기록'}</span></p>
@@ -2325,6 +2374,7 @@ def build_case_details():
     <article class="prose case-detail">{article.rstrip()}
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <h2>관련 서비스·품목·지역</h2>
+      {pickup_topic_links(p, case="detail/" + d["slug"])}
       {link_cards(p, links)}
     </article>
     <aside class="aside">{cta_card()}</aside>
@@ -2503,11 +2553,13 @@ def build_price():
 <h2 id="common-pickup-quotes">자주 묻는 품목별 견적 기준</h2>
 <p>아래는 품목별로 사진 견적을 드릴 때 확인하는 조건입니다. 건별 실제 결제 사례나 정액표가 아닙니다.</p>
 {link_cards(p, [
-    ("items/bed-mattress.html", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
-    ("items/sofa.html", "소파 한 점", "몇 인용인지와 분리 여부, 현관·계단 폭과 엘리베이터 유무를 확인합니다."),
+    ("items/bed-mattress.html#mattress-pickup", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
+    ("items/sofa.html#sofa-pickup", "소파 한 점", "몇 인용인지와 분리 여부, 현관·계단 폭과 엘리베이터 유무를 확인합니다."),
     ("services/office.html", "사무실 박스·잔짐", "박스 개수·크기와 내용물, 층수, 엘리베이터와 차량 정차 위치를 확인합니다."),
-    (f"cases/detail/{MASSAGE_CHAIR_CASE}.html", "안마의자 방문수거·처리", "분해 범위와 반출 동선을 확인합니다. 실제 사례와 안마의자 별도 시작가 안내를 보세요."),
+    ("items/office-furniture.html#office-clearout", "사무실 책상·의자·캐비닛", "집기 수량과 고정 상태, 승강기 및 작업 시간 제한을 확인합니다."),
+    ("items/sofa.html#massage-chair", "안마의자 방문수거·처리", "분해 범위와 반출 동선을 확인합니다. 실제 사례와 안마의자 별도 시작가 안내를 보세요."),
 ])}
+<p>다른 품목의 견적 기준: <a href="items/wardrobe.html#wardrobe-built-in">장롱·붙박이장</a> · <a href="items/fridge.html#oversized-fridge">대형 냉장고</a> · <a href="items/bed-mattress.html#motion-bed">모션베드</a> · <a href="items/aircon.html#aircon-outdoor-unit">에어컨·실외기</a> · <a href="items/plants.html#wreath">화환</a> · <a href="items/plants.html#flowerpot">화분</a> · <a href="items/fitness.html#treadmill">운동기구</a></p>
 <p class="note"><strong>확정 견적에는 수거하기로 한 물건의 운반비와 폐기물 처리비가 포함됩니다.</strong> 맡기신 물건의 구청 대형폐기물 스티커는 따로 구매하지 않으셔도 됩니다.</p>
 {price_reference_html(p)}
 <h2>비용이 달라지는 다섯 가지</h2>
@@ -2829,6 +2881,8 @@ def build_columns(topic_kws, rcol=()):
         summary = f"{t['lead']} 강산자원은 서울·경기·인천에서 {t['noun']} 작업을 하며 사진을 보내주시면 무료로 견적을 안내합니다."
         tdet = details_where(lambda d: t["slug"] in d["columns"])
         det_html = (f'''<section class="section"><div class="wrap"><div class="section-head"><h2>설명을 보충하는 현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in tdet)}</div></div></section>''' if tdet else "")
+        pickup_column_links = pickup_topic_links(p, column=t["slug"])
+        pickup_column_nav = f'<h2>방문수거 비용 기준과 해당 품목의 실제 사례</h2>{pickup_column_links}' if pickup_column_links else ""
         q = QA.QA.get(t["slug"])
         emigration_link = '<p>해외 이사를 앞두셨다면 <a href="../services/emigration.html">이민정리 서비스와 실제 집 비우기 사례</a>를 확인하세요.</p>' if t["slug"] == "moving" else ""
         academy = t["slug"] == "academy-closing"
@@ -2854,6 +2908,7 @@ def build_columns(topic_kws, rcol=()):
       <nav class="toc" aria-label="이 글의 질문"><ol>{"".join(f'<li><a href="#q{i + 1}">{e(h)}</a></li>' for i, (h, _) in enumerate(q['sections']))}</ol></nav>
       {massage_price_tip}
       {qa_sections(p, q['sections'], case_html)}
+      {pickup_column_nav}
       <h2>자주 묻는 질문</h2>
       {faq_html(faqs, open_first=True)}
       {emigration_link}
@@ -2894,6 +2949,7 @@ def build_columns(topic_kws, rcol=()):
       <p>{e(t['care'])}</p>
       <h2>자주 묻는 질문</h2>
       {faq_html(t['faqs'], open_first=True)}
+      {pickup_column_nav}
       {next_service}
     </article>
     <aside class="aside">{cta_card()}<div class="note"><strong>같은 분류 칼럼</strong><ul>{"".join(f'<li><a href="{x["slug"]}.html">{e(x["title"])}</a></li>' for x in related)}</ul></div></aside>
@@ -3333,6 +3389,15 @@ def build_locals(region_kws, rcol=()):
             case_head = f"{area_label}의 유사 사례"
             case_note = f"{r['name']}에서 공개한 수거 작업 기록은 아직 없습니다. 아래는 다른 지역 현장이며 각 사례에 실제 지역을 적었습니다."
             case_html = "".join(detail_card(p, d) for d in sim)
+        parent_area = {"서울": "seoul", "경기": "gyeonggi", "인천": "incheon"}[r["area"]]
+        regional_route = ""
+        if not loc_details and not loc_cards and r["slug"] != parent_area:
+            regional_route = f'<p class="note">이 지역의 공개 사례는 아직 없습니다. <a href="{parent_area}.html">{e(r["area"])} 방문수거 안내와 실제 작업사례</a>에서 권역 전체의 사례를 확인하세요. 방문 가능 여부는 동네와 사진을 기준으로 상담합니다.</p>'
+        elif loc_details:
+            known_items = {slug for d in loc_details for slug in d["items"]}
+            related_items = [(i["slug"], i["name"]) for i in ITEMS if i["slug"] in known_items][:5]
+            if related_items:
+                regional_route = '<p>이 지역 상세 기록에 등장한 품목: ' + " · ".join(f'<a href="../items/{slug}.html">{e(name)}</a>' for slug, name in related_items) + ' (품목별 작업 조건과 비용 기준)</p>' 
         cs = pick_cases(None, r["slug"] + "x", 6, [c["id"] for c in loc_cards])
         gallery_html = (f'<h3 class="sub-title">다른 현장의 전후 사진</h3><p class="muted">지역 정보가 기록되지 않은 현장 사진입니다. {e(r["name"])} 작업 사진이 아닙니다.</p>{pair_gallery(p, cs, "강산자원")}')
         # ③ 확인할 사항 / 실제 수행 경험
@@ -3403,6 +3468,7 @@ def build_locals(region_kws, rcol=()):
       <div class="table-wrap"><table><thead><tr><th scope="col">확인 항목</th><th scope="col">확인할 내용</th></tr></thead><tbody>{check_html}</tbody></table></div>
       <h2 id="cases">④ {e(case_head)}</h2>
       <p>{e(case_note)} 사진을 누르면 작업 전후 사진과 과정을 크게 볼 수 있습니다.</p>
+      {regional_route}
     </article>
     <aside class="aside">{cta_card()}</aside>
   </div>

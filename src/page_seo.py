@@ -64,6 +64,29 @@ PAGE_DESC.update({
 })
 
 
+# 품목별 방문수거 의도: 기존 URL 유지, 새 상세 안내와 제목/설명을 연결한다.
+PAGE_TITLE.update({
+    "items/sofa.html": "소파·안마의자 방문수거 비용과 분해 기준 | 강산자원",
+    "items/wardrobe.html": "장롱·붙박이장 해체 및 방문수거 비용 | 강산자원",
+    "items/fridge.html": "엘리베이터에 안 들어가는 냉장고 방문수거 | 강산자원",
+    "items/bed-mattress.html": "침대·매트리스·모션베드 방문수거 비용 | 강산자원",
+    "items/aircon.html": "에어컨·실외기 철거 및 방문수거 비용 | 강산자원",
+    "items/plants.html": "화분·화환 방문수거 비용과 버리는 방법 | 강산자원",
+    "items/fitness.html": "런닝머신·운동기구 방문수거 비용 | 강산자원",
+    "items/office-furniture.html": "사무실 책상·의자·캐비닛 방문수거 비용 | 강산자원",
+})
+PAGE_DESC.update({
+    "items/sofa.html": "소파와 안마의자의 분해·수거 비용 기준, 좁은 현관 반출과 실제 작업사례.",
+    "items/wardrobe.html": "장롱 통수와 붙박이장 고정 상태에 따른 해체·수거 비용 조건과 사례.",
+    "items/fridge.html": "엘리베이터에 안 들어가는 양문형 냉장고 반출·분해 조건과 실제 사례.",
+    "items/bed-mattress.html": "매트리스 한 장, 침대 프레임, 전동침대·모션베드 수거 조건과 작업 기록.",
+    "items/aircon.html": "벽걸이·스탠드 에어컨과 실외기 설치 상태별 철거·수거 비용 기준.",
+    "items/plants.html": "흙이 든 화분과 행사 화환의 직접 배출 방법, 방문수거 비용 기준과 사례.",
+    "items/fitness.html": "접히지 않는 런닝머신과 무거운 운동기구 방문수거 기준 및 실제 사례.",
+    "items/office-furniture.html": "책상·의자·캐비닛 수량과 회의 테이블 분해, 건물 작업 조건별 견적.",
+})
+
+
 def meta_title(path, title, custom=None):
     """짧은 검색 제목보다 고유 품목·지역·작업 정보를 우선 보존한다."""
     raw = PAGE_TITLE.get(path) or custom or f"{title} | 강산자원"
