@@ -1115,19 +1115,46 @@ def region_name(slug):
     return r["name"] if r else ""
 
 
+# 홈의 수거 버튼은 기존 상세 페이지 안의 해당 현장 전후 사진에 바로 연결한다.
+# (홈 카드 키: 기존 페이지, 이미 공개한 상세 사례, 사진 위치, 기존 안내 위치)
+HOME_PICKUP_PHOTOS = {
+    "mattress": ("items/mattress.html", "eunpyeong-galhyeon-household-mattress-furniture", "pickup-photos", "main"),
+    "massage-chair": ("items/sofa.html", "eunpyeong-sinsa-massage-chair-disassembly-pickup", "massage-chair-photos", "massage-chair"),
+    "wardrobe": ("items/wardrobe.html", "wardrobe-blue-door-10-panel", "pickup-photos", "wardrobe-built-in"),
+    "sofa": ("items/sofa.html", "apartment-white-leather-corner-sofa", "pickup-photos", "sofa-pickup"),
+    "moving": ("services/moving.html", "apartment-move-out-whole-house", "pickup-photos", "moving-after"),
+    "emigration": ("services/emigration.html", "yongsan-seobinggo-apartment-emigration-whole-house-clear", "pickup-photos", "emigration-after"),
+    "stairs": ("services/stair-carry.html", "mangwon-villa-2nd-3rd-floor-whole-house-clear", "pickup-photos", "main"),
+    "estate": ("services/estate.html", "bucheon-estate-family-help", "pickup-photos", "main"),
+    "office-close": ("services/office.html", "jongno-office-closure-warehouse-mixed-waste-pickup", "pickup-photos", "office-closure"),
+    "academy": ("services/academy-clearout.html", "academy-office-locker-shelf-clear", "pickup-photos", "main"),
+    "interior": ("services/business.html", "gangnam-office-interior-waste", "pickup-photos", "interior-leftovers"),
+    "office-furniture": ("items/office-furniture.html", "office-desk-chair-monitor-clear", "pickup-photos", "main"),
+    "fridge": ("items/fridge.html", "building-corridor-side-by-side-fridge-disassembly", "pickup-photos", "main"),
+    "washer": ("items/washer.html", "gangdong-amsa-fridge-washer-wardrobe-clear", "pickup-photos", "main"),
+    "books": ("items/books.html", "books-stacks-empty-bookcase-clear", "pickup-photos", "main"),
+    "wreath": ("items/wreath.html", "night-event-wreath-same-day-pickup", "pickup-photos", "main"),
+}
+
+
 def detail_card(path, d, lazy=True):
     ph = DETAIL_PHOTOS[d["slug"]]
     i, j = d.get("cover") or (0, next(k for k, p in enumerate(ph) if p["kind"] == "after"))
     b, a = ph[i], ph[j]
     href = rel(path, f"cases/detail/{d['slug']}.html")
-    return f"""<article class="case case-detail-card" data-tag="{e(d['cat'])}">
+    # Customized duplicate cards (e.g. office examples) do not get the same id.
+    jump = next((x for x in HOME_PICKUP_PHOTOS.values() if x[0] == path and x[1] == d["slug"]
+                 and d["title"] == CDT.DETAIL[d["slug"]]["title"]), None)
+    photo_id = f' id="{jump[2]}" tabindex="-1"' if jump else ""
+    guide = f'<p><a href="#{jump[3]}">비용·수거 방법 안내 보기</a></p>' if jump else ""
+    return f"""<article class="case case-detail-card" data-tag="{e(d['cat'])}"{photo_id}>
   <div class="case-pair">
     <figure>{img(path, b['src'], b['cap'], b['w'], b['h'], lazy=lazy)}<figcaption>{KIND_LABEL[b['kind']]}</figcaption></figure>
     <figure>{img(path, a['src'], a['cap'], a['w'], a['h'], lazy=lazy)}<figcaption>{KIND_LABEL[a['kind']]}</figcaption></figure>
   </div>
   <h3><a href="{href}">{e(d['title'])}</a></h3>
   <p>{e(d['summary'])}</p>
-  <span class="tag meta"><span>현장 상세 기록</span><span>{e(d['place'])}</span><time>{d['date']}</time></span>
+  {guide}<span class="tag meta"><span>현장 상세 기록</span><span>{e(d['place'])}</span><time>{d['date']}</time></span>
 </article>"""
 
 
@@ -1638,6 +1665,9 @@ def home_pickup_nav():
     def cards(group, items, featured=False):
         parts = []
         for key, href, label, icon, note in items:
+            target = HOME_PICKUP_PHOTOS[key]
+            assert href.split("#")[0] == target[0]
+            href = f"{target[0]}#{target[2]}"
             pict = f'<span class="pickup-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">{paths[icon]}</svg></span>'
             detail = f'<small>{e(note)}</small>' if note else ''
             parts.append(f'<li><a class="pickup-card" href="{e(href)}" data-pickup-key="{key}" data-pickup-category="{group}">{pict}<span class="pickup-text"><b>{e(label)}</b>{detail}</span>{arrow}</a></li>')
