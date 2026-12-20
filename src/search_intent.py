@@ -169,3 +169,133 @@ BLOCKS = {
          ("contact.html", "구글 지도·네이버·당근 원본 채널")),
     ),
 }
+
+# Second pass: transfer discovery from helpful, already-published guides to the
+# specific transactional pages. Each answer adds an actual decision or quote
+# variable and links to the most relevant existing canonical/section.
+BLOCKS.update({
+    "guide/bulky-waste-disposal.html": (
+        "서울 대형폐기물 수거 업체와 구청 직접 배출을 비교할 때",
+        "신고 수수료만 비교하면 집 안에서 분해하고 지정 장소까지 옮기는 작업이 빠질 수 있습니다. 직접 옮길 수 없다면 업체에 실내 분해·수거·처리까지 포함되는지, 사진 가견적과 최종 견적이 어떻게 달라지는지 확인하세요. 견적에 포함된 범위가 같아야 비교할 수 있습니다.",
+        (("local/seoul.html", "서울 대형폐기물 방문수거 지역·사례"),
+         ("column/cost-company.html", "폐기물 수거 업체를 고를 때 확인할 기준"),
+         ("price.html#one-ton-cost", "기본 배차비와 1톤 분량 비용"),
+         ("estimate.html#booking-options", "당일·주말·비대면 예약 조건")),
+    ),
+    "column/household-waste.html": (
+        "집 안에서 가구를 꺼내는 작업까지 맡기려면",
+        "혼자 옮기기 어려운 짐은 밖에 미리 내놓을 수 있는 경우와 실내 분해가 필요한 경우를 나누어 견적을 비교하세요. 장롱 문짝, 수납형 침대 프레임, 냉장고처럼 통로에 걸리는 물건은 각각의 크기와 구조, 현관·계단 사진이 중요합니다. 여러 품목은 사진을 한 장씩 보내 전체 범위를 합의하는 것이 좋습니다.",
+        (("services/household.html", "가정집에서 분해·수거하는 작업 범위"),
+         ("services/small.html", "가구 한 개 또는 소량 폐기물 방문수거"),
+         ("column/cost-company.html", "업체 비교 시 확인할 견적 포함 항목"),
+         ("estimate.html#booking-options", "방문 시간과 예약 조건")),
+    ),
+    "column/mattress-bed.html": (
+        "킹사이즈 매트리스 한 장과 침대 전체 수거의 견적 차이",
+        "킹 또는 라지킹 매트리스만 버리고 프레임은 남기는 경우, 프레임의 해체 작업이 포함되지 않습니다. 다만 제품 자체의 크기·두께와 층수, 엘리베이터 통과 여부는 따로 확인합니다. 전동침대까지 버리는 경우에는 모터와 프레임의 분리 범위도 확인해야 하므로 매트리스만 수거하는 견적과 구분해 상담하세요.",
+        (("items/mattress.html", "싱글·퀸·킹 매트리스 한 장 수거 비용 기준"),
+         ("items/bed-mattress.html#motion-bed", "모션베드·전동침대 폐기 수거"),
+         ("services/small.html", "한두 점 소량 방문수거"),
+         detail("eunpyeong-galhyeon-household-mattress-furniture", "갈현동 매트리스와 가정집 짐 수거 실제 사례")),
+    ),
+    "column/wardrobe.html": (
+        "장롱 분해 수거 비용을 문의하기 전에 문짝과 고정 상태를 확인하세요",
+        "장롱의 가로 폭만으로 견적을 정할 수는 없습니다. 이동식 장롱인지 고정된 붙박이장인지, 문짝과 내부 선반이 몇 개인지, 계단으로 내려야 하는지에 따라 작업 범위가 달라집니다. 장롱 한 통과 여러 통을 함께 맡기는 경우도 구분해 전체 사진과 내부 사진을 보내 주세요.",
+        (("items/wardrobe.html#wardrobe-built-in", "장롱 분해·붙박이장 해체 견적 기준"),
+         ("price.html", "기본 배차비와 수거 비용 포함 범위"),
+         detail("wardrobe-blue-door-10-panel", "삼성동 대형 장롱 실제 분해 수거")),
+    ),
+    "column/sofa.html": (
+        "소파와 안마의자 폐기 비용은 같은 기준인가요?",
+        "두 품목은 구조와 무게가 다릅니다. 소파는 좌석 수와 모듈 연결부, 안마의자는 구동부와 분해 필요성을 각각 확인합니다. 강산자원 수거 기본 배차비는 10만원부터이며 안마의자 수거·처리는 별도 20만원부터입니다. 제품마다 확정 가격은 다르므로 같은 금액으로 계산하지 않고 사진을 보고 견적을 안내합니다.",
+        (("items/sofa.html#sofa-pickup", "소파 방문수거 비용 조건"),
+         ("items/sofa.html#massage-chair", "안마의자 폐기 비용·분해 수거"),
+         detail("eunpyeong-sinsa-massage-chair-disassembly-pickup", "신사동 안마의자 실제 분해 사례")),
+    ),
+    "column/fridge.html": (
+        "양문형 냉장고가 엘리베이터보다 클 때 문짝 분리도 가능한가요?",
+        "냉장고 본체를 통째로 내보낼 수 있는지 확인하는 것이 먼저입니다. 문짝 분리가 필요한 경우 제품 구조와 통로 폭에 따라 작업 방법을 결정합니다. 부평구 건물에서 양문형 냉장고의 문짝과 부품을 분리한 실제 기록처럼, 냉장고 전체와 현관·승강기 사진을 보내 주세요. 스스로 전선이나 배관을 분리할 필요는 없습니다.",
+        (("items/fridge.html#oversized-fridge", "대형 냉장고 문짝 분해·반출 상담"),
+         detail("building-corridor-side-by-side-fridge-disassembly", "부평구 양문형 냉장고 실제 작업 전후"),
+         ("local/incheon.html", "인천 가정집 가구·가전 방문수거")),
+    ),
+    "column/moving.html": (
+        "이사업체가 떠난 다음에도 남은 짐을 수거할 수 있나요?",
+        "이삿짐을 옮기고 나서 처분할 가구가 남거나 새집에서 가져가지 않을 물건이 생길 수 있습니다. 실내에서 꺼내야 할 짐인지 1층에 이미 모아둔 짐인지 구분하면 견적을 비교하기 좋습니다. 열쇠 인도나 다음 입주 일자가 정해져 있다면 이사 종료 예정 시간과 함께 상담해 주세요.",
+        (("services/moving.html#moving-after", "이사 후 남은 짐·이사 폐기물 방문수거"),
+         ("estimate.html#booking-options", "이사 날짜에 맞춘 방문 예약"),
+         detail("gangnam-nonhyeon-after-move-leftovers", "논현2동 이사 후 석고보드와 봉투 짐 수거")),
+    ),
+    "column/estate.html": (
+        "부모님 집이나 고인의 집을 정리할 때 한 번에 맡길 범위",
+        "가족이 가져갈 사진·서류·가구를 먼저 구분한 뒤 나머지 가구·가전·책과 생활짐을 수거할 범위에 넣습니다. 집을 완전히 비울지 일부 방만 정리할지, 보관할 물건을 어느 공간에 남길지 사진으로 합의해 주세요. 짐 수거와 청소·소독·복구는 작업 범위를 구분합니다.",
+        (("services/estate.html", "유품정리·부모님 집정리 방문수거"),
+         ("local/gyeonggi.html", "경기도 집정리·유품정리 사례"),
+         detail("nowon-estate-cleanup", "노원 중계동 실제 정리"),
+         detail("bucheon-estate-family-help", "부천 가족이 일부 정리 후 맡긴 유품정리")),
+    ),
+    "column/construction-waste.html": (
+        "인테리어 공사가 끝난 뒤 철거 없이 잔재만 수거하려면",
+        "공사를 더 진행하는 것인지, 이미 철거된 판재·폐목재·마대만 수거하는 것인지 구분해 주세요. 마대는 겉모습만으로 내용물이나 무게를 알기 어려우므로 자재 종류와 묶음 수량을 함께 알려 주시면 됩니다. 폐기물 종류에 따른 별도 배출 기준과 수거 가능 여부는 상담 전에 확인합니다.",
+        (("services/business.html#interior-leftovers", "인테리어 후 폐기물·공사 잔재 방문수거"),
+         ("services/demolition.html", "실내철거와 잔재 수거의 범위"),
+         detail("gangnam-office-interior-waste", "강남 사무실 마대·자재 실제 수거")),
+    ),
+    "services/stair-carry.html": (
+        "사다리차도 설치할 수 없는 빌라의 견적은 어떻게 확인하나요?",
+        "차량 진입과 사다리차 설치가 어려운 현장은 계단을 통한 반출이 가능한지 확인합니다. 층수 외에 계단 폭, 중간 계단참의 회전 공간, 층마다 놓인 물건과 분해 가능 범위를 함께 알려 주세요. 인원과 소요 시간, 비용은 현장 물량과 조건에 따라 달라집니다.",
+        (("price.html#one-ton-cost", "폐기물 수거 1톤 분량과 작업 조건별 비용"),
+         ("column/cost-company.html", "실내 분해와 수거 범위 비교"),
+         ("estimate.html#booking-options", "계단 수거 방문 예약"),
+         detail("mangwon-villa-2nd-3rd-floor-whole-house-clear", "망원동 빌라 계단 수거 실제 기록")),
+    ),
+    "items/storage-furniture.html": (
+        "책이 가득 찬 책장과 책만 버리는 경우를 구분해 주세요",
+        "책장은 그대로 사용하고 책만 대량으로 정리할지, 내부 책과 선반을 모두 비우고 책장까지 수거할지 먼저 결정합니다. 책이 많을수록 책장 칸 수뿐 아니라 박스 수량과 이동 동선에 따라 필요한 작업이 달라집니다.",
+        (("items/books.html", "책 1,000권 이상·책장 대량 방문수거 비용"),
+         insta("ig-books-1500-bookshelves", "실제 책 약 1,500권 정리"),
+         detail("books-stacks-empty-bookcase-clear", "여의동 원목 책장과 책 수거")),
+    ),
+    "areas/seoul.html": (
+        "서울 폐기물 방문수거 업체를 알아보고 있다면",
+        "서울 아파트·빌라·오피스텔·사무실 등에서 실내 분해가 필요한지, 차량 접근이 가능한지에 따라 수거 방식이 달라집니다. 구별 실제 작업 기록과 견적 범위를 확인한 뒤 필요한 품목과 일정으로 상담해 주세요.",
+        (("local/seoul.html", "서울 25개 구 대형폐기물·가구 방문수거"),
+         ("local/eunpyeong.html", "은평구 갈현동 매트리스·신사동 안마의자 기록"),
+         ("column/cost-company.html", "업체 선택과 비용 비교"),
+         ("estimate.html#booking-options", "당일·주말·공휴일·비대면 예약")),
+    ),
+    "areas/gyeonggi.html": (
+        "경기도에서 부모님 집정리와 가구 수거를 맡길 때",
+        "지역과 물건 양, 건물 진입 및 반출 조건을 알면 같은 가구를 맡기더라도 필요한 작업을 구분할 수 있습니다. 고양시와 부천시의 공개 작업 기록을 확인하고, 방문할 시·동과 희망 날짜를 알려 주세요.",
+        (("local/gyeonggi.html", "경기도 가정집 폐기물·유품정리 방문수거"),
+         ("local/goyang.html", "고양시 덕양구·일산 방문수거"),
+         ("local/bucheon.html", "부천시 방문수거 및 실제 현장"),
+         ("services/estate.html", "부모님 집 가구와 생활짐 정리")),
+    ),
+    "areas/incheon.html": (
+        "인천에서 매트리스나 대형 가전을 집 안에서 수거하려면",
+        "인천에서 매트리스 한 장만 버리는 경우와 양문형 냉장고처럼 제품 분해가 필요한 경우를 구분해 문의할 수 있습니다. 부평구 냉장고의 실제 반출 사진을 참고하고 제품·층수·엘리베이터 유무를 보내 주세요.",
+        (("local/incheon.html", "인천 가정집 대형폐기물 방문수거 지역"),
+         ("items/mattress.html", "매트리스 한 장 수거 비용 기준"),
+         detail("building-corridor-side-by-side-fridge-disassembly", "인천 부평구 대형 냉장고 분해 수거")),
+    ),
+})
+
+# Use the new verified Bucheon field record only when it is present in the
+# checked-out field-case source; local/offline snapshots may predate the record.
+from field_cases import DETAILS as FIELD_DETAILS
+_BUCHEON_5F = "bucheon-villa-5f-no-elevator-whole-house-clear"
+if any(d["slug"] == _BUCHEON_5F for d in FIELD_DETAILS):
+    _link = detail(_BUCHEON_5F, "부천 5층 빌라: 엘리베이터·사다리차 없이 4명·2시간 30분 수거")
+    _p = "services/stair-carry.html"
+    _h, _a, _links = BLOCKS[_p]
+    BLOCKS[_p] = (_h, _a + " 12월 20일 부천 5층 빌라에서는 엘리베이터와 사다리차 없이 큰 가구를 분해하고 4명이 2시간 30분 동안 수거했습니다. 다른 현장의 예상 시간이나 가격을 의미하지는 않습니다.", (_link,) + _links)
+    BLOCKS["local/bucheon.html"] = (
+        "부천 5층 빌라 폐기물 수거: 엘리베이터·사다리차 없이 실내에서 분해",
+        "2026년 12월 20일 경기도 부천시의 엘리베이터 없는 5층 빌라에서 큰 장롱을 분해하고 가구와 생활짐을 계단으로 수거한 사례입니다. 사다리차 설치가 어려워 작업자 4명이 2시간 30분 동안 작업했습니다. 동네명·실제 결제액은 공개하지 않습니다. 층수, 좁은 계단, 차량 접근 조건을 사진으로 알려 주시면 개별 견적을 안내합니다.",
+        (_link, ("services/stair-carry.html", "엘리베이터 없는 빌라·계단 가구 수거"), ("price.html", "물량·층수별 기본 배차비와 견적 기준")),
+    )
+    for _p in ("local/gyeonggi.html", "areas/gyeonggi.html", "items/wardrobe.html", "services/household.html"):
+        if _p in BLOCKS:
+            _h, _a, _links = BLOCKS[_p]
+            BLOCKS[_p] = (_h, _a, _links + (_link,))
