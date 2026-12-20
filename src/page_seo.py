@@ -34,3 +34,80 @@ PAGE_DESC = {
     "column/construction-waste.html":
         "건설·공사 폐기물과 인테리어 잔재를 내릴 때 필요한 마대 담기, 내리는 동선, 견적 기준을 정리했습니다.",
 }
+
+
+# 중요한 랜딩페이지는 검색 의도에 직접 답하는 제목과 설명을 우선 적용.
+PAGE_TITLE = {
+    "index.html": "서울·경기·인천 대형폐기물·가구 방문수거 | 강산자원",
+    "services/index.html": "서울·경기·인천 폐기물 수거·실내철거 서비스 | 강산자원",
+    "items/index.html": "품목별 가구·가전 방문수거 안내 | 강산자원",
+    "items/aircon.html": "에어컨·실외기 방문 철거 및 수거 | 강산자원",
+    "column/aircon.html": "에어컨 버리는 법·철거 비용 안내 | 강산자원",
+    "price.html": "폐기물 수거 비용·기본 배차비 10만원부터 | 강산자원",
+    "estimate.html": "폐기물 방문수거 사진 무료견적·예약 절차 | 강산자원",
+    "faq.html": "폐기물 수거 비용·예약·작업 범위 FAQ | 강산자원",
+    "contact.html": "폐기물 방문수거 상담·연락처 | 강산자원",
+    "about.html": "강산자원 회사소개 | 폐기물 수거·실내철거 30년",
+    "reviews.html": "강산자원 고객 후기 | 네이버·당근·구글 지도",
+    "cases/index.html": "폐기물·가구 방문수거 실제 작업사례 | 강산자원",
+}
+PAGE_DESC.update({
+    "index.html": "서울·경기·인천 대형폐기물·가구 방문수거, 실내철거 30년. 집 안에서 분해·수거. 사진 무료견적 010-6338-4016.",
+    "services/index.html": "가구·가전, 이사 폐기물, 유품정리, 실내철거 등 15가지 방문 서비스와 실제 사례.",
+    "items/index.html": "장롱·침대·안마의자·냉장고 등 품목별 방문수거 방법과 준비사항, 작업사례.",
+    "price.html": "기본 배차비 10만원부터, 1톤 분량 30~40만원 정도. 현장 조건별 견적 안내.",
+    "estimate.html": "물건별 사진, 동네, 층수, 엘리베이터 유무를 보내면 무료 가견적. 현장 확인 후 확정하고 예약 방문.",
+    "faq.html": "기본 배차비·추가 비용·예약금·당일 수거·비대면·계단 수거 질문을 확인하세요.",
+    "contact.html": "대표전화 010-6338-4016, 카카오톡·문자로 24시간 상담. 방문 작업은 100% 예약제.",
+    "about.html": "대표 한성근, 폐기물 수거·실내철거 30년 강산자원. 운영 방식과 사업자 정보, 실제 작업 범위 안내.",
+    "reviews.html": "강산자원 네이버 플레이스·당근 고객 후기와 공식 원본 채널, 구글 지도 리뷰 링크.",
+})
+
+
+def meta_title(path, title, custom=None):
+    """짧은 검색 제목보다 고유 품목·지역·작업 정보를 우선 보존한다."""
+    raw = PAGE_TITLE.get(path) or custom or f"{title} | 강산자원"
+    raw = " ".join(raw.split())
+    if "강산자원" not in raw:
+        raw += " | 강산자원"
+    return raw
+
+
+def meta_description(path, title, desc, fit):
+    """고유한 설명과 완결된 문장을 우선하고, 견적 안내를 끝에 둔다."""
+    import re
+    desc = PAGE_DESC.get(path) or desc
+    desc = " ".join(desc.split()).strip(" .")
+    if path == "index.html":
+        return desc + "."
+    # 기존 말미의 반복 CTA를 정리한다. 앞부분의 실제 지역/품목은 그대로 보존한다.
+    desc = re.sub(r"(?:서울·경기·인천(?: 수도권)?(?: (?:전 지역|출동|수거))?[,· ]*)?사진 ?무료 ?(?:가)?견적(?: 010-6338-4016)?[. ]*$", "", desc).strip(" ,·.")
+    suffix = "사진 무료견적." if ("서울·경기·인천" in desc or path.startswith(("local/", "areas/"))) else "서울·경기·인천 상담 · 사진 무료견적."
+    # 인스타 사례의 시작 문장("이사 폐기물 수거 실제 현장" 등)은 여러 사례에서 반복된다.
+    # 고유 사례 제목 또는 그 다음 구체적인 문장을 우선한다.
+    if path.startswith("cases/instagram/") and " 실제 현장. " in desc:
+        desc = desc.split(" 실제 현장. ", 1)[1].strip() or title
+        if len(desc) < 25:
+            desc = title + ". " + desc
+    limit = 84 - len(suffix) - 2
+    if len(desc) <= limit:
+        lead = desc
+    else:
+        sentences = re.split(r"(?<=[.!?])\s+", desc)
+        complete = []
+        for sentence in sentences:
+            if len(" ".join(complete + [sentence])) > limit:
+                break
+            complete.append(sentence)
+        if complete and len(" ".join(complete)) >= 22:
+            lead = " ".join(complete)
+        elif len(sentences[0]) <= 120:
+            # 문장 중간을 어색하게 자르지 않는다. 검색엔진의 표시 길이는 화면마다 달라진다.
+            lead = sentences[0]
+        else:
+            # 지나치게 긴 목록·한 문장은 페이지 고유 제목을 활용한 짧은 설명으로 대체.
+            kind = ("실제 작업사례" if path.startswith("cases/") else
+                    "비용과 방문수거 안내" if path.startswith(("items/", "services/", "local/", "areas/")) else
+                    "확인할 사항과 참고 안내")
+            lead = f"{title} — {kind}"
+    return f"{lead.rstrip(' .')}. {suffix}"

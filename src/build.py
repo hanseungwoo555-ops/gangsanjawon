@@ -651,13 +651,12 @@ def place_card_section(path):
 
 def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title=None,
          og_photo=None, og_sub=None, indexable=True, canonical=None, images=None, lead_thumb=True):
-    desc = PS.PAGE_DESC.get(path) or desc
-    full_title = fit(head_title or f"{title} | 강산자원", 40)
-    if not full_title.endswith("강산자원") and not full_title.startswith("강산자원"):
-        full_title = fit(title, 40 - len(" | 강산자원")) + " | 강산자원"
-    if len(desc) < 55:  # 설명이 너무 짧으면 검색 결과에서 정보가 부족해 제목과 상담 안내를 덧붙인다
-        desc = f"{desc.rstrip()} {title}. 강산자원 사진 무료 견적 010-6338-4016"
-    desc = fit(desc, 80)
+    full_title = PS.meta_title(path, title, head_title)
+    desc = PS.meta_description(path, title, desc, fit) if indexable else fit(PS.PAGE_DESC.get(path) or desc, 80)
+    canonical_url = canonical or url(path)
+    # 기존 noindex/외부 canonical 정책은 유지. OG와 canonical은 같은 대표 URL을 가리킨다.
+    if indexable and canonical_url != url(path):
+        raise ValueError(f"Indexable page with non-self canonical: {path}")
     og_key = "home" if path == "index.html" else re.sub(r"[^a-z0-9]+", "-", path.replace(".html", "").lower()).strip("-")
     if not og_photo and path != "index.html" and CASES:  # 대표 사진이 없는 페이지는 페이지마다 다른 실제 전후 사진을 쓴다
         pool = bright_cases()
@@ -675,14 +674,15 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         main += place_card_section(path)
         images = list(images or []) + [f"images/place-cards/{c[0]}.webp" for c in PLACE_CARDS[path][1]]
     ld = ld or []
+    business = business_ld()
     mod = lastmod_for(path, full_title, desc, main, head_html,
-                      json.dumps(ld, ensure_ascii=False, sort_keys=True).replace(TODAY, ""))
+                      json.dumps([business, *ld], ensure_ascii=False, sort_keys=True).replace(TODAY, ""))
     for item in ld:  # 구조화 데이터의 수정일도 실제 수정일로 맞춘다
         if isinstance(item, dict) and item.get("dateModified") == TODAY:
             item["dateModified"] = mod
     PAGES.append((path, title, desc, [og_rel] + ([thumb_rel] if thumb_rel else []) + (images or []), indexable))
     crumbs = crumbs or []
-    graph = [business_ld(), website_ld(), {
+    graph = [business, website_ld(), {
         "@type": "WebPage", "@id": url(path), "url": url(path), "name": full_title,
         "description": desc, "inLanguage": "ko-KR", "dateModified": mod,
         "primaryImageOfPage": {"@type": "ImageObject", "url": url(og_rel), "width": 1200, "height": 630},
@@ -692,6 +692,19 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     }]
     if crumbs:
         graph.append(crumbs_ld([("index.html", "홈")] + crumbs))
+    # FAQ/Service/Article 노드에는 페이지 고유 ID를 부여하고 WebPage와 관계를 연결한다.
+    for item in ld:
+        kind = item.get("@type")
+        if kind in ("FAQPage", "Article", "Service"):
+            item.setdefault("@id", url(path) + "#" + {"FAQPage": "faq", "Article": "article", "Service": "service"}[kind])
+            if kind == "Service":
+                item.setdefault("url", url(path))
+                item.setdefault("provider", {"@id": url("index.html") + "#business"})
+                item.setdefault("areaServed", business["areaServed"])
+            if kind == "FAQPage":
+                item.setdefault("url", url(path))
+                item.setdefault("inLanguage", "ko-KR")
+                item.setdefault("isPartOf", {"@id": url(path)})
     graph += ld
     cg, ct = content_group(path)
     ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -733,19 +746,21 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="{e(desc)}">
 <meta name="robots" content="{robots}">
-<link rel="canonical" href="{canonical or url(path)}">
-<meta property="og:type" content="{'article' if path.startswith(('guide/', 'daily/')) and not path.endswith('index.html') else 'website'}">
+<link rel="canonical" href="{e(canonical_url)}">
+<meta property="og:type" content="{'article' if any(item.get('@type') == 'Article' for item in ld) else 'website'}">
 <meta property="og:site_name" content="강산자원">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="{e(full_title)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{url(path)}">
+<meta property="og:url" content="{e(canonical_url)}">
 <meta property="og:image" content="{url(og_rel)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{e(title)} 작업 전후 - 강산자원">
+<meta property="og:image:alt" content="{e(title)} 관련 현장 사진 - 강산자원">
 {f'<meta property="og:image" content="{url(thumb_rel)}"><meta property="og:image:width" content="1000"><meta property="og:image:height" content="1000">' if thumb_rel else ''}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(full_title)}">
+<meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{url(og_rel)}">
 <meta name="thumbnail" content="{url(og_rel)}">
 <meta name="theme-color" content="#1c5a3e">
@@ -821,12 +836,14 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
       <ul>
         <li><a href="{B["kakao_channel"]}" target="_blank" rel="noopener" data-loc="하단">카카오톡 채널</a></li>
         <li><a href="{B["naver_place"]}" target="_blank" rel="noopener">네이버 플레이스</a></li>
-        <li><a href="{B["google_map"]}" target="_blank" rel="noopener">구글 지도</a></li>
+        <li><a href="{e(B["google_map"])}" target="_blank" rel="noopener">구글 지도</a></li>
+        {f'<li><a href="{e(B["kakao_map"])}" target="_blank" rel="noopener">카카오맵</a></li>' if B.get("kakao_map") else ""}
         <li><a href="{B["instagram"]}" target="_blank" rel="noopener">인스타그램</a></li>
         <li><a href="{B["daangn"]}" target="_blank" rel="noopener">당근 동네업체</a></li>
         {"".join(f'<li><a href="https://blog.naver.com/{bid}" target="_blank" rel="noopener">{e(nm)}</a></li>' for bid, nm in BLOGS)}
       </ul>
       <p style="margin-top:12px">강산자원 · 대표 {e(B["ceo"])} · 사업자등록번호 {e(B["biz_no"])}<br>{" / ".join(e(a + " " + b) for a, b in B["locations"])} · {e(B["phone"])}</p>
+      {f'<p>{e(B["license_info"])}</p>' if B.get("license_info") else ""}
       <p>© 강산자원</p>
     </div>
   </div>
@@ -894,8 +911,8 @@ def analytics_html():
 def business_ld():
     return {
         "@type": "LocalBusiness", "@id": url("index.html") + "#business",
-        "name": B["name"], "alternateName": B["name_en"],
-        "description": "서울·경기·인천 수도권 폐기물 수거·실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 잔재를 수거. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
+        "name": B["name"], "legalName": B["name"], "alternateName": B["name_en"],
+        "description": "대표 한성근의 강산자원은 서울·경기·인천 수도권 대형폐기물·가구 방문수거 및 실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 잔재를 수거. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
         "url": url("index.html"), "telephone": B["phone_intl"],
         "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
         "priceRange": "₩100,000~",
@@ -904,11 +921,11 @@ def business_ld():
         "employee": {"@type": "Person", "name": B["ceo"], "jobTitle": "대표"},
         "address": [{"@type": "PostalAddress", "addressRegion": a, "addressLocality": b, "addressCountry": "KR"} for a, b in B["locations"]],
         "areaServed": [{"@type": "AdministrativeArea", "name": n} for n in ("서울특별시", "경기도", "인천광역시")],
-        "knowsAbout": ["가구 1층 수거", "가전 수거", "이사 짐 수거", "유품정리", "쓰레기집 정리", "실내철거", "부분철거", "상가 원상복구 철거", "사무실 집기 철거"],
+        "knowsAbout": ["대형폐기물 방문수거", "가구 방문수거", "가전 수거", "이사 짐 수거", "유품정리", "쓰레기집 정리", "실내철거", "부분철거", "상가 원상복구 철거", "사무실 집기 철거"],
         "hasOfferCatalog": {"@type": "OfferCatalog", "name": "강산자원 서비스",
-                            "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": s["name"], "url": url(f"services/{s['slug']}.html")}} for s in SERVICES]},
-        "sameAs": [B["naver_place"], B["google_map"], B["google_kg"], B["daangn"], B["instagram"], B["kakao_channel"]] + [f"https://blog.naver.com/{bid}" for bid, _ in BLOGS],
-        "hasMap": [B["google_map"], B["naver_place"]],
+                            "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "@id": url(f"services/{s['slug']}.html") + "#service", "name": s["name"], "url": url(f"services/{s['slug']}.html")}} for s in SERVICES]},
+        "sameAs": [B[k] for k in ("naver_place", "google_map", "daangn", "instagram", "kakao_channel", "kakao_map") if B.get(k)] + [f"https://blog.naver.com/{bid}" for bid, _ in BLOGS],
+        "hasMap": [B[k] for k in ("google_map", "naver_place", "kakao_map") if B.get(k)],
         "paymentAccepted": "현금, 계좌이체",
         "contactPoint": {"@type": "ContactPoint", "telephone": B["phone_intl"], "contactType": "customer service",
                          "availableLanguage": "ko",
@@ -928,7 +945,11 @@ def crumbs_ld(crumbs):
 
 
 def faq_ld(faqs):
-    return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faqs]}
+    unique = {}
+    for q, a in faqs:  # 동일 질문은 보이는 첫 답변 기준으로 한 번만 마크업
+        if q.strip() and a.strip():
+            unique.setdefault(q, a)
+    return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in unique.items()]}
 
 
 def head(title, lead="", eyebrow=""):
@@ -1670,7 +1691,7 @@ def build_home():
 </section>
 """
     page(p, "강산자원", "서울·경기·인천 가정집 폐기물·가구 방문수거, 이사 폐기물, 유품정리·실내철거 30년 강산자원. 집 안에서 꺼내 분해해 수거, 사진 무료 견적 010-6338-4016",
-         main, head_title="강산자원 | 서울·경기 폐기물 수거 업체 · 가구 방문수거",
+         main, head_title=PS.PAGE_TITLE["index.html"],
          ld=[faq_ld(C.ANXIETY_FAQS + C.BOOKING_FAQS), {"@type": "ItemList", "name": "강산자원 현장 기록과 안내",
              "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": url(l), "name": t, "image": url(th)} for i, (l, t, _, th) in enumerate(feats)]}],
          og_photo=case_photo(hero["id"]), og_sub="수거·실내철거 30년. 사진 무료 견적, 100% 예약제.",
@@ -2335,8 +2356,20 @@ def build_videos():
   <div class="videos">{cards}</div>
   <div class="btn-row" style="margin-top:28px"><a class="btn btn-ghost" href="{B['instagram']}" target="_blank" rel="noopener">인스타그램에서 전체 보기</a></div>
 </div></section>"""
-    vids = [{"@type": "VideoObject" if v["video"] else "ImageObject", "name": insta_title(v), "description": v["caption"][:300],
-             "thumbnailUrl": url(f"images/insta/{v['code']}.jpg"), "uploadDate": v["date"], "contentUrl": v["url"], "embedUrl": v["url"] + "embed/"} for v in INSTA]
+    vids = []
+    for v in INSTA:
+        title = insta_title(v)
+        thumb = url(f"images/insta/{v['code']}.jpg")
+        lines = [ln.strip() for ln in v["caption"].splitlines() if ln.strip() and not ln.strip().startswith("#")]
+        description = " ".join(lines[1:])[:150] or title  # 카드에 표시된 글만 사용
+        if v["video"]:
+            vids.append({"@type": "VideoObject", "@id": url(p) + "#video-" + v["code"],
+                         "name": title, "description": description, "thumbnailUrl": thumb,
+                         "uploadDate": v["date"], "url": v["url"], "embedUrl": v["url"] + "embed/",
+                         "publisher": {"@id": url("index.html") + "#business"}})
+        else:
+            vids.append({"@type": "ImageObject", "name": title, "description": description,
+                         "contentUrl": thumb, "url": v["url"]})
     page(p, "현장 영상", "강산자원 인스타그램 현장 영상: 유품정리, 이사 짐 정리, 가구·가전 수거, 철거 등 실제 작업 모습.",
          main, head("현장 영상", "실제 작업 현장을 영상으로 보여드립니다."), crumbs=[(p, "현장 영상")], ld=vids,
          og_photo=os.path.join(DATA, "insta_img", INSTA[0]["code"] + ".jpg"), og_sub="유품정리·이사 짐·가구 수거 현장 영상")
@@ -3440,13 +3473,14 @@ def build_misc():
     reviews = "".join(f'<blockquote class="review"><p>{e(t)}</p><footer>네이버 플레이스 후기, {e(k)}</footer></blockquote>' for k, t in C.NAVER_REVIEWS)
     reviews += "".join(f'<blockquote class="review"><p>{e(t)}</p><footer>당근 동네업체 후기, {e(k)}</footer></blockquote>' for k, t in C.REVIEWS)
     page(p, "고객 후기", f"강산자원 고객 후기. 네이버 플레이스 평점 {B['naver_rating']}, 네이버 플레이스·당근 동네업체에 고객들이 남긴 후기를 원문 그대로 옮겼습니다.",
-         f"""<section class="section"><div class="wrap"><div class="prose" style="margin-bottom:24px"><p class="note"><strong>네이버 플레이스 평점 {B['naver_rating']} · 당근 동네업체 평점 {B['daangn_rating'][0]} (후기 {B['daangn_rating'][1]}개)</strong> (2026년 12월 11일 확인)</p><p>네이버 플레이스와 당근 동네업체에 고객이 남긴 후기 중 일부를 원문 그대로 옮겼습니다. 작성자 닉네임과 프로필 사진은 싣지 않았습니다.</p></div><div class="reviews">{reviews}</div>
+         f"""<section class="section"><div class="wrap"><div class="prose" style="margin-bottom:24px"><p class="note"><strong>{e(C.REVIEW_SUMMARY)}</strong></p><p>네이버 플레이스와 당근 동네업체에 고객이 남긴 후기 중 일부를 원문 그대로 옮겼습니다. 작성자 닉네임과 프로필 사진은 싣지 않았습니다.</p></div><div class="reviews">{reviews}</div>
 <div class="btn-row" style="margin-top:28px"><a class="btn btn-ghost" href="{B['daangn']}" target="_blank" rel="noopener">당근에서 후기 더 보기</a><a class="btn btn-ghost" href="{B['naver_place']}" target="_blank" rel="noopener">네이버 플레이스 리뷰 보기</a><a class="btn btn-ghost" href="{B['google_map']}" target="_blank" rel="noopener">구글 지도 리뷰 보기</a></div></div></section>""",
          head("고객 후기", "강산자원에 작업을 맡긴 고객분들이 남겨주신 이야기입니다."), crumbs=[(p, "고객 후기")], og_sub="당근·네이버 플레이스 고객 후기")
 
     p = "contact.html"
     rows = [("대표전화", B["phone"]), ("카카오톡", "카카오톡 채널 ‘강산자원’ (사진 보내기 가능)"), 
-            ("상담 시간", B["hours"]), ("작업", B["work_policy"]), ("출동 지역", B["area"])]
+            ("상담 시간", B["hours"]), ("작업", B["work_policy"]), ("출동 지역", B["area"]),
+            ("사업자 소재지 (공개 범위)", " · ".join(a + " " + b for a, b in B["locations"]))]
     visit_notice = """<section aria-labelledby="visit-measurement">
   <h2 id="visit-measurement">방문 통계 안내</h2>
   <p>강산자원은 어떤 페이지에서 문의 버튼을 찾는지 살펴보기 위해 Google 애널리틱스로 페이지 방문과 전화·카카오톡 버튼 클릭을 측정합니다. 이 기능은 방문 통계용 쿠키를 사용할 수 있습니다.</p>
@@ -3455,7 +3489,7 @@ def build_misc():
 </section>""" if C.ANALYTICS.get("ga4") else ""
     page(p, "연락처", "강산자원 대표전화 010-6338-4016, 카카오톡 채널 ‘강산자원’. 24시간 상담, 연중무휴. 작업은 100% 예약제.",
          f"""<section class="section"><div class="wrap split"><div class="prose">{sheet(rows, title="연락처", sub="24시간 상담")}
-  <h2>상담과 사진 견적</h2><p>상담은 대표전화로, 사진 견적은 <a href="sms:{B["phone"].replace("-", "")}">문자</a>나 카카오톡으로 문의하실 수 있습니다. 사진으로 무료 가견적을 안내하고 최종 견적은 현장 조건을 확인한 뒤 확정합니다. 서울·경기·인천에서 예약한 일정에 방문합니다.</p>{visit_notice}</div>
+  <h2>상담과 사진 견적</h2><p>상담은 대표전화로, 사진 견적은 <a href="sms:{B["phone"].replace("-", "")}">문자</a>나 카카오톡으로 문의하실 수 있습니다. 사진으로 무료 가견적을 안내하고 최종 견적은 현장 조건을 확인한 뒤 확정합니다. 서울·경기·인천에서 예약한 일정에 방문합니다.</p><p><a href="{e(B["google_map"])}" target="_blank" rel="noopener">공식 구글 지도</a> · <a href="{e(B["naver_place"])}" target="_blank" rel="noopener">네이버 플레이스</a></p>{visit_notice}</div>
 <aside class="aside">{cta_card()}</aside></div></section>""",
          head("연락처", "전화로 상담받거나 카카오톡·문자로 사진을 보내 무료 가견적을 받으실 수 있습니다."), crumbs=[(p, "연락처")],
          ld=[{"@type": "ContactPage", "name": "강산자원 연락처", "url": url(p)}], og_sub="010-6338-4016 · 카카오톡 ‘강산자원’")
