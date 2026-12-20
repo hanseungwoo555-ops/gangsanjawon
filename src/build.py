@@ -959,9 +959,10 @@ def head(title, lead="", eyebrow=""):
     return f'<h1>{e(title)}</h1>' + (f'<p>{e(lead)}</p>' if lead else '')
 
 
-def img(path_from, src, alt, w=900, h=1200, lazy=True, cls=""):
+def img(path_from, src, alt, w=900, h=1200, lazy=True, cls="", priority=""):
     attrs = f' class="{cls}"' if cls else ""
     attrs += ' loading="lazy"' if lazy else ""
+    attrs += f' fetchpriority="{priority}"' if priority else ""
     return f'<img{attrs} src="{rel(path_from, src)}" alt="{e(alt)}" width="{w}" height="{h}" decoding="async">'
 
 
@@ -1498,8 +1499,8 @@ def hero_rotator(p, picks):
     """홈 첫 화면 전후 비교. 여러 현장이 몇 초마다 바뀐다(손으로 막대를 움직이면 잠시 멈춤)."""
     pairs = "".join(
         f'<div class="ba-pair{" on" if i == 0 else ""}" data-cap="{e(c["title"])}">'
-        f'{img(p, c["after"], c["title"] + " 작업 후", lazy=i > 0)}'
-        f'{img(p, c["before"], c["title"] + " 작업 전", lazy=i > 0, cls="ba-before")}</div>'
+        f'{img(p, c["after"], c["title"] + " 작업 후", lazy=i > 0, priority="high" if i == 0 else "low")}'
+        f'{img(p, c["before"], c["title"] + " 작업 전", lazy=i > 0, cls="ba-before", priority="auto" if i == 0 else "low")}</div>'
         for i, c in enumerate(picks))
     dots = "".join(f'<button type="button" aria-label="{i + 1}번째 현장: {e(c["title"])}"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i, c in enumerate(picks))
     return f"""<figure class="hero-photo">
@@ -1518,14 +1519,24 @@ def home_pickup_nav():
     return """<nav class="home-pickup-nav" aria-labelledby="home-pickup-title">
       <h2 id="home-pickup-title">어떤 짐을 치우시나요?</h2>
       <ul class="home-pickup-grid">
-        <li><a class="pickup-tile" href="services/moving.html"><b>이사 전 남은 짐</b><span>가구·가전 한꺼번에</span></a></li>
+        <li class="pickup-group"><b>이사·이민 전후 짐정리</b><div class="home-pickup-links">
+          <a href="services/moving.html#moving-after">이사 후 짐 수거</a><a href="services/emigration.html#emigration-after">이민 후 집 정리</a>
+        </div></li>
         <li class="pickup-group"><b>사무실·학원 정리</b><div class="home-pickup-links">
-          <a href="services/office.html#office-case-choices">사무실</a><a href="services/academy-clearout.html">학원</a>
+          <a href="services/office.html#office-closure">사무실 폐업</a><a href="services/academy-clearout.html">학원</a>
         </div></li>
         <li class="pickup-group"><b>안마의자·매트리스</b><div class="home-pickup-links">
           <a href="items/sofa.html#massage-chair">안마의자 수거</a><a href="items/mattress.html">매트리스 한 장 수거</a>
         </div></li>
         <li><a class="pickup-tile" href="services/stair-carry.html"><b>엘리베이터 없는 집</b><span>계단 수거 안내</span></a></li>
+        <li class="pickup-group"><b>장롱·소파</b><div class="home-pickup-links">
+          <a href="items/wardrobe.html#wardrobe-built-in">장롱 수거</a><a href="items/sofa.html#sofa-pickup">소파 수거</a>
+        </div></li>
+        <li class="pickup-group"><b>책·화환 수거</b><div class="home-pickup-links">
+          <a href="items/books.html">책 대량 수거</a><a href="items/wreath.html">행사 화환 수거</a>
+        </div></li>
+        <li><a class="pickup-tile" href="services/business.html#interior-leftovers"><b>인테리어 후 폐기물 수거</b><span>마대·폐목재·잔재 견적</span></a></li>
+        <li><a class="pickup-tile" href="items/office-furniture.html"><b>사무실 책상·의자 수거</b><span>폐업·이전 집기만 정리</span></a></li>
       </ul>
     </nav>"""
 
@@ -1762,6 +1773,39 @@ SERVICE_SCENARIO_FEATURES = {
 }
 
 
+# 고객이 실제 문의하는 상황별 방문수거 안내 (기존 페이지와 사례를 유지).
+PRIORITY_SERVICES = {
+    "moving": ("moving-after", "이사 끝난 뒤 남은 짐과 폐가구도 수거하나요?",
+        "이삿짐센터가 떠난 다음 남은 장롱·소파·매트리스·가전, 책과 생활짐을 정리할 수 있습니다. 집 안에 남은 물건과 이미 밖에 놓인 물건을 구분해 사진을 보내 주세요. 집 인도일이나 열쇠 반납일, 층수·엘리베이터 유무를 함께 알려 주시면 방문 범위와 견적을 안내합니다.",
+        (("detail/gangnam-nonhyeon-after-move-leftovers", "강남구 논현2동 — 이사 후 1층에 남은 석고보드와 봉투 짐 정리"), ("detail/apartment-move-out-whole-house", "아파트 이사 짐 정리 전후")),
+        (("items/books.html","이사 후 책 대량 수거"),("items/wardrobe.html","장롱 해체 수거"),("items/sofa.html","소파 수거"),("items/mattress.html","매트리스 한 장 수거")),
+        [("이사 후 짐 몇 점만 남아도 수거하나요?", "네. 버릴 짐의 종류와 수량을 사진으로 보여 주세요. 반출 조건과 기본 배차비를 고려해 개별 견적을 안내합니다. 이삿짐 배송 서비스는 아닙니다.")]),
+    "emigration": ("emigration-after", "이민·해외 출국 후 한국에 남은 집 짐정리",
+        "이민을 이미 떠난 뒤에도 국내 집에 남겨 버릴 가구·가전·책과 생활짐을 상담합니다. 현장 출입 권한이 있는 가족 또는 대리인, 남길 물건과 버릴 물건의 목록을 사전에 확인합니다. 집 인도일과 방문 가능한 시간, 방별 사진을 보내 주세요. 해외 운송이나 해외 집 정리가 아닌 국내 방문수거입니다.",
+        (("detail/yongsan-seobinggo-apartment-emigration-whole-house-clear", "용산구 서빙고로 — 출국 전 집 전체, 5명 약 4시간 작업(실제 사례)"), ("detail/books-stacks-empty-bookcase-clear","영등포구 여의동 — 수백 권 책과 책장 수거(도서 정리 관련 사례)")),
+        (("items/books.html","책 대량 수거"),("services/moving.html#moving-after","국내 이사 후 짐 정리")),
+        [("해외에 있어도 남은 국내 집 짐을 정리할 수 있나요?", "출입 권한이 있는 대리인과 사전에 수거 목록·남길 물건·방문 시각을 협의합니다. 작업 후 사진 확인을 상담할 수 있습니다. 해외 운송은 하지 않습니다.")]),
+    "business": ("interior-leftovers", "인테리어 공사 후 남은 폐기물만 방문수거",
+        "공사가 끝나고 이미 떼어 놓은 장판·목재·판재·마대 등 잔재를 정리해야 한다면 현장 사진을 보내 주세요. 마대 내용물과 수량, 긴 자재의 규격, 층수와 화물 엘리베이터, 주차·적재 동선을 확인해 수거 가능 품목과 견적을 별도로 안내합니다. 고정된 시설을 철거하는 일과 이미 나온 폐기물을 수거하는 일은 견적 범위가 다릅니다. 유해물질 등 별도 처리 기준이 필요한 품목은 일반 폐기물과 섞지 말고 먼저 알려 주세요.",
+        (("detail/gangnam-office-interior-waste","강남구 사무실 — 마대·관 형태 자재를 내려 차량에 적재한 기록"), ("detail/gangnam-nonhyeon-after-move-leftovers","강남구 논현2동 — 1층에 남겨진 석고보드·봉투 짐 정리")),
+        (("services/demolition.html","시설 해체·실내철거 안내"),("column/construction-waste.html","공사 폐기물 종류 및 견적 기준")),
+        [("인테리어가 끝난 뒤 마대와 폐목재만 수거할 수 있나요?", "철거 없이 이미 분리된 잔재만 수거하는 견적을 상담합니다. 마대의 개수뿐 아니라 내용물과 무게, 자재 종류, 엘리베이터와 차량 접근 조건에 따라 비용과 가능 여부가 달라집니다.")]),
+    "office": ("office-closure", "사무실 폐업 후 책상·의자만 수거할 수 있나요?",
+        "네. 사무실 폐업이나 이전 후 회의용 테이블, 사무용 책상·의자·캐비닛처럼 남은 집기만 정리할 수 있습니다. 책상과 의자 각각의 개수, 대형 회의 테이블의 규격과 분리 가능 여부, 건물 층수와 화물 엘리베이터, 관리실 반출 허용 시간을 알려 주세요. 임대 집기와 보관 서류·컴퓨터 저장장치는 미리 구분해 주세요. 집기 수거와 고정 시설 철거·원상복구는 별도 범위입니다.",
+        (("detail/office-desk-chair-monitor-clear","강남구 도곡동 — 이전 전 책상·의자·모니터와 수납장 정리"),("detail/office-desks-chairs-cables-clear","서초구 양재동 — 책상·의자·전선 등 사무실 집기 정리"),("detail/jongno-office-closure-warehouse-mixed-waste-pickup","종로구 — 실제 폐업 후 창고 폐목재·철제 프레임·상자 수거")),
+        (("items/office-furniture.html","사무실 책상·의자 수거 견적"),("items/books.html","사무실 책·서류 묶음 수거"),("services/store.html","고정 시설 철거·원상복구 범위")),
+        [("폐업 후 책상 10개와 의자 20개처럼 수량이 많으면 어떻게 견적을 받나요?", "책상·의자를 각각 세어 전체 사진과 대표 제품 사진을 보내 주세요. 정확한 규격, 통로와 화물 엘리베이터, 건물 반출 시간대에 따라 방문 가능 여부와 비용을 안내합니다. 수량만으로 고정 가격을 정하지 않습니다.")]),
+}
+
+def priority_service_html(path, slug):
+    if slug not in PRIORITY_SERVICES:
+        return ""
+    anchor, title, answer, records, links, _ = PRIORITY_SERVICES[slug]
+    case_links = "".join(f'<li><a href="{rel(path, specific_case_url(key))}">{e(label)}</a></li>' for key, label in records)
+    related = " · ".join(f'<a href="{rel(path,dest)}">{e(label)}</a>' for dest,label in links)
+    return f'<section aria-labelledby="{anchor}"><h2 id="{anchor}">{e(title)}</h2><p>{e(answer)}</p><h3>실제 작업 기록</h3><ul>{case_links}</ul><p>{related}</p><p><a href="{rel(path,"estimate.html")}">사진 무료 견적과 예약 방법</a></p></section>'
+
+
 def build_services():
     p = "services/index.html"
     items = "".join(
@@ -1799,7 +1843,7 @@ def build_services():
         )
         context_link = link_cards(p, [MATTRESS_LINK]) if s["slug"] == "small" else ""
         if s["slug"] == "moving":
-            context_link = '<p>출국 전이라면 <a href="emigration.html">이민정리</a>, 원룸 계약 종료가 다가오면 <a href="studio-moveout.html">원룸·오피스텔 퇴거 짐 수거</a>를 확인하세요.</p>'
+            context_link = '<p>출국 전후라면 <a href="emigration.html">이민 전후 국내 집 정리</a>, 원룸 계약 종료가 다가오면 <a href="studio-moveout.html">원룸·오피스텔 퇴거 짐 수거</a>를 확인하세요.</p>'
         if s["slug"] == "household":
             context_link = '<p>승강기가 없거나 가구가 들어가지 않나요? <a href="stair-carry.html">빌라 계단 수거와 실제 작업 전후 사진</a>을 확인하세요.</p>'
         if s["slug"] in ("store", "office"):
@@ -1809,7 +1853,7 @@ def build_services():
             early = early_case_panel(p, featured, title=title, intro=explanation, checks=checks)
             rel_items = [i for i in ITEMS if i["slug"] in item_slugs]
         if s["slug"] == "emigration":
-            summary = "이민이나 해외 발령 전, 국내 집에 남겨 버릴 가구·가전과 생활짐을 서울·경기·인천에서 방문 수거합니다. 해외 이삿짐 운송은 하지 않으며, 짐 사진과 퇴거 일정을 받으면 방문 가능 여부와 견적을 안내합니다."
+            summary = "이민이나 해외 발령 전후, 국내 집에 남겨 버릴 가구·가전과 생활짐을 서울·경기·인천에서 방문 수거합니다. 해외 이삿짐 운송은 하지 않으며, 짐 사진과 퇴거 일정을 받으면 방문 가능 여부와 견적을 안내합니다."
             context_link = '<p>국내 이사나 일반 퇴거라면 <a href="moving.html">이사 짐 수거 안내</a>를 확인하세요.</p>'
             early = early_case_panel(
                 p, featured,
@@ -1862,7 +1906,7 @@ def build_services():
             "appliances": [("TV·와인셀러·전자레인지도 가구와 같이 수거하나요?", "네. TV·와인셀러(와인냉장고)·전자레인지와 소파·TV장·화장대 같은 가구를 한 번에 맡기실 수 있습니다. 벽걸이·빌트인 제품은 설치 상태가 보이는 사진도 보내 주세요.")],
             "office": [("사무실 폐업 때 박스·종이·플라스틱·사무용품도 수거하나요?", "네. 종이와 플라스틱이 담긴 박스, 빈 상자, 문구류·파일철 등 사무용품을 수거합니다. 책상·의자·캐비닛이 함께 있으면 같이 맡기실 수 있고, 사무 가구 없이 박스만 있어도 견적을 안내합니다. 예를 들어 박스가 20개 정도라면 상자 전체와 내용물 사진, 크기, 층수와 엘리베이터 유무를 보내 주세요. 개인정보가 있는 문서와 저장장치는 미리 따로 챙겨 주세요.")],
         }.get(s["slug"], [])
-        faqs = pickup_faqs + faqs
+        faqs = PRIORITY_SERVICES.get(s["slug"], ("", "", "", (), (), []))[-1] + pickup_faqs + faqs
         pickup_links = {
             "household": (("items/storage-furniture.html", "키큰장·TV장·화장대·전신거울"), ("items/mattress.html", "프레임 없이 매트리스 한 장 수거"), ("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "실제 가구·가전 혼합 수거 전후")),
             "office": (("items/office-furniture.html", "사무 가구·박스·사무용품 수거 안내"), ("column/office.html", "사무실 정리·비용·현장 사례")),
@@ -1885,6 +1929,7 @@ def build_services():
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> {e(summary)}</p>
+      {priority_service_html(p, s["slug"])}
       <h2>이런 경우라면 맡겨주세요</h2>
       <ul class="checklist">{sits}</ul>
       <h2>{e(s['name'])}, 왜 어려울까요</h2>
@@ -2068,10 +2113,59 @@ def build_mattress():
          images=imgs, lead_thumb=False)
 
 
+PRIORITY_ITEM_LINKS = [
+    ("items/books.html", "책·헌책 대량 방문수거", "이사·이민·폐업 후 책과 책장 정리"),
+    ("items/wreath.html", "행사 후 화환 방문수거", "화환과 받침대, 방문 일정 상담"),
+]
+
+PRIORITY_ITEMS = [
+    ("books", "책·헌책 대량 방문수거 비용",
+     "이사·이민이나 서재 정리로 책이 수백 권 이상 쌓였다면 집 안에서 책과 책장까지 함께 방문수거를 상담할 수 있습니다. 서울·경기·인천에서 사진 무료견적을 안내합니다.",
+     [("책 양을 확인하는 방법","책장 몇 칸을 채웠는지, 책이 쌓인 높이, 박스나 묶음의 개수와 크기를 알려 주세요. 책은 부피 대비 무게가 커서 수량뿐 아니라 층수, 엘리베이터, 반출 동선도 중요합니다. 책장까지 버릴 경우 별도 사진을 보내 주세요."),
+      ("헌책 직접 배출과 방문수거의 차이","직접 분리배출할 수 있는 종이류는 거주지 지자체의 최신 종이류 배출 기준을 확인하세요. 책의 재질과 오염 여부에 따라 다를 수 있습니다. 대량이라 집 밖까지 직접 내기 어렵다면 방문수거를 상담하세요. 강산자원은 폐기 목적의 정리·수거를 안내하며 중고책 매입이나 문서 파쇄 서비스로 안내하지 않습니다."),
+      ("무료견적 사진 보내는 방법","책장 전체와 책 더미, 박스·묶음 수량, 함께 맡길 가구의 각각 한 장씩 사진을 보내 주세요. 동네·층수·엘리베이터 유무, 희망 날짜와 남길 물건도 알려 주세요. 개인정보가 들어 있는 문서와 중요한 자료는 따로 챙겨 주세요.")],
+     [("책 1,000권 이상도 방문수거하나요?","대량 도서 정리도 상담합니다. 실제 약 1,500권을 정리한 기록이 있으며, 물량과 이동 조건에 따라 필요한 인원과 일정이 달라집니다."),
+      ("책만 버리고 책장은 남길 수 있나요?","네. 책과 책장을 구분해 원하는 수거 범위를 알려 주세요."),("헌책 수거 비용은 얼마인가요?","기본 배차비 10만원부터이며 책 수거의 고정 가격이 아닙니다. 수량·무게와 층수, 동선을 사진으로 확인해 견적을 안내합니다."),
+      ("이민이나 사무실 폐업 뒤 서류와 책도 함께 정리하나요?","책과 서류 묶음, 파일철 등 정리를 상담합니다. 보관할 자료나 개인정보 문서는 미리 분리해 주세요. 보안 파쇄 서비스로 안내하지 않습니다.")],
+     [("instagram/ig-books-1500-bookshelves","약 1,500권 — 책장 두 개를 비운 실제 도서 정리"),("detail/books-stacks-empty-bookcase-clear","영등포구 여의동 — 수백 권 책과 원목 책장 수거"),("detail/office-corridor-books-documents","서초구 서초동 — 사무실 책·서류·상자 정리")],
+     "books-stacks-empty-bookcase-clear","storage-furniture","books"),
+    ("wreath", "행사 후 화환 방문수거 비용·예약",
+     "개업·행사 종료 후 로비나 출입구에 남은 대형 화환과 받침대의 수거를 상담합니다. 서울·경기·인천에서 수량과 장소, 희망 시간을 확인해 사진 무료견적을 안내합니다.",
+     [("화환 수거 비용을 정하는 조건","화환의 수량·받침대 구조·크기, 현재 놓인 층수, 건물 출입과 엘리베이터·차량 접근 여부를 확인합니다. 기본 배차비 10만원부터이며 화환 한 개당 정액 요금은 아닙니다."),
+      ("화환을 직접 버리는 방법과 방문수거","꽃·받침대·철사·플라스틱 등 재질이 섞여 있으므로 임의로 한꺼번에 배출하지 말고 관할 지자체 및 건물 관리 기준을 확인하세요. 꽃집이나 행사 주최 측이 회수하기로 한 화환은 먼저 확인하고, 남은 화환은 방문수거를 상담할 수 있습니다."),
+      ("행사 종료 시간에 맞추는 사진 견적","화환 각각 한 장씩과 전체 수량·받침대 사진, 지역·층수·엘리베이터 유무, 행사 종료 시간과 건물 출입 가능 시간을 보내 주세요. 사람이 오가는 로비라면 반출 가능 시간도 함께 알려 주세요. 당일·야간은 배차와 건물 조건에 따라 달라집니다.")],
+     [("화환 3개 정도도 수거하나요?","수량이 적은 경우도 상담합니다. 실제 성북구 장위동에서 화환 3개와 받침대를 수거한 기록이 있습니다."),
+      ("행사가 밤에 끝나도 방문할 수 있나요?","저녁·공휴일 밤 및 당일 요청은 배차와 출입 조건이 맞을 때 예약 가능합니다. 날짜와 행사 종료 시간을 알려 주세요."),
+      ("화환 비용은 개수당 고정인가요?","아닙니다. 기본 배차비 10만원부터이며 수량·구조와 작업 동선에 따라 개별 견적을 안내합니다."),
+      ("로비에서 밖까지 옮기는 것과 수거는 같은 작업인가요?","요청에 따라 범위를 구분합니다. 건물 밖 지정 위치까지 정리하는 작업인지, 화환과 받침대를 방문수거하는 작업인지 견적 단계에서 확인합니다.")],
+     [("detail/night-event-wreath-same-day-pickup","성북구 장위동 — 밤 9시 화환 3개와 받침대 당일 수거(1명·30분 이내)"),("detail/eunpyeong-jingwan-flower-wreath","은평구 진관동 — 로비의 화환을 건물 밖 지정 장소까지 옮긴 기록(처리 완료 사례 아님)")],
+     "night-event-wreath-same-day-pickup","plants","plants"),
+]
+
+def build_priority_items():
+    for slug,title,lead,sections,faq,records,cover,parent,column in PRIORITY_ITEMS:
+        p = f"items/{slug}.html"
+        body = "".join(f'<h2>{e(h)}</h2><p>{e(t)}</p>' for h,t in sections)
+        actual = "".join(f'<li><a href="{rel(p,specific_case_url(key))}">{e(label)}</a></li>' for key,label in records)
+        d = CDT.DETAIL[cover]
+        photos = [x["src"] for x in DETAIL_PHOTOS[cover]]
+        main = f"""<section class="section"><div class="wrap split"><article class="prose">
+        <p class="note"><strong>요약</strong> {e(lead)}</p>
+        <div class="btn-row">{btn_kakao()}{btn_call()}</div>{body}
+        <h2>실제 작업 기록</h2><ul>{actual}</ul><div class="cases">{detail_card(p,d)}</div>
+        <p><a href="../price.html">폐기물 수거 비용 기준</a> · <a href="../estimate.html">사진 무료견적과 예약 절차</a></p>
+        <h2>자주 묻는 질문</h2>{faq_html(faq,open_first=True)}
+        <p><a href="{parent}.html">관련 품목 안내</a> · <a href="../column/{column}.html">직접 배출 및 정리 방법 칼럼</a></p>
+        </article><aside class="aside">{cta_card()}</aside></div></section>"""
+        page(p,title,lead,main,head(title,"서울·경기·인천 방문수거 · 사진 무료견적"),
+             crumbs=[("items/index.html","품목별 안내"),(p,title)],
+             ld=[{"@type":"Service","name":title,"description":lead,"provider":{"@id":url("index.html")+"#business"},"areaServed":[{"@type":"AdministrativeArea","name":n} for n in ("서울특별시","경기도","인천광역시")]},faq_ld(faq)],
+             og_photo=detail_pair(d), og_sub="실제 수거 기록 · 사진 무료견적",images=photos,lead_thumb=False)
+
 def build_items():
     p = "items/index.html"
     topic_index = "<ul>" + "".join(f'<li><a href="{rel(p, f"items/{x[0]}.html")}#{x[1]}">{e(x[2])}</a></li>' for x in [*PU.TOPICS, *PD.EXTRA]) + "</ul>"
-    topic_index = link_cards(p, [MATTRESS_LINK]) + topic_index
+    topic_index = link_cards(p, [MATTRESS_LINK, *PRIORITY_ITEM_LINKS]) + topic_index
     page(p, "품목별 안내", "장롱, 서랍장·책장·수납장, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 수거하는 방법과 주의할 점.",
          f'<section class="section"><div class="wrap">{link_cards(p, [("items/" + i["slug"] + ".html", i["name"], i["sub"]) for i in ITEMS])}<div class="prose"><h2>품목별 수거 비용과 버리는 방법</h2>{topic_index}</div></div></section>',
          head("품목별 안내", "물건을 고르면 옮기는 방법과 주의할 점, 비슷한 작업사례가 나옵니다."),
@@ -2101,6 +2195,14 @@ def build_items():
         pickup_sections, pickup_faqs = pickup_item_sections(p, it["slug"])
         specific_sections, specific_faqs = detailed_item_sections(p, it["slug"])
         mattress_card = link_cards(p, [MATTRESS_LINK]) if it["slug"] == "bed-mattress" else ""
+        if it["slug"] in ("storage-furniture", "office-furniture"):
+            mattress_card += link_cards(p, [PRIORITY_ITEM_LINKS[0]])
+        if it["slug"] == "plants":
+            mattress_card += link_cards(p, [PRIORITY_ITEM_LINKS[1]])
+        if it["slug"] == "wardrobe":
+            mattress_card += '<h2>장롱 한 통만 방문수거하려면</h2><p>일반 장롱 한 통부터 여러 통의 장롱, 붙박이장 해체까지 사진으로 견적을 상담합니다. 문짝 수·통수, 벽 고정 상태와 남겨야 할 마감, 계단·엘리베이터를 알려 주세요. 미리 분해해 밖에 내놓을 필요는 없습니다. <a href="#wardrobe-built-in">장롱·붙박이장 수거 비용과 실제 해체 사례</a></p>'
+        if it["slug"] == "sofa":
+            mattress_card += '<h2>소파 한 개만 방문수거하려면</h2><p>1인용·3인용·4인용, 코너형·카우치형, 리클라이너 등 제품의 전체 사진과 규격, 분리할 수 있는 부분, 동네·층수·엘리베이터를 알려 주세요. 큰 소파를 미리 밖에 내놓지 않아도 반출 조건을 확인해 견적을 안내합니다. <a href="#sofa-pickup">소파 수거 비용과 실제 작업사례</a></p>' 
         # 새 상세 FAQ와 기존 FAQ를 모두 유지하되 같은 질문은 중복 렌더링하지 않는다.
         item_faqs = [f for f in item_faqs if f[0] not in {q for q, _ in pickup_faqs}]
         iq = QA.ITEM_QA.get(it["slug"])
@@ -2146,6 +2248,7 @@ def build_items():
              ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(pickup_faqs + specific_faqs + item_faqs)],
              og_photo=case_photo(cs[0]["id"], "before") if cs else None, og_sub=it["sub"], images=case_imgs(cs))
     build_mattress()
+    build_priority_items()
 
 
 # ---------------------------------------------------------------- 작업사례
@@ -2472,6 +2575,8 @@ def build_case_details():
       {pickup_topic_links(p, case="detail/" + d["slug"])}
       {detailed_item_links(p, case="detail/" + d["slug"])}
       {link_cards(p,[MATTRESS_LINK]) if "매트리스" in d["title"] else ""}
+      {link_cards(p,[PRIORITY_ITEM_LINKS[0]]) if d["slug"] in ("books-stacks-empty-bookcase-clear","office-corridor-books-documents") else ""}
+      {link_cards(p,[PRIORITY_ITEM_LINKS[1]]) if d["slug"] in ("night-event-wreath-same-day-pickup","eunpyeong-jingwan-flower-wreath") else ""}
       {link_cards(p, links)}
     </article>
     <aside class="aside">{cta_card()}</aside>
@@ -2983,6 +3088,8 @@ def build_columns(topic_kws, rcol=()):
         pickup_column_links = pickup_topic_links(p, column=t["slug"])
         if t["slug"] == "mattress-bed":
             pickup_column_links = link_cards(p, [MATTRESS_LINK]) + pickup_column_links
+        if t["slug"] in ("books","plants"):
+            pickup_column_links = link_cards(p,[PRIORITY_ITEM_LINKS[0 if t["slug"] == "books" else 1]]) + pickup_column_links
         pickup_column_nav = f'<h2>방문수거 비용 기준과 해당 품목의 실제 사례</h2>{pickup_column_links}' if pickup_column_links else ""
         q = QA.QA.get(t["slug"])
         emigration_link = '<p>해외 이사를 앞두셨다면 <a href="../services/emigration.html">이민정리 서비스와 실제 집 비우기 사례</a>를 확인하세요.</p>' if t["slug"] == "moving" else ""
@@ -3682,7 +3789,7 @@ def build_misc():
             ("사업자 소재지 (공개 범위)", " · ".join(a + " " + b for a, b in B["locations"]))]
     visit_notice = """<section aria-labelledby="visit-measurement">
   <h2 id="visit-measurement">방문 통계 안내</h2>
-  <p>강산자원은 어떤 페이지에서 문의 버튼을 찾는지 살펴보기 위해 Google 애널리틱스로 페이지 방문과 전화·카카오톡 버튼 클릭을 측정합니다. 이 기능은 방문 통계용 쿠키를 사용할 수 있습니다.</p>
+  <p>강산자원은 어떤 페이지에서 문의 버튼을 찾는지 살펴보기 위해 Google 애널리틱스로 페이지 방문과 전화·문자·카카오톡 상담 및 채널 연결 버튼 클릭을 측정합니다. 이 기능은 방문 통계용 쿠키를 사용할 수 있습니다.</p>
   <p>상담 내용·고객 연락처·사진은 방문 통계로 보내지 않습니다. 버튼 클릭은 실제 통화, 대화 또는 예약을 뜻하지 않습니다. 광고 개인화와 추가 자동 측정은 사용하지 않습니다.</p>
   <p><a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 데이터 사용 안내</a> · <a href="https://tools.google.com/dlpage/gaoptout?hl=ko">Google 애널리틱스 차단 도구</a></p>
 </section>""" if C.ANALYTICS.get("ga4") else ""
@@ -3755,6 +3862,12 @@ def build_text_files():
 
 ## 주요 서비스 (서울·경기·인천)
 {chr(10).join(f"- [{svc['name']}]({url('services/' + svc['slug'] + '.html')}): {svc['short']}" for svc in SERVICES)}
+
+## 자주 요청하는 품목·상황
+- [이사 후 남은 짐]({url('services/moving.html')}#moving-after) · [이민 후 국내 집 정리]({url('services/emigration.html')}#emigration-after)
+- [책 대량 수거]({url('items/books.html')}) · [화환 수거]({url('items/wreath.html')})
+- [장롱 수거]({url('items/wardrobe.html')}) · [소파 수거]({url('items/sofa.html')}) · [매트리스 한 장]({url('items/mattress.html')})
+- [인테리어 후 잔재 수거]({url('services/business.html')}#interior-leftovers) · [사무실 폐업 책상·의자 수거]({url('services/office.html')}#office-closure)
 
 ## 핵심 페이지
 - [공식 홈페이지]({url('index.html')})

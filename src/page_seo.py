@@ -106,6 +106,28 @@ PAGE_DESC.update({
 })
 
 
+# 문의가 자주 들어오는 상황과 품목을 기존 서비스/품목 URL에 연결.
+PAGE_TITLE.update({
+    "services/moving.html":"이사 전후 남은 짐·폐가구 방문수거 | 강산자원",
+    "services/emigration.html":"이민 전후 국내 집 짐정리·방문수거 | 강산자원",
+    "services/office.html":"사무실 폐업·이전 책상·의자·집기 수거 | 강산자원",
+    "services/business.html":"인테리어 후 폐기물·공사 잔재·사업장 수거 | 강산자원",
+    "items/books.html":"책·헌책 대량 방문수거 비용 | 서울·경기·인천 강산자원",
+    "items/wreath.html":"행사 후 화환 방문수거 비용·예약 | 서울·경기·인천 강산자원",
+    "items/wardrobe.html":"장롱 한 통·붙박이장 해체 및 방문수거 비용 | 강산자원",
+    "items/sofa.html":"소파 한 개·대형 소파·안마의자 방문수거 비용 | 강산자원",
+})
+PAGE_DESC.update({
+    "services/moving.html":"이사 전후 남은 가구·가전·책·생활짐 방문수거. 집 인도일과 남길 물건을 확인합니다.",
+    "services/emigration.html":"이민·출국 전후 국내 집에 남은 가구·가전·책 정리. 대리인 및 방문 일정 협의.",
+    "services/office.html":"사무실 폐업 후 책상·의자·캐비닛·박스 수거. 집기만 정리하는 비용 기준과 사례.",
+    "services/business.html":"인테리어 후 마대·폐목재·잔재, 사업장 짐 수거. 재질·수량·반출 조건별 무료 견적.",
+    "items/books.html":"이사·이민 뒤 헌책·전집·책장 정리, 책 1,500권 실제 사례와 대량 수거 견적 기준.",
+    "items/wreath.html":"행사·개업 후 화환과 받침대 수거. 저녁·당일 예약은 배차 확인, 실제 수거 사례.",
+    "items/wardrobe.html":"장롱 한 통·여러 통, 붙박이장 문짝 수와 고정 상태별 해체·수거 견적 및 현장 사례.",
+    "items/sofa.html":"1·3·4인용 소파, 코너형·리클라이너·안마의자 방문수거와 분해·반출 비용 기준.",
+})
+
 def meta_title(path, title, custom=None):
     """짧은 검색 제목보다 고유 품목·지역·작업 정보를 우선 보존한다."""
     raw = PAGE_TITLE.get(path) or custom or f"{title} | 강산자원"
