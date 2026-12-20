@@ -28,6 +28,9 @@ import content_more as M
 import insta_cases as IC
 import insta_seo as ISEO
 import page_seo as PS
+import search_intent as SI
+PS.PAGE_TITLE.update(SI.TITLES)
+PS.PAGE_DESC.update(SI.DESCRIPTIONS)
 import pickup_seo as PU
 import pickup_detail as PD
 import region_info as RI
@@ -683,6 +686,12 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     if path in PLACE_CARDS:
         main += place_card_section(path)
         images = list(images or []) + [f"images/place-cards/{c[0]}.webp" for c in PLACE_CARDS[path][1]]
+    if path in SI.BLOCKS:
+        focus_title, focus_answer, focus_links = SI.BLOCKS[path]
+        focus_html = "".join(f'<li><a href="{rel(path, dest)}">{e(label)}</a></li>' for dest, label in focus_links)
+        main = (f'<section class="wrap inquiry-strip" aria-labelledby="search-intent-answer"><div class="note">'
+                f'<h2 id="search-intent-answer">{e(focus_title)}</h2><p>{e(focus_answer)}</p>'
+                f'<ul class="checklist">{focus_html}</ul></div></section>') + main
     ld = [dict(item) for item in (ld or [])]
     business = business_ld()
     for item in ld:
@@ -1646,6 +1655,7 @@ def build_home():
     30년 경력 폐기물 수거·실내철거 업체입니다. 기본 배차비는 10만 원부터, 1톤 트럭 한 대 분량 기준
     30~40만 원 정도이며, 물량과 작업 조건에 따라 최종 견적은 달라집니다. 상담은 24시간·연중무휴, 실제 작업은 100% 예약제입니다.
     사진과 동네(동까지), 층수, 엘리베이터 유무를 카카오톡 채널 ‘강산자원’ 또는 문자 010-6338-4016으로 보내면 무료로 가견적을 안내합니다.</p>
+    <p><a href="local/seoul.html">서울 대형폐기물 방문수거</a> · <a href="local/gyeonggi.html">경기도 집정리·가구 수거</a> · <a href="local/incheon.html">인천 가정집 방문수거</a> · <a href="price.html">1톤·소량 폐기물 수거 비용</a> · <a href="estimate.html#booking-options">당일·주말·비대면 수거 예약</a></p>
   </div>
 </section>
 
@@ -1904,14 +1914,15 @@ def build_services():
         quick = ""
         office_examples = ""
         if s["slug"] == "moving":
-            quick = inquiry_strip(p, "어떤 이사 정리가 필요하세요?",
-                                  "출국 전에 남은 살림을 비우는 일과 원룸 퇴실 전에 가구 몇 점을 빼는 일은 준비할 사진과 일정이 다릅니다.",
-                                  MOVING_ROUTES)
+            quick = inquiry_strip(p, "서울·경기·인천 이사 후 남은 짐도 방문수거하나요?",
+                                  "이사가 끝나고 집에 버릴 장롱·소파·가전·책과 봉투 짐이 남으면 집 안에서 필요한 분해와 수거를 상담합니다. 이삿짐센터가 이미 1층에 내려놓은 짐인지, 실내에 남은 짐인지 먼저 구분해 주세요. 열쇠 반납·집 인도 시간, 남길 물건을 알려 주시면 사진으로 무료 견적을 안내합니다.",
+                                  (("cases/detail/apartment-move-out-whole-house.html", "은평구 수색동 이사 후 집정리"),
+                                   ("cases/detail/gangnam-nonhyeon-after-move-leftovers.html", "논현2동 1층에 남은 이사 짐"), *MOVING_ROUTES))
         elif s["slug"] == "household":
             quick = inquiry_strip(
-                p, "당근에 올렸는데도 안 가져가요. 가구·가전·잔짐을 한 번에 수거해 주나요?",
+                p, "집 안에서 대형폐기물·가구·가전을 꺼내 수거해 주나요?",
                 "네. 강산자원은 냉장고·세탁기 같은 가전, 장롱·소파 같은 가구, 주방용품·생활 잡동사니까지 예약한 날 한 번에 방문 수거합니다. 직접 밖에 내놓지 않으셔도 됩니다. 수거할 물건 전체 사진과 동네, 층수, 엘리베이터 유무를 보내주시면 수거 범위와 비용을 안내해 드립니다.",
-                (("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "가구·가전·생활용품을 함께 수거한 암사동 사례"),),
+                (("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "가구·가전·생활용품을 함께 수거한 암사동 사례"), ("column/cost-company.html", "직접 신고 배출과 방문수거 비교"), ("price.html", "견적 포함 범위와 비용")),
                 photo_cta=True,
             )
         elif s["slug"] == "office":
@@ -2106,7 +2117,7 @@ MATTRESS_LINK = ("items/mattress.html", "매트리스 한 장 방문수거", "�
 def build_mattress():
     p = "items/mattress.html"
     title = "매트리스 한 장 방문수거·폐기 비용"
-    lead = "침대 프레임은 그대로 두고 매트리스만 집 안에서 수거할 수 있습니다. 서울·경기·인천, 기본 배차비 10만원부터이며 크기와 층수, 반출 조건에 따라 사진으로 개별 무료견적을 안내합니다."
+    lead = "서울·경기·인천 매트리스 방문수거의 기본 배차비는 10만원부터입니다. 싱글·슈퍼싱글은 물론 퀸·킹·라지킹 한 장도 프레임을 남긴 채 상담할 수 있습니다. 규격·두께·층수·계단 및 승강기 조건에 따라 사진으로 개별 무료견적을 안내하며 고정 가격표는 아닙니다."
     faq = [
         ("매트리스 한 장만 방문수거 가능한가요?", "네. 싱글·슈퍼싱글뿐 아니라 퀸·킹 등 매트리스 한 장도 상담합니다. 크기와 동네, 층수, 엘리베이터 유무를 알려 주세요."),
         ("침대 프레임을 남기고 매트리스만 버릴 수 있나요?", "네. 프레임은 그대로 두고 매트리스만 수거하는 범위로 견적을 안내합니다. 사진에서 남길 프레임을 구분해 주세요."),
@@ -2124,14 +2135,15 @@ def build_mattress():
     <article class="prose">
     <p class="note"><strong>매트리스 한 장도 방문수거</strong> {e(lead)}</p>
     <div class="btn-row">{btn_kakao()}{btn_call()}</div>
-    <h2>싱글·슈퍼싱글·퀸·킹 매트리스 수거 비용은 무엇으로 정해지나요?</h2>
+    <h2 id="mattress-cost">싱글·슈퍼싱글·퀸·킹·라지킹 매트리스 수거 비용은 무엇으로 정해지나요?</h2>
     <div class="table-wrap"><table><thead><tr><th scope="col">품목</th><th scope="col">견적 때 확인할 조건</th></tr></thead><tbody>
       <tr><th scope="row">싱글·슈퍼싱글</th><td>한 장인지, 두께와 실제 가로·세로 규격, 다른 짐 여부</td></tr>
       <tr><th scope="row">더블·퀸·킹·라지킹</th><td>제품별 크기 차이, 문·복도 회전 공간, 승강기 내부 규격</td></tr>
       <tr><th scope="row">스프링·라텍스·메모리폼</th><td>무게와 재질, 제품 상태, 안전하게 반출할 수 있는지</td></tr>
       <tr><th scope="row">토퍼·침구·프레임 함께</th><td>매트리스 외 추가 품목의 수량과 해체 범위</td></tr>
     </tbody></table></div>
-    <p>기본 배차비 10만원부터는 출동 기준이며 매트리스 규격별 정액 가격표는 아닙니다. <a href="../price.html">비용이 달라지는 조건</a>을 확인하고 사진을 보내 주세요.</p>
+    <p>기본 배차비 10만원부터는 출동 기준이며 매트리스 규격별 정액 가격표는 아닙니다. 특히 킹·라지킹은 제조사별 폭과 두께, 복도 회전 가능 여부가 서로 달라 모델명이나 실측을 확인합니다. <a href="../price.html">비용이 달라지는 조건</a>을 확인하고 사진을 보내 주세요.</p>
+    <p>실제 서울 은평구 갈현동에서는 매트리스와 다른 가구를 함께 수거했습니다. <a href="../cases/detail/eunpyeong-galhyeon-household-mattress-furniture.html">갈현동 작업 전후</a> · <a href="../local/eunpyeong.html">은평구 지역 안내</a> · <a href="../local/incheon.html">인천 방문수거 상담</a></p>
     <h2>매트리스를 집 안에서 직접 내리기 어렵다면</h2>
     <p>엘리베이터가 없는 빌라, 좁은 복도식 아파트·원룸, 승강기에 들어가지 않는 큰 매트리스는 현관과 계단 회전 구간을 먼저 확인합니다. 매트리스를 억지로 접거나 스프링을 자르지 말고 크기와 통로 사진을 보내 주세요. 현장에 맞는 반출 방법과 방문 가능 여부를 안내합니다. <a href="../services/stair-carry.html">엘리베이터 없는 집 계단 수거</a></p>
     <h2>매트리스 버리는 법: 직접 배출과 방문수거 비교</h2>
@@ -2788,15 +2800,16 @@ def build_price():
         ("철거 비용도 같은가요?", "실내철거·원상복구는 철거 범위와 자재에 따라 따로 견적을 드립니다. 사진과 평수를 보내 주세요."),
     ]
     main = f"""<section class="section"><div class="wrap split"><article class="prose">
-<p class="lead"><b>기본 배차비 {e(dispatch_min)}</b><br>
-이 금액은 출동 기본 기준이며 모든 품목의 수거비가 같다는 뜻은 아닙니다. 물건의 양과 크기, 분해 필요 여부, 층수와 엘리베이터 유무를 보고 사진으로 무료 가견적을 안내합니다. 최종 비용은 현장 확인 후 확정합니다.</p>
+<p class="lead"><b>기본 배차비 {e(dispatch_min)} · 1톤 트럭 한 대 분량 {e(P["ton1"])}</b><br>
+10만원부터는 출동 기본 기준이고 1톤 분량 비용은 참고 기준입니다. 안마의자 방문수거·처리는 20만 원부터입니다. 모든 품목의 수거비가 같다는 뜻은 아닙니다. 물건의 양과 크기, 분해 필요 여부, 층수와 엘리베이터 유무를 보고 사진으로 무료 가견적을 안내합니다. 최종 비용은 현장 확인 후 확정합니다.</p>
 <div class="btn-row">{btn_kakao("카카오톡으로 사진 보내기", "비용 상단")}{btn_call(B["phone"] + " 전화", "비용 상단")}</div>
 <h2 id="quote-included">{e(QUOTE_INCLUSIONS_QUESTION)}</h2>
 <p>{e(QUOTE_INCLUSIONS_ANSWER)}</p>
 <h2 id="common-pickup-quotes">자주 묻는 품목별 견적 기준</h2>
 <p>아래는 품목별로 사진 견적을 드릴 때 확인하는 조건입니다. 건별 실제 결제 사례나 정액표가 아닙니다.</p>
 {link_cards(p, [
-    ("items/mattress.html", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
+    ("items/mattress.html#mattress-cost", "싱글·퀸·킹 매트리스 한 장 수거 비용", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
+    ("services/small.html", "소량 폐기물 방문수거", "가구 한 점부터 견적 상담; 출동 기본 기준은 10만원부터입니다."),
     ("items/sofa.html#sofa-pickup", "소파 한 점", "몇 인용인지와 분리 여부, 현관·계단 폭과 엘리베이터 유무를 확인합니다."),
     ("services/office.html", "사무실 박스·잔짐", "박스 개수·크기와 내용물, 층수, 엘리베이터와 차량 정차 위치를 확인합니다."),
     ("items/office-furniture.html#office-clearout", "사무실 책상·의자·캐비닛", "집기 수량과 고정 상태, 승강기 및 작업 시간 제한을 확인합니다."),
@@ -2808,7 +2821,7 @@ def build_price():
 {price_reference_html(p)}
 <h2>비용이 달라지는 다섯 가지</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{rows}</tbody></table></div>
-<h2>차량 분량별 참고 비용</h2>
+<h2 id="one-ton-cost">1톤 폐기물 수거 비용과 차량 분량별 참고 비용</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">비용</th><th scope="col">설명</th></tr></thead><tbody>
 <tr><th scope="row">기본 배차비</th><td><b>{e(dispatch_min)}</b></td><td>{e(P['base_note'])}</td></tr>
 <tr><th scope="row">1톤 트럭 한 대 분량</th><td><b>{e(P['ton1'])}</b></td><td>원룸 이사 짐, 가구 여러 개를 정리하는 경우가 많습니다</td></tr>
@@ -2860,6 +2873,13 @@ def build_estimate():
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> 폐기물 수거 기본 배차비는 {e(C.PRICE["base"].replace("만원", "만 원"))}이며, 최종 견적은 품목·물량과 반출 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 수거하기로 한 물건의 운반비와 폐기물 처리비는 견적에 포함됩니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
+      <h2 id="booking-options">당일·주말·공휴일·비대면 폐기물 방문수거 예약</h2>
+      <div class="table-wrap"><table><thead><tr><th scope="col">희망 방식</th><th scope="col">예약 조건</th></tr></thead><tbody>
+      <tr><th scope="row">당일 수거</th><td>해당 지역 배차에 빈 시간이 있고 반출이 가능할 때 예약합니다. 당일 도착을 보장하지 않으며 미리 예약하는 것을 권장합니다.</td></tr>
+      <tr><th scope="row">주말·공휴일·저녁</th><td>예약 가능합니다. 희망 날짜와 건물의 반출 시간 제한을 함께 알려 주세요.</td></tr>
+      <tr><th scope="row">비대면 수거</th><td>수거 목록, 남길 물건, 출입 권한과 작업 범위를 사전 합의합니다. 작업 전후 사진을 보내 드립니다. 출입 정보는 개별 연락으로만 주고받습니다.</td></tr>
+      </tbody></table></div>
+      <p>24시간 상담과 24시간 즉시 작업은 다릅니다. 실제 작업은 100% 예약제입니다. 당일 요청 사례: <a href="cases/detail/night-event-wreath-same-day-pickup.html">성북구 장위동 화환 3개 저녁 9시 수거</a>. 해당 현장의 기록이며 다른 요청의 당일 가능 여부를 보장하지 않습니다.</p>
       {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
       <div class="char-row">{char_img(p, "door")}{char_img(p, "tools")}{char_img(p, "booking")}<p>좁은 문은 분해해서 조심히 지나가고, 작업은 100% 예약제로 정한 날짜에 진행해요.</p></div>
@@ -3740,7 +3760,7 @@ def build_locals(region_kws, rcol=()):
       <p class="muted"><b>방문수거</b>는 집 안에서 물건을 꺼내 분해하고 계단·엘리베이터·사다리차로 옮겨 가져가는 것, <b>철거</b>는 붙박이장·주방·가벽 같은 실내철거와 잔재 수거입니다. 품목별 배출 절차는 상담 때 함께 확인합니다.</p>
       <h2>② {e(r['name'])} 동별 안내</h2>
       {dong_chips}
-      <p class="muted">{e(r['name'])} 전 지역으로 출동합니다. 동 이름을 누르면 그 동의 집정리·대형폐기물·유품정리 안내로 넘어갑니다(밑줄 없는 동은 안내 글을 차례로 올리는 중). 이 목록은 작업 이력을 뜻하지 않습니다.</p>
+      <p class="muted">{e(r['name'])} 전 지역으로 출동합니다. 연결된 동별 안내는 근거 있는 공개 기록을 확인한 페이지입니다. 연결되지 않은 동은 상위 지역 안내에서 상담하며, 이 목록 자체는 작업 이력을 뜻하지 않습니다.</p>
       {off_html}
       {rc_links}
       <h2>③ 현장 상담 때 확인할 조건</h2>
@@ -3924,7 +3944,7 @@ def build_text_files():
 ## 핵심 페이지
 - [공식 홈페이지]({url('index.html')})
 - [품목별 수거 방법과 비용 조건]({url('items/index.html')})
-- [폐기물 수거 비용]({url('price.html')})
+- [폐기물 수거 비용]({url('price.html')}) · [1톤 분량 비용]({url('price.html')}#one-ton-cost) · [당일·주말·비대면 예약]({url('estimate.html')}#booking-options)
 - [무료 사진 견적·작업 절차]({url('estimate.html')})
 - [AI 비서 전화 상담 및 견적 안내]({url('estimate.html')}#ai-agent)
 - [실제 작업사례]({url('cases/index.html')})
