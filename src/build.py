@@ -29,6 +29,7 @@ import insta_cases as IC
 import insta_seo as ISEO
 import page_seo as PS
 import pickup_seo as PU
+import pickup_detail as PD
 import region_info as RI
 import region_seo as RS
 import soften as SF
@@ -964,9 +965,9 @@ def img(path_from, src, alt, w=900, h=1200, lazy=True, cls=""):
     return f'<img{attrs} src="{rel(path_from, src)}" alt="{e(alt)}" width="{w}" height="{h}" decoding="async">'
 
 
-def case_card(path, c, lazy=True):
+def case_card(path, c, lazy=True, anchor=False):
     s = SVC[c["service"]]
-    return f"""<article class="case" data-tag="{e(c['cat'])}">
+    return f"""<article class="case" data-tag="{e(c['cat'])}"{f' id="case-{e(c["id"])}"' if anchor else ""}>
   <div class="case-pair">
     <figure>{img(path, f"images/cases/sm/{c['id']}-before.jpg", c['title'] + ' 작업 전 모습', 480, 640, lazy=lazy)}<figcaption>작업 전</figcaption></figure>
     <figure>{img(path, f"images/cases/sm/{c['id']}-after.jpg", c['title'] + ' 작업 후 모습', 480, 640, lazy=lazy)}<figcaption>작업 후</figcaption></figure>
@@ -1522,7 +1523,7 @@ def home_pickup_nav():
           <a href="services/office.html#office-case-choices">사무실</a><a href="services/academy-clearout.html">학원</a>
         </div></li>
         <li class="pickup-group"><b>안마의자·매트리스</b><div class="home-pickup-links">
-          <a href="items/sofa.html#massage-chair">안마의자 수거</a><a href="items/bed-mattress.html#mattress-pickup">매트리스 수거</a>
+          <a href="items/sofa.html#massage-chair">안마의자 수거</a><a href="items/mattress.html">매트리스 한 장 수거</a>
         </div></li>
         <li><a class="pickup-tile" href="services/stair-carry.html"><b>엘리베이터 없는 집</b><span>계단 수거 안내</span></a></li>
       </ul>
@@ -1796,7 +1797,7 @@ def build_services():
             intro="장롱·침대·소파를 직접 1층에 내놓기 어려우면 집 안에서 꺼내 반출하는 작업을 상담해 드립니다. 엘리베이터가 없는 빌라도 계단 폭과 가구 크기를 보고 가능 여부를 안내합니다.",
             checks=("버릴 물건 전체 사진과 장롱·침대·소파처럼 큰 가구의 사진", "동네·층수·엘리베이터 유무, 가능하면 현관과 계단 사진", "희망 날짜와 분해가 필요한 가구"),
         )
-        context_link = ""
+        context_link = link_cards(p, [MATTRESS_LINK]) if s["slug"] == "small" else ""
         if s["slug"] == "moving":
             context_link = '<p>출국 전이라면 <a href="emigration.html">이민정리</a>, 원룸 계약 종료가 다가오면 <a href="studio-moveout.html">원룸·오피스텔 퇴거 짐 수거</a>를 확인하세요.</p>'
         if s["slug"] == "household":
@@ -1863,7 +1864,7 @@ def build_services():
         }.get(s["slug"], [])
         faqs = pickup_faqs + faqs
         pickup_links = {
-            "household": (("items/storage-furniture.html", "키큰장·TV장·화장대·전신거울"), ("items/bed-mattress.html", "프레임 없이 매트리스 한 장 수거"), ("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "실제 가구·가전 혼합 수거 전후")),
+            "household": (("items/storage-furniture.html", "키큰장·TV장·화장대·전신거울"), ("items/mattress.html", "프레임 없이 매트리스 한 장 수거"), ("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "실제 가구·가전 혼합 수거 전후")),
             "office": (("items/office-furniture.html", "사무 가구·박스·사무용품 수거 안내"), ("column/office.html", "사무실 정리·비용·현장 사례")),
             "moving": (("services/household.html#pickup-faq", "한 번에 수거할 수 있는 품목 확인"),),
             "appliances": (("services/household.html#pickup-faq", "가구·가전 일괄 수거 품목 확인"),),
@@ -1981,9 +1982,96 @@ def pickup_item_sections(path, item):
     return '<nav aria-label="품목별 상세 안내">' + pickup_topic_links(path, item=item) + '</nav>' + "".join(out), faqs
 
 
+def specific_case_url(key):
+    typ, slug = key.split("/", 1)
+    if typ == "detail" and slug in CDT.DETAIL:
+        return f"cases/detail/{slug}.html"
+    if typ == "instagram" and any(d["slug"] == slug for d in IC.INSTA_CASES):
+        return f"cases/instagram/{slug}.html"
+    if typ == "photo" and slug in CASE:
+        return f"cases/{CASE[slug]['cat']}.html#case-{slug}"
+    raise ValueError(f"Unknown specific pickup case: {key}")
+
+
+def detailed_item_links(path, *, item=None, case=None):
+    rows = [x for x in PD.EXTRA if (item is not None and x[0] == item)
+            or (case is not None and any(k == case for k, _ in x[5]))]
+    return ("<ul class='checklist'>" + "".join(
+        f'<li><a href="{rel(path, f"items/{x[0]}.html")}#{x[1]}">{e(x[2])}</a></li>' for x in rows) + "</ul>") if rows else ""
+
+
+def detailed_item_sections(path, item):
+    """기존 품목 페이지에서 고객 질문별로 짧은 안내를 묶는다. 새 지역·복제 URL 없음."""
+    rows = [x for x in PD.EXTRA if x[0] == item]
+    if not rows:
+        return "", []
+    sections, faqs = [], []
+    for _, anchor, title, answer, photos, records, faq in rows:
+        refs = " · ".join(f'<a href="{rel(path, specific_case_url(k))}">{e(label)}</a>' for k, label in records)
+        source = (f'<p class="muted">폐가전 무상수거: <a href="{PU.FREE_ITEMS}" target="_blank" rel="noopener">대상 품목</a> · <a href="{PU.FREE_APPLIANCE}" target="_blank" rel="noopener">이용 조건</a></p>'
+                  if anchor in {"drum-washer", "top-load-washer", "dryer", "kimchi-fridge"} else "")
+        faqs.append(faq)
+        sections.append(f'<h3 id="{anchor}">{e(title)}</h3><p>{e(answer)}</p><p><b>사진 견적:</b> {e(photos)}.</p><p><b>실제 기록:</b> {refs}</p>{source}{faq_html([faq])}')
+    return (f'<h2 id="specific-items">세부 품목별 수거 방법과 견적 기준</h2><p>직접 배출할 수 있다면 관할 지자체의 품목·수수료·배출 장소를 먼저 확인하세요. 방문수거는 기본 배차비 10만원부터이며 아래 품목별 조건에 따라 별도 견적을 안내합니다. 사진과 함께 동네·층수·엘리베이터 유무를 알려 주세요.</p>'
+            + detailed_item_links(path, item=item) + "".join(sections) + f'<p><a href="{rel(path, "price.html")}">비용 기준</a> · <a href="{rel(path, "estimate.html")}">사진 무료견적</a></p>'), faqs
+
+
+MATTRESS_LINK = ("items/mattress.html", "매트리스 한 장 방문수거", "프레임은 남기고 싱글·슈퍼싱글·퀸·킹 매트리스만 정리하는 경우")
+
+
+def build_mattress():
+    p = "items/mattress.html"
+    title = "매트리스 한 장 방문수거·폐기 비용"
+    lead = "침대 프레임은 그대로 두고 매트리스만 집 안에서 수거할 수 있습니다. 서울·경기·인천, 기본 배차비 10만원부터이며 크기와 층수, 반출 조건에 따라 사진으로 개별 무료견적을 안내합니다."
+    faq = [
+        ("매트리스 한 장만 방문수거 가능한가요?", "네. 싱글·슈퍼싱글뿐 아니라 퀸·킹 등 매트리스 한 장도 상담합니다. 크기와 동네, 층수, 엘리베이터 유무를 알려 주세요."),
+        ("침대 프레임을 남기고 매트리스만 버릴 수 있나요?", "네. 프레임은 그대로 두고 매트리스만 수거하는 범위로 견적을 안내합니다. 사진에서 남길 프레임을 구분해 주세요."),
+        ("매트리스 수거 비용은 얼마인가요?", "기본 배차비는 10만원부터입니다. 매트리스 한 장의 고정 비용이 아니며 규격, 두께, 개수, 계단·엘리베이터 등 현장 조건에 따라 달라집니다. 사진 견적은 무료입니다."),
+        ("엘리베이터가 없거나 매트리스가 너무 크면 어떻게 하나요?", "층수와 계단 폭, 계단이 꺾이는 곳, 출입문을 확인해 반출 가능 여부를 안내합니다. 큰 매트리스를 무리하게 접거나 자르지 마세요."),
+        ("라텍스·메모리폼 매트리스도 수거하나요?", "종류와 크기·두께, 현재 상태를 알려 주시면 방문수거 가능 여부와 작업 범위를 상담합니다. 토퍼나 침구도 함께 정리할 경우 사진과 수량을 알려 주세요."),
+        ("이사 당일이나 새 매트리스 배송 전에 수거할 수 있나요?", "희망 날짜와 시간대를 알려 주시면 배차와 예약 가능 여부를 확인합니다. 당일 요청은 작업 일정에 따라 달라집니다."),
+        ("직접 신고 배출과 방문수거의 차이는 무엇인가요?", "직접 배출은 지자체 기준에 따라 신고·납부 후 지정 장소로 내놓습니다. 방문수거는 집 안에서 꺼내기 어려운 매트리스의 반출을 포함해 개별 견적을 안내하는 유료 서비스입니다."),
+        ("매트리스 두 장과 침대 프레임도 같이 버릴 수 있나요?", "가능합니다. 각 매트리스의 규격과 프레임 사진을 보내 주시고 남길 물건과 가져갈 물건을 구분해 주세요."),
+    ]
+    refs = [CDT.DETAIL[k] for k in ("small-room-single-bed", "apartment-bed-mattress-room-clear", "eunpyeong-galhyeon-household-mattress-furniture")]
+    photos = [CASE[k] for k in ("g102", "b114") if k in CASE]
+    actual = "".join(case_card(p, c, lazy=False) for c in photos) + "".join(detail_card(p, d) for d in refs)
+    main = f"""<section class="section"><div class="wrap split">
+    <article class="prose">
+    <p class="note"><strong>매트리스 한 장도 방문수거</strong> {e(lead)}</p>
+    <div class="btn-row">{btn_kakao()}{btn_call()}</div>
+    <h2>싱글·슈퍼싱글·퀸·킹 매트리스 수거 비용은 무엇으로 정해지나요?</h2>
+    <div class="table-wrap"><table><thead><tr><th scope="col">품목</th><th scope="col">견적 때 확인할 조건</th></tr></thead><tbody>
+      <tr><th scope="row">싱글·슈퍼싱글</th><td>한 장인지, 두께와 실제 가로·세로 규격, 다른 짐 여부</td></tr>
+      <tr><th scope="row">더블·퀸·킹·라지킹</th><td>제품별 크기 차이, 문·복도 회전 공간, 승강기 내부 규격</td></tr>
+      <tr><th scope="row">스프링·라텍스·메모리폼</th><td>무게와 재질, 제품 상태, 안전하게 반출할 수 있는지</td></tr>
+      <tr><th scope="row">토퍼·침구·프레임 함께</th><td>매트리스 외 추가 품목의 수량과 해체 범위</td></tr>
+    </tbody></table></div>
+    <p>기본 배차비 10만원부터는 출동 기준이며 매트리스 규격별 정액 가격표는 아닙니다. <a href="../price.html">비용이 달라지는 조건</a>을 확인하고 사진을 보내 주세요.</p>
+    <h2>매트리스를 집 안에서 직접 내리기 어렵다면</h2>
+    <p>엘리베이터가 없는 빌라, 좁은 복도식 아파트·원룸, 승강기에 들어가지 않는 큰 매트리스는 현관과 계단 회전 구간을 먼저 확인합니다. 매트리스를 억지로 접거나 스프링을 자르지 말고 크기와 통로 사진을 보내 주세요. 현장에 맞는 반출 방법과 방문 가능 여부를 안내합니다. <a href="../services/stair-carry.html">엘리베이터 없는 집 계단 수거</a></p>
+    <h2>매트리스 버리는 법: 직접 배출과 방문수거 비교</h2>
+    <p>혼자 또는 가족과 안전하게 옮길 수 있다면 거주지 대형폐기물 신고 절차와 규격별 수수료를 확인하세요. 신고 후 지정된 장소에 배출합니다. 지자체마다 신고 방식과 배출 기준이 다르므로 최신 안내를 확인하세요. <a href="https://ai-waste.ep.go.kr/infos/info" target="_blank" rel="noopener">은평구 대형폐기물 공식 안내(예시)</a></p>
+    <p>방문수거는 밖으로 직접 옮기기 어려운 매트리스를 집 안에서 꺼내는 작업을 상담하고, 수거하기로 합의한 범위의 비용을 사진으로 안내합니다. 다른 가구와 함께 버릴 때는 <a href="bed-mattress.html">침대·매트리스·프레임 수거 전체 안내</a>를 참고하세요.</p>
+    <h2>사진 무료견적을 받을 때 보내 주세요</h2>
+    <ul class="checklist"><li>매트리스 각각 한 장씩 전체 사진, 가능하면 옆면과 두께도 보이게</li><li>싱글·슈퍼싱글·퀸·킹 등 크기(모르면 실측), 개수, 남길 프레임 여부</li><li>동네(구·동), 층수, 엘리베이터 유무 및 좁은 경우 출입문·계단 사진</li><li>새 매트리스 배송일 또는 이사날 등 희망 방문 일정</li></ul>
+    <p><a href="../estimate.html">사진 무료견적·예약 방법</a></p>
+    <h2>매트리스 수거 자주 묻는 질문</h2>{faq_html(faq, open_first=True)}
+    <p>침대 전체와 모션베드는 <a href="bed-mattress.html">침대·매트리스 수거</a>, 배출 방법은 <a href="../column/mattress-bed.html">매트리스·침대 버리는 법</a>에서 확인하세요.</p>
+    </article><aside class="aside">{cta_card()}</aside></div></section>
+    <section class="section band"><div class="wrap"><div class="section-head"><h2>실제 매트리스·침대 수거 현장</h2><p>현관 쪽 매트리스 소량 작업과, 프레임·다른 가구를 함께 맡긴 작업을 구분해 공개합니다. 사례에 적힌 수거 범위와 실제 작업 전후를 확인하세요.</p></div><div class="cases">{actual}</div></div></section>"""
+    imgs = case_imgs(photos) + [x["src"] for d in refs for x in DETAIL_PHOTOS[d["slug"]]]
+    page(p, title, lead, main, head(title, "프레임은 남기고 매트리스만 · 서울·경기·인천 사진 무료견적"),
+         crumbs=[("items/index.html", "품목별 안내"), ("items/bed-mattress.html","침대·매트리스"),(p,"매트리스 한 장 방문수거")],
+         ld=[{"@type":"Service","name":"매트리스 한 장 방문수거","description":lead},faq_ld(faq)],
+         og_photo=case_photo("g102","before") if "g102" in CASE else detail_pair(refs[0]), og_sub="싱글·슈퍼싱글·퀸·킹 · 한 장도 사진 무료견적",
+         images=imgs, lead_thumb=False)
+
+
 def build_items():
     p = "items/index.html"
-    topic_index = "<ul>" + "".join(f'<li><a href="{rel(p, f"items/{x[0]}.html")}#{x[1]}">{e(x[2])}</a></li>' for x in PU.TOPICS) + "</ul>"
+    topic_index = "<ul>" + "".join(f'<li><a href="{rel(p, f"items/{x[0]}.html")}#{x[1]}">{e(x[2])}</a></li>' for x in [*PU.TOPICS, *PD.EXTRA]) + "</ul>"
+    topic_index = link_cards(p, [MATTRESS_LINK]) + topic_index
     page(p, "품목별 안내", "장롱, 서랍장·책장·수납장, 침대·매트리스, 소파, 냉장고, 에어컨, 세탁기, 운동기구, 사무용 가구, 파티션, 화분, 파렛트 등 품목별로 수거하는 방법과 주의할 점.",
          f'<section class="section"><div class="wrap">{link_cards(p, [("items/" + i["slug"] + ".html", i["name"], i["sub"]) for i in ITEMS])}<div class="prose"><h2>품목별 수거 비용과 버리는 방법</h2>{topic_index}</div></div></section>',
          head("품목별 안내", "물건을 고르면 옮기는 방법과 주의할 점, 비슷한 작업사례가 나옵니다."),
@@ -2011,6 +2099,8 @@ def build_items():
         }.get(it["slug"])
         item_faqs = ([extra_faq] if extra_faq else []) + it["faqs"]
         pickup_sections, pickup_faqs = pickup_item_sections(p, it["slug"])
+        specific_sections, specific_faqs = detailed_item_sections(p, it["slug"])
+        mattress_card = link_cards(p, [MATTRESS_LINK]) if it["slug"] == "bed-mattress" else ""
         # 새 상세 FAQ와 기존 FAQ를 모두 유지하되 같은 질문은 중복 렌더링하지 않는다.
         item_faqs = [f for f in item_faqs if f[0] not in {q for q, _ in pickup_faqs}]
         iq = QA.ITEM_QA.get(it["slug"])
@@ -2033,10 +2123,12 @@ def build_items():
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> {e(iq["lead"] if iq else summary)}</p>
+      {mattress_card}
       {intro}
       {"" if iq else f'<h2>강산자원이 하는 일</h2><ul class="checklist">{pts}</ul>'}
       {compare}
       {pickup_sections}
+      {specific_sections}
       <h2 id="pickup-faq">자주 묻는 질문</h2>
       {faq_html(item_faqs, open_first=True)}
       <p>관련 서비스: <a href="../services/{s['slug']}.html">{e(s['name'])}</a></p>
@@ -2051,8 +2143,9 @@ def build_items():
         page(p, ititle, f"{ititle}, 30년 경력 강산자원. {it['sub']}. 서울·경기·인천 수거, 사진 무료 견적",
              main, head(ititle, it["sub"], "품목별 안내"),
              crumbs=[("items/index.html", "품목별 안내"), (p, it["name"])],
-             ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(pickup_faqs + item_faqs)],
+             ld=[{"@type": "Service", "name": it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거", "provider": {"@id": url("index.html") + "#business"}, "description": " ".join(it["intro"])}, faq_ld(pickup_faqs + specific_faqs + item_faqs)],
              og_photo=case_photo(cs[0]["id"], "before") if cs else None, og_sub=it["sub"], images=case_imgs(cs))
+    build_mattress()
 
 
 # ---------------------------------------------------------------- 작업사례
@@ -2103,7 +2196,7 @@ def build_cases():
   <p class="note" style="margin-bottom:28px"><strong>{e(n)} 사례 {len(cs)}건</strong> {e(d)} 다른 분류: {others}</p>
   {f'<h2 class="sub-title">현장 상세 기록</h2><div class="cases" style="margin-bottom:32px">{"".join(detail_card(p, x, lazy=False) for x in cd)}</div>' if cd else ''}
   {f'<h2 class="sub-title">인스타그램 현장 기록</h2><div class="cases" style="margin-bottom:32px">{"".join(insta_case_card(p, x, lazy=False) for x in ic)}</div>' if ic else ''}
-  <div class="cases">{"".join(case_card(p, c, lazy=i > 3) for i, c in enumerate(cs))}</div>
+  <div class="cases">{"".join(case_card(p, c, lazy=i > 3, anchor=True) for i, c in enumerate(cs))}</div>
 </div></section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>관련 서비스</h2></div>{rel_svc}</div></section>"""
         page(p, f"{n} 작업사례", f"{n} 작업 전후 사진 {len(cs)}건. {d} 서울·경기·인천 30년 경력 강산자원.",
@@ -2182,6 +2275,8 @@ def build_insta_cases():
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <h2>관련 서비스·품목</h2>
       {pickup_topic_links(p, case="instagram/" + c["slug"])}
+      {detailed_item_links(p, case="instagram/" + c["slug"])}
+      {link_cards(p,[MATTRESS_LINK]) if "매트리스" in c["title"] else ""}
       {link_cards(p, links)}
     </article>
     <aside class="aside">{cta_card()}</aside>
@@ -2375,6 +2470,8 @@ def build_case_details():
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <h2>관련 서비스·품목·지역</h2>
       {pickup_topic_links(p, case="detail/" + d["slug"])}
+      {detailed_item_links(p, case="detail/" + d["slug"])}
+      {link_cards(p,[MATTRESS_LINK]) if "매트리스" in d["title"] else ""}
       {link_cards(p, links)}
     </article>
     <aside class="aside">{cta_card()}</aside>
@@ -2553,12 +2650,13 @@ def build_price():
 <h2 id="common-pickup-quotes">자주 묻는 품목별 견적 기준</h2>
 <p>아래는 품목별로 사진 견적을 드릴 때 확인하는 조건입니다. 건별 실제 결제 사례나 정액표가 아닙니다.</p>
 {link_cards(p, [
-    ("items/bed-mattress.html#mattress-pickup", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
+    ("items/mattress.html", "프레임은 두고 싱글·슈퍼싱글 매트리스 한 장", "매트리스 크기와 수거 층수, 엘리베이터 유무를 알려 주세요."),
     ("items/sofa.html#sofa-pickup", "소파 한 점", "몇 인용인지와 분리 여부, 현관·계단 폭과 엘리베이터 유무를 확인합니다."),
     ("services/office.html", "사무실 박스·잔짐", "박스 개수·크기와 내용물, 층수, 엘리베이터와 차량 정차 위치를 확인합니다."),
     ("items/office-furniture.html#office-clearout", "사무실 책상·의자·캐비닛", "집기 수량과 고정 상태, 승강기 및 작업 시간 제한을 확인합니다."),
     ("items/sofa.html#massage-chair", "안마의자 방문수거·처리", "분해 범위와 반출 동선을 확인합니다. 실제 사례와 안마의자 별도 시작가 안내를 보세요."),
 ])}
+<p><a href="items/index.html">세부 품목별 수거 비용과 실제 사례 전체 보기</a></p>
 <p>다른 품목의 견적 기준: <a href="items/wardrobe.html#wardrobe-built-in">장롱·붙박이장</a> · <a href="items/fridge.html#oversized-fridge">대형 냉장고</a> · <a href="items/bed-mattress.html#motion-bed">모션베드</a> · <a href="items/aircon.html#aircon-outdoor-unit">에어컨·실외기</a> · <a href="items/plants.html#wreath">화환</a> · <a href="items/plants.html#flowerpot">화분</a> · <a href="items/fitness.html#treadmill">운동기구</a></p>
 <p class="note"><strong>확정 견적에는 수거하기로 한 물건의 운반비와 폐기물 처리비가 포함됩니다.</strong> 맡기신 물건의 구청 대형폐기물 스티커는 따로 구매하지 않으셔도 됩니다.</p>
 {price_reference_html(p)}
@@ -2770,6 +2868,7 @@ def build_guides():
         cs = cases_for_service(g["related"][0], 2)
         main = f"""<section class="section"><div class="wrap split"><article class="prose">
       <p class="note"><strong>요약</strong> {e(g['desc'])}</p>{secs}
+      {link_cards(p,[MATTRESS_LINK]) if g["slug"] == "mattress-bed-disposal" else ""}
       <p class="muted">이 글은 일반적인 안내입니다. 수수료와 배출 기준은 지자체마다 다를 수 있으니 거주지 구청 안내를 함께 확인하세요.</p>
       <h2>관련 서비스</h2>{link_cards(p, [(f"services/{s}.html", SVC[s]["name"], SVC[s]["short"]) for s in g["related"]])}
     </article><aside class="aside">{cta_card()}</aside></div></section>
@@ -2882,6 +2981,8 @@ def build_columns(topic_kws, rcol=()):
         tdet = details_where(lambda d: t["slug"] in d["columns"])
         det_html = (f'''<section class="section"><div class="wrap"><div class="section-head"><h2>설명을 보충하는 현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in tdet)}</div></div></section>''' if tdet else "")
         pickup_column_links = pickup_topic_links(p, column=t["slug"])
+        if t["slug"] == "mattress-bed":
+            pickup_column_links = link_cards(p, [MATTRESS_LINK]) + pickup_column_links
         pickup_column_nav = f'<h2>방문수거 비용 기준과 해당 품목의 실제 사례</h2>{pickup_column_links}' if pickup_column_links else ""
         q = QA.QA.get(t["slug"])
         emigration_link = '<p>해외 이사를 앞두셨다면 <a href="../services/emigration.html">이민정리 서비스와 실제 집 비우기 사례</a>를 확인하세요.</p>' if t["slug"] == "moving" else ""

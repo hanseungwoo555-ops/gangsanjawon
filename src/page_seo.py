@@ -87,6 +87,25 @@ PAGE_DESC.update({
 })
 
 
+# 세부 품목별 검색 의도: 매트리스 단독 페이지는 침대 전체 안내와 구분.
+PAGE_TITLE.update({
+    "items/mattress.html": "매트리스 한 장 방문수거·폐기 비용 | 서울·경기·인천 강산자원",
+    "items/bed-mattress.html": "침대 프레임·돌침대·모션베드 해체 및 방문수거 | 강산자원",
+    "items/storage-furniture.html": "책장·책상·서랍장·화장대·식탁 방문수거 비용 | 강산자원",
+    "items/washer.html": "드럼·통돌이 세탁기·건조기 방문수거 비용 | 강산자원",
+    "items/partition.html": "사무실 파티션·칸막이 철거 및 수거 비용 | 강산자원",
+    "items/pallet-wood.html": "파렛트·폐목재·합판 방문수거 비용 기준 | 강산자원",
+})
+PAGE_DESC.update({
+    "items/mattress.html": "싱글·슈퍼싱글·퀸·킹 매트리스 한 장, 프레임은 남기고 방문수거. 계단·승강기 조건별 사진 무료견적.",
+    "items/bed-mattress.html": "침대 프레임·수납형·벙커·돌침대·전동침대 해체 수거 조건과 실제 사례.",
+    "items/storage-furniture.html": "책장·서랍장·화장대·거실장·식탁·거울·행거 수거 기준과 실제 가구 정리 사례.",
+    "items/washer.html": "드럼·통돌이 세탁기와 건조기 설치 상태·좁은 세탁실 반출 조건별 견적 안내.",
+    "items/partition.html": "파티션·칸막이 고정 상태와 철거 범위, 사무실 반출 조건 및 실제 작업 사진.",
+    "items/pallet-wood.html": "나무 파렛트·폐목재·합판 수량과 종류, 현장 이동 조건별 견적 및 실제 작업 기록.",
+})
+
+
 def meta_title(path, title, custom=None):
     """짧은 검색 제목보다 고유 품목·지역·작업 정보를 우선 보존한다."""
     raw = PAGE_TITLE.get(path) or custom or f"{title} | 강산자원"
