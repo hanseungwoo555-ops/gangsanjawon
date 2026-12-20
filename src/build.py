@@ -38,8 +38,8 @@ import topic_qa as QA
 SRC = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(os.path.dirname(SRC), "dist")
 DATA = os.path.join(SRC, "data")
-TODAY = date.today().isoformat()
-RFC_DATE = date.today().strftime("%a, %d %b %Y 00:00:00 +0900")
+TODAY = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+RFC_DATE = date.fromisoformat(TODAY).strftime("%a, %d %b %Y 00:00:00 +0900")
 B = C.BIZ
 e = html.escape
 HOME_PICKUP_CSS = """
@@ -148,8 +148,16 @@ CDT.DETAILS[:0] = FC.DETAILS  # 현장 촬영 사진 사례를 맨 앞에
 
 
 def n_cases():
-    """전체 작업사례 수: 전후 사진 사례 + 현장 촬영 상세 사례(서로 다른 현장이라 겹치지 않음)."""
+    """기존 전후 사진 집계. 공개 형식별 수를 합친 것이며 고유 현장 수는 아니다."""
     return len(CASES) + len(FC.DETAILS)
+def category_count(k):
+    return sum(1 for c in CASES if c["cat"] == k) + sum(1 for d in CDT.DETAILS if d["cat"] == k) + sum(1 for c in IC.INSTA_CASES if c["cat"] == k)
+
+
+def public_record_count():
+    return len(CASES) + len(CDT.DETAILS) + len(IC.INSTA_CASES) + len(RECORDS)
+
+
 CDT.DETAIL.update({d['slug']: d for d in FC.DETAILS})
 CASE = {c["id"]: c for c in CASES}
 CATS = [(k, n, d) for k, n, d in M.CASE_CATS if any(c["cat"] == k for c in CASES)]
@@ -517,8 +525,8 @@ def menu_groups():
     return [
         ("서비스", "services/index.html", [(f"services/{s['slug']}.html", s["name"], SVC_SUB[s["slug"]]) for s in SERVICES], False),
         ("품목별 안내", "items/index.html", [(f"items/{i['slug']}.html", i["name"], i["sub"]) for i in ITEMS], False),
-        ("작업사례", "cases/index.html", [("cases/index.html", "전체 사례", f"전체 {n_cases()}건"), ("cases/index.html#detail", "현장 상세 기록", f"과정까지 정리한 {len(CDT.DETAILS)}건")] +
-         [(f"cases/{k}.html", n, f"{sum(1 for c in CASES if c['cat'] == k)}건") for k, n, _ in CATS], False),
+        ("작업사례", "cases/index.html", [("cases/index.html", "전체 사례", f"공개 기록·사진 카드 {public_record_count()}개"), ("cases/index.html#detail", "현장 상세 기록", f"과정까지 정리한 {len(CDT.DETAILS)}건")] +
+         [(f"cases/{k}.html", n, f"기록·사진 카드 {category_count(k)}개") for k, n, _ in CATS], False),
         ("폐기물 칼럼", "column/index.html", col, True),
         ("지역별 안내", "local/index.html", loc, True),
         ("소식", "videos.html", [("videos.html", "현장 영상", "인스타그램 릴스")], False),
@@ -660,13 +668,13 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     if indexable and canonical_url != url(path):
         raise ValueError(f"Indexable page with non-self canonical: {path}")
     og_key = "home" if path == "index.html" else re.sub(r"[^a-z0-9]+", "-", path.replace(".html", "").lower()).strip("-")
-    if not og_photo and path != "index.html" and CASES:  # 대표 사진이 없는 페이지는 페이지마다 다른 실제 전후 사진을 쓴다
+    if not og_photo and path != "index.html" and CASES and lead_thumb:  # 대표 사진이 없는 페이지는 페이지마다 다른 실제 전후 사진을 쓴다
         pool = bright_cases()
         og_photo = case_photo(pool[int(hashlib.md5(path.encode()).hexdigest(), 16) % len(pool)]["id"], "after")
     og_rel = make_og(og_key, title if path != "index.html" else "버리기 힘든 짐,\n한 번에 비워드립니다",
                      og_sub or desc[:70], og_photo or DEFAULT_PHOTO)
     thumb_rel = None
-    if path.startswith(("services/", "items/", "cases/", "guide/", "column/", "local/")) and not path.endswith("index.html") or path == "index.html":
+    if path.startswith(("services/", "items/", "cases/", "guide/", "column/", "local/")) and not path.endswith("index.html") and (lead_thumb or not path.startswith("column/")):
         thumb_rel = make_thumb(og_key, title if path != "index.html" else "버리기 힘든 짐, 한 번에", og_photo or DEFAULT_PHOTO)
     if lead_thumb and thumb_rel and '<article class="prose">' in main and path != "index.html" and "pair-gallery" not in main:
         fig = (f'<figure class="lead-thumb"><img src="{rel(path, thumb_rel)}" alt="{e(title)} 작업 전후 사진 - 강산자원" width="1000" height="1000" decoding="async">'
@@ -675,12 +683,32 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     if path in PLACE_CARDS:
         main += place_card_section(path)
         images = list(images or []) + [f"images/place-cards/{c[0]}.webp" for c in PLACE_CARDS[path][1]]
-    ld = ld or []
+    ld = [dict(item) for item in (ld or [])]
     business = business_ld()
-    mod = lastmod_for(path, full_title, desc, main, head_html,
-                      json.dumps([business, *ld], ensure_ascii=False, sort_keys=True).replace(TODAY, ""))
-    for item in ld:  # 구조화 데이터의 수정일도 실제 수정일로 맞춘다
-        if isinstance(item, dict) and item.get("dateModified") == TODAY:
+    for item in ld:
+        kind = item.get("@type")
+        if kind in ("FAQPage", "Article", "Service"):
+            item.setdefault("@id", url(path) + "#" + {"FAQPage": "faq", "Article": "article", "Service": "service"}[kind])
+            if kind == "Service":
+                item.setdefault("url", url(path))
+                item.setdefault("provider", {"@id": url("index.html") + "#business"})
+                item.setdefault("areaServed", business["areaServed"])
+                item["offers"] = {
+                    "@type": "Offer",
+                    "description": "현장 사진을 보고 무료 견적 안내. 수거 기본 배차비 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도. 개별 작업의 고정 총액은 아니며 철거 등 작업 조건에 따라 현장 확인 후 확정합니다.",
+                    "priceCurrency": "KRW",
+                    "priceSpecification": {"@type": "PriceSpecification", "minPrice": 100000, "priceCurrency": "KRW", "description": "수거 기본 배차비 최소 기준"},
+                }
+            if kind == "FAQPage":
+                item.setdefault("url", url(path))
+                item.setdefault("inLanguage", "ko-KR")
+                item.setdefault("isPartOf", {"@id": url(path)})
+    # Article dateModified is added after the content hash. Actual editorial dates are
+    # kept in the hash; no global replacement of today's date in real content.
+    mod = lastmod_for(path, full_title, desc, main, head_html, canonical_url, str(indexable),
+                      json.dumps([business, *ld], ensure_ascii=False, sort_keys=True))
+    for item in ld:
+        if item.get("@type") == "Article":
             item["dateModified"] = mod
     PAGES.append((path, title, desc, [og_rel] + ([thumb_rel] if thumb_rel else []) + (images or []), indexable))
     crumbs = crumbs or []
@@ -692,21 +720,11 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         "isPartOf": {"@id": url("index.html") + "#website"},
         "about": {"@id": url("index.html") + "#business"},
     }]
+    faq = next((item for item in ld if item.get("@type") == "FAQPage"), None)
+    if faq:
+        graph[2]["mainEntity"] = {"@id": faq["@id"]}
     if crumbs:
         graph.append(crumbs_ld([("index.html", "홈")] + crumbs))
-    # FAQ/Service/Article 노드에는 페이지 고유 ID를 부여하고 WebPage와 관계를 연결한다.
-    for item in ld:
-        kind = item.get("@type")
-        if kind in ("FAQPage", "Article", "Service"):
-            item.setdefault("@id", url(path) + "#" + {"FAQPage": "faq", "Article": "article", "Service": "service"}[kind])
-            if kind == "Service":
-                item.setdefault("url", url(path))
-                item.setdefault("provider", {"@id": url("index.html") + "#business"})
-                item.setdefault("areaServed", business["areaServed"])
-            if kind == "FAQPage":
-                item.setdefault("url", url(path))
-                item.setdefault("inLanguage", "ko-KR")
-                item.setdefault("isPartOf", {"@id": url(path)})
     graph += ld
     cg, ct = content_group(path)
     ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
@@ -758,7 +776,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <meta property="og:image" content="{url(og_rel)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{e(title)} 관련 현장 사진 - 강산자원">
+<meta property="og:image:alt" content="{e(title)} {("관련 현장 사진" if not (isinstance(og_photo, str) and og_photo.endswith("/logo.png")) else "업체 안내")} - 강산자원">
 {f'<meta property="og:image" content="{url(thumb_rel)}"><meta property="og:image:width" content="1000"><meta property="og:image:height" content="1000">' if thumb_rel else ''}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{e(full_title)}">
@@ -830,6 +848,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         <li><a href="{r("reviews.html")}">고객 후기</a></li>
         <li><a href="{r("areas/index.html")}">출동지역</a></li>
         <li><a href="{r("contact.html")}">연락처·오시는 길</a></li>
+        <li><a href="{r("privacy.html")}">개인정보처리방침(안내)</a></li>
         {f'<li><a href="{r("contact.html")}#visit-measurement">방문 통계 안내</a></li>' if C.ANALYTICS.get("ga4") else ''}
       </ul>
     </div>
@@ -918,6 +937,16 @@ def business_ld():
         "url": url("index.html"), "telephone": B["phone_intl"],
         "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
         "priceRange": "₩100,000~",
+        "openingHoursSpecification": [{
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            "opens": "00:00", "closes": "23:59",
+            "description": "상담 시간(24시간·연중무휴). 방문 작업은 100% 예약제."
+        }],
+        "additionalProperty": [
+            {"@type": "PropertyValue", "name": "작업 방식", "value": "100% 예약제(주말·공휴일 예약 가능)"},
+            {"@type": "PropertyValue", "name": "기본 배차비", "value": "10만원부터"}
+        ],
         "taxID": B["biz_no"],
         "identifier": {"@type": "PropertyValue", "propertyID": "사업자등록번호", "value": B["biz_no"]},
         "employee": {"@type": "Person", "name": B["ceo"], "jobTitle": "대표"},
@@ -1590,7 +1619,7 @@ def build_home():
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <h1>옮기기 힘든 짐,<br>30년 경력 강산자원이<br>수거합니다</h1>
+      <h1>옮기기 힘든 짐, <br> 30년 경력 강산자원이 <br> 수거합니다</h1>
       <p class="hero-lead">서울·경기·인천에서 폐기물 수거, 쓰레기집 정리, 실내철거를 합니다.</p>
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <p class="hero-note">사진만 보내시면 견적은 무료입니다.</p>
@@ -1610,10 +1639,20 @@ def build_home():
   </div>
 </section>
 
+<section class="summary section" aria-label="강산자원 핵심 요약">
+  <div class="wrap prose">
+    <h2>한눈에 보기</h2>
+    <p>강산자원은 서울·경기·인천 수도권에서 가구·가전·생활짐을 집 안에서 필요한 경우 분해해 방문수거하는
+    30년 경력 폐기물 수거·실내철거 업체입니다. 기본 배차비는 10만 원부터, 1톤 트럭 한 대 분량 기준
+    30~40만 원 정도이며, 물량과 작업 조건에 따라 최종 견적은 달라집니다. 상담은 24시간·연중무휴, 실제 작업은 100% 예약제입니다.
+    사진과 동네(동까지), 층수, 엘리베이터 유무를 카카오톡 채널 ‘강산자원’ 또는 문자 010-6338-4016으로 보내면 무료로 가견적을 안내합니다.</p>
+  </div>
+</section>
+
 <section class="section">
   <div class="wrap">
     <div class="sec-head sec-head-split"><h2>작업 전과 후</h2>
-      <p>강산자원이 작업한 현장 사진입니다. <a href="cases/index.html">폐기물·가구 방문수거 작업사례 {n_cases()}건</a>을 모아 두었습니다.</p></div>
+      <p>강산자원이 작업한 현장 사진입니다. <a href="cases/index.html">폐기물·가구 방문수거 공개 기록·사진 카드 {public_record_count()}개</a>을 모아 두었습니다.</p></div>
     <div class="cases-rail rail auto-rail" aria-label="최근 작업 전후 사례, 자동으로 넘어갑니다">{recent_cards}</div>
   </div>
 </section>
@@ -2254,7 +2293,7 @@ def build_items():
 # ---------------------------------------------------------------- 작업사례
 def build_cases():
     p = "cases/index.html"
-    cat_links = [(f"cases/{k}.html", f"{n} ({sum(1 for c in CASES if c['cat'] == k)}건)", d) for k, n, d in CATS]
+    cat_links = [(f"cases/{k}.html", f"{n} (기록·사진 카드 {category_count(k)}개)", d) for k, n, d in CATS]
     filters = '<button type="button" data-filter="all" aria-pressed="true">전체</button>' + "".join(
         f'<button type="button" data-filter="{k}" aria-pressed="false">{e(n)}</button>' for k, n, _ in CATS)
     cards = "".join(case_card(p, c, lazy=i > 3) for i, c in enumerate(CASES))
@@ -2270,22 +2309,24 @@ def build_cases():
   <div class="cases">{insta}</div>
 </div></section>
 <section class="section band"><div class="wrap">
-  <div class="section-head"><h2>분류별로 보기</h2></div>
+  <div class="section-head"><h2>현장 사진 기록 {len(RECORDS)}건</h2><p><a href="record/index.html">현장 기록 목록에서 사진과 안내를 확인하세요.</a></p></div>
+  <p class="note">공개 기록·사진 카드 합계 {public_record_count()}개: 상세 {len(CDT.DETAILS)}건, 인스타그램 {len(IC.INSTA_CASES)}건, 현장 사진 기록 {len(RECORDS)}건, 전후 사진 카드 {len(CASES)}개. 같은 현장이 여러 형식에 포함될 수 있으므로 고유 작업 현장 수가 아닙니다. 기존 전후 사진 집계 {n_cases()}개는 촬영 상세 기록 {len(FC.DETAILS)}건과 전후 사진 카드 {len(CASES)}개의 합이며, 촬영 상세 기록은 전체 상세 {len(CDT.DETAILS)}건에 포함됩니다.</p>
+  <div class="section-head"><h2>분류별로 보기</h2><p>상세·인스타그램·전후 사진 카드 기준입니다. 별도 현장 사진 기록은 위 목록에서 확인하세요.</p></div>
   {link_cards(p, cat_links)}
   <h3 class="sub-title">품목별 현장 사례</h3>
   <ul class="chips chips-lg">{"".join(f'<li><a href="{rel(p, "items/" + it["slug"] + ".html")}">{e(it["name"])} 사례 {n}건</a></li>' for it, n in ((it, len(details_where(lambda d, s=it["slug"]: s in d["items"]))) for it in ITEMS) if n)}</ul>
 </div></section>
 <section class="section"><div class="wrap">
-  <div class="section-head"><h2>전체 작업사례 {n_cases()}건</h2><p>강산자원이 작업한 현장의 전후 사진입니다. 위쪽 현장 상세 기록 {len(FC.DETAILS)}건과 아래 전후 사진 {len(CASES)}건을 합친 수입니다.</p></div>
+  <div class="section-head"><h2>전후 사진 카드 {len(CASES)}개</h2><p>아래에서 작업 전과 후 사진을 분류별로 확인할 수 있습니다.</p></div>
   <div class="filters" data-filter-group="case-list" role="group" aria-label="작업 종류로 보기">{filters}</div>
   <div class="cases" id="case-list">{cards}</div>
 </div></section>"""
     gallery = [{"@type": "ImageObject", "contentUrl": url(f"images/cases/{c['id']}-{side}.jpg"), "name": f"{c['title']} {lab}", "description": c["desc"]}
                for c in CASES for side, lab in (("before", "작업 전"), ("after", "작업 후"))]
-    page(p, "작업사례", f"강산자원이 작업한 현장 {n_cases()}곳의 작업 전후 사진. 가구·가전 수거, 이사 짐, 유품정리, 쓰레기집 정리, 사무실, 철거.",
-         main, head("작업사례", f"강산자원이 직접 작업한 현장의 작업 전과 후 사진 {n_cases()}건입니다."),
+    page(p, "작업사례", f"강산자원 공개 기록·사진 카드 {public_record_count()}개. 상세 {len(CDT.DETAILS)}건, 인스타그램 {len(IC.INSTA_CASES)}건, 현장 기록 {len(RECORDS)}건, 전후 카드 {len(CASES)}개.",
+         main, head("작업사례", f"강산자원이 공개한 작업 기록과 사진 카드 {public_record_count()}개입니다(형식 간 중복 가능)."),
          crumbs=[(p, "작업사례")], ld=[{"@type": "ImageGallery", "name": "강산자원 작업사례", "image": gallery}],
-         og_photo=case_photo("g000"), og_sub=f"직접 작업한 현장 전후 사진 {n_cases()}건", images=case_imgs(CASES))
+         og_photo=case_photo("g000"), og_sub=f"공개 작업 기록·사진 카드 {public_record_count()}개", images=case_imgs(CASES))
     for k, n, d in CATS:
         p = f"cases/{k}.html"
         cs = [c for c in CASES if c["cat"] == k]
@@ -2296,16 +2337,16 @@ def build_cases():
         ic = [x for x in IC.INSTA_CASES if x["cat"] == k]
         main = f"""
 <section class="section"><div class="wrap">
-  <p class="note" style="margin-bottom:28px"><strong>{e(n)} 사례 {len(cs)}건</strong> {e(d)} 다른 분류: {others}</p>
+  <p class="note" style="margin-bottom:28px"><strong>{e(n)} 기록·사진 카드 {len(cs) + len(cd) + len(ic)}개</strong> (상세 {len(cd)}건, 인스타그램 {len(ic)}건, 전후 사진 {len(cs)}개; 형식 간 중복 가능) {e(d)} 다른 분류: {others}</p>
   {f'<h2 class="sub-title">현장 상세 기록</h2><div class="cases" style="margin-bottom:32px">{"".join(detail_card(p, x, lazy=False) for x in cd)}</div>' if cd else ''}
   {f'<h2 class="sub-title">인스타그램 현장 기록</h2><div class="cases" style="margin-bottom:32px">{"".join(insta_case_card(p, x, lazy=False) for x in ic)}</div>' if ic else ''}
   <div class="cases">{"".join(case_card(p, c, lazy=i > 3, anchor=True) for i, c in enumerate(cs))}</div>
 </div></section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>관련 서비스</h2></div>{rel_svc}</div></section>"""
-        page(p, f"{n} 작업사례", f"{n} 작업 전후 사진 {len(cs)}건. {d} 서울·경기·인천 30년 경력 강산자원.",
+        page(p, f"{n} 작업사례", f"{n} 공개 기록·사진 카드 {len(cs) + len(cd) + len(ic)}개. {d} 서울·경기·인천 30년 경력 강산자원.",
              main, head(f"{n} 작업사례", d, "작업사례"),
              crumbs=[("cases/index.html", "작업사례"), (p, n)], og_photo=case_photo(cs[0]["id"]),
-             og_sub=f"직접 작업한 {n} 현장 {len(cs)}건", images=case_imgs(cs))
+             og_sub=f"{n} 기록·사진 카드 {len(cs) + len(cd) + len(ic)}개", images=case_imgs(cs))
 
 
 def insta_case_card(path, c, lazy=True):
@@ -2981,7 +3022,7 @@ def build_guides():
         page(p, g["title"], g["desc"], main, head(g["title"], g["desc"], "폐기물 배출 가이드"),
              crumbs=[("guide/index.html", "폐기물 가이드"), (p, g["title"])],
              ld=[{"@type": "Article", "headline": g["title"], "description": g["desc"], "inLanguage": "ko-KR", "image": url("images/og/" + p.replace("/", "-").replace(".html", "") + ".jpg"),
-                  "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"}, "dateModified": TODAY, "mainEntityOfPage": url(p)}],
+                  "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"}, "mainEntityOfPage": url(p)}],
              og_photo=case_photo(cs[0]["id"], "before") if cs else None, og_sub="강산자원 폐기물 배출 가이드")
 
 
@@ -3129,7 +3170,7 @@ def build_columns(topic_kws, rcol=()):
             ld = [{"@type": "Article", "headline": q["title"], "description": q["lead"], "inLanguage": "ko-KR",
                    "image": [url(x) for x in imgs[:6]],
                    "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
-                   "dateModified": TODAY, "mainEntityOfPage": url(p)}, faq_ld(faqs)]
+                   "mainEntityOfPage": url(p)}, faq_ld(faqs)]
             page(p, q["title"], q["lead"], main, head(q["title"], q["lead"], dict(CL.CD.GROUPS)[t["group"]]),
                  crumbs=[("column/index.html", "폐기물 칼럼"), (p, t["title"])], ld=ld,
                  og_photo=detail_pair(qcases[0], q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
@@ -3168,7 +3209,7 @@ def build_columns(topic_kws, rcol=()):
         ld = [{"@type": "Article", "headline": t["title"], "description": t["lead"], "inLanguage": "ko-KR",
                "image": [url(x) for x in imgs[:6]],
                "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
-               "dateModified": TODAY, "mainEntityOfPage": url(p)}, faq_ld(t["faqs"])]
+               "mainEntityOfPage": url(p)}, faq_ld(t["faqs"])]
         page(p, t["title"], f"{t['lead']} 30년 경력 강산자원, 사진 무료 견적.", main,
              head(t["title"], t["lead"], dict(CL.CD.GROUPS)[t["group"]]),
              crumbs=[("column/index.html", "폐기물 칼럼"), (p, t["title"])], ld=ld,
@@ -3426,86 +3467,85 @@ def rc_faqs(seed, topic, where, kw, off, r, dong_txt):
 
 
 def build_region_columns():
+    """Scheduled URLs stay reachable. Index only topic-relevant documented locations."""
     import region_columns as RC
-    from datetime import datetime, timedelta, timezone
-    today = datetime.now(timezone(timedelta(hours=9))).date()
-    sched = RC.schedule(CL.REGION, today)
-    posts = {x["id"]: x for x in BLOG}
-    published = {RC.path(s, t, i) for _, s, t, i, _ in sched}
-    out = []
-    for d, rid, topic, di, dong in sched:
+    sched = RC.schedule(CL.REGION, date.fromisoformat(TODAY))
+    regional = {}
+    eligible = {}
+    for day, rid, topic, di, dong in sched:
         r = CL.REGION[rid]
+        if rid not in regional:
+            regional[rid] = region_evidence(r)
+        details, cards = regional[rid]
         T = RC.TOPICS[topic]
-        k, off = RC.short(r), RC.office(r)
-        where = f"{r['name']} {dong}" if dong else k
-        kw = f"{where} {T['kw']}"
+        matching = [x for x in details if x["cat"] in RC_CATS[topic] or T["service"] in x.get("services", [])]
+        matching_cards = [x for x in cards if x["cat"] in RC_CATS[topic] or x["service"] == T["service"]]
+        if dong:
+            matching = [x for x in matching if x.get("dong") == dong or re.search(r"(?<![가-힣0-9])" + re.escape(dong) + r"(?![가-힣0-9])", x["place"])]
+            # Photo cards only have verified district tags, not a verified dong.
+            matching_cards = []
+        official = RI.REGION_INFO.get(rid, {}).get("official") if not dong and topic in ("large-waste", "furniture") else None
+        path = RC.path(rid, topic, di)
+        eligible[path] = (sorted(matching, key=lambda x: (x["date"], x["slug"]), reverse=True), matching_cards, official)
+    published = {p for p, (ds, cs, off) in eligible.items() if ds or cs or off}
+    out = []
+    for day, rid, topic, di, dong in sched:
+        r, T = CL.REGION[rid], RC.TOPICS[topic]
+        where = f"{r['name']} {dong}" if dong else r["name"]
+        title = f"{where} {T['kw']}"
         p = RC.path(rid, topic, di)
-        seed = p
-        title = kw
-        h1 = rc_pick(seed, "h1", T["h1"]).format(k=where)
-        dl = [x for _, x in RC.dongs(r)]
-        others = [x for x in dl if x != dong]
-        dong_txt = ", ".join(([dong] if dong else []) + rc_shuffle(seed, "dong", others)[:5])
+        details, cards, official = eligible[p]
+        indexed = p in published
+        parent = rid if any(regional[rid]) else REGION_PARENT[r["area"]]
+        parent_link = rel(p, f"local/{parent}.html")
         PAGE_REGION[0] = r["name"]
-        photos = region_column_photos(seed, RC_CATS[topic])
-        story = rc_pick(seed, "story-case", photos) if photos else None
-        intro = rc_intro(seed, topic, T["kw"], where, off, story, posts)
-        secs = rc_sections(seed, p, r, topic, kw, where, off, dong, dong_txt, [c for c in photos if c is not story] or photos, posts)
-        first, rest = secs[0], rc_shuffle(seed, "order", secs[1:])
-        if any(s[0] == "official" for s in rest):  # 공식 안내 요약은 신고 순서 바로 뒤
-            rest = [s for s in rest if s[0] == "official"] + [s for s in rest if s[0] != "official"]
-        at = rc_pick(seed, "cta-at", [0, 1, 2])
-        body = ""
-        here = [x for x in CDT.DETAILS if dong and x["region"] == rid and x.get("dong") == dong]
-        if here:  # 이 동에서 실제로 한 현장 기록 (전후 사진)
-            body += (f'<h2>{e(where)} 실제 현장 기록</h2><p>{e(where)}에서 강산자원이 직접 작업하고 찍은 전후 사진입니다.</p>'
-                     f'<div class="cases">{"".join(detail_card(p, x) for x in here[:3])}</div>')
-        for n, (key, h, x) in enumerate([first] + rest):
-            body += f"<h2>{e(h)}</h2>{x}"
-            if n == at:
-                body += rc_contact(where, seed)
-        faqs = rc_faqs(seed, topic, where, T["kw"], off, r, dong_txt)
-        lead_txt = re.sub(r"<[^>]+>", "", intro).strip()
-        items = [("items/wardrobe.html", "장롱"), ("items/bed-mattress.html", "침대·매트리스"), ("items/sofa.html", "소파"),
-                 ("items/fridge.html", "냉장고"), ("items/washer.html", "세탁기")]
-        items = rc_shuffle(seed, "items", items)[:4] + [(f"services/{T['service']}.html", "서비스 안내"), ("price.html", "비용 기준")]
-        chips = lambda lst: '<ul class="chips chips-lg">' + "".join(f'<li><a href="{rel(p, u)}">{e(n)}</a></li>' for u, n in lst) + "</ul>"
-        # 같은 지역의 공개된 다른 글: 지역 주제 글, 같은 주제 동별 글, 같은 동 다른 주제
-        sib_r = [(RC.path(rid, t2), f"{k} {RC.TOPICS[t2]['kw']}") for t2 in RC.TOPICS if t2 != topic or dong]
-        sib_same = [(RC.path(rid, t2, di), f"{dong} {RC.TOPICS[t2]['kw']}") for t2 in RC.DONG_TOPICS if t2 != topic] if dong else []
-        sib_d = [(RC.path(rid, topic, i), f"{d2} {T['kw']}") for i, d2 in RC.dongs(r) if i != di]
-        lst = [(u, n) for u, n in sib_same + sib_r if u in published]
-        lst_d = [(u, n) for u, n in sib_d if u in published]
-        tp = {RC.path(x[1], x[2], x[3]): x[2] for x in sched}
-        il = lambda lst: img_links(p, [(u, n, rc_photo_id(u, tp[u])) for u, n in lst])
-        more = f'<h2>{e(where)} 다른 안내</h2>' + (il(lst) if lst else "") + chips([(f"local/{rid}.html", f"{r['name']} 지역 안내")])
-        if lst_d:
-            lst_d = rc_shuffle(seed, "dl", lst_d)
-            more += f'<h2>{e(r["name"])} 동별 {e(T["kw"])}</h2>' + il(lst_d[:10]) + (chips(lst_d[10:]) if lst_d[10:] else "")
-        near = [x for x in sched if x[1] != rid and x[2] == topic and x[3] is None and CL.REGION[x[1]]["area"] == r["area"]][:5]
-        if near:
-            more += f'<h2>가까운 지역 {e(T["kw"])}</h2>' + il([(RC.path(x[1], topic), f"{RC.short(CL.REGION[x[1]])} {T['kw']}") for x in near])
-        main = f"""<section class="section"><div class="wrap"><article class="prose">
-<p class="tag meta"><span>지역 칼럼</span><span>{e(r['name'])}{(' ' + e(dong)) if dong else ''}</span><time datetime="{d.isoformat()}">{d.year}년 {d.month}월 {d.day}일</time></p>
-<div class="rc-intro">{intro}</div>
-<div class="btn-row">{btn_kakao("카카오톡 상담", "칼럼 상단")}{btn_call(B["phone"] + " 전화", "칼럼 상단")}</div>
-{body}
-<h2>{e(rc_pick(seed, "h-faq", ["자주 묻는 질문", f"{where} {T['kw']} 질문과 답", "상담 때 많이 받는 질문"]))}</h2>{faq_html(faqs, open_first=True)}
-{cta_card()}
-<h2>품목·비용 더 보기</h2>{chips(items)}
-{more}
-</article></div></section>"""
-        imgs = [f"images/pair/{c['id']}.jpg" for c in photos]
-        ld = [{"@type": "Article", "headline": title, "description": lead_txt[:150], "inLanguage": "ko-KR",
-               "image": [url(x) for x in imgs], "datePublished": d.isoformat(),
-               "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
-               "dateModified": TODAY, "mainEntityOfPage": url(p)}, faq_ld(faqs)]
-        desc = f"{kw}. 기본 {C.PRICE['base']}, 사진 무료 가견적. 분해해서 수거합니다. 카카오톡·{B['phone']} 24시간 상담."
-        page(p, title, desc, main, head(h1, f"카카오톡 ‘강산자원’ · {B['phone']} · 24시간 상담", "지역 칼럼"),
+        if indexed:
+            if details:
+                lead = f"{where} 공개 사례: {details[0]['title']}."
+                desc = fit(f"{title}. {details[0]['title'].split(':')[-1].strip()} 실제 현장 기록. 사진 무료 견적.", 80)
+            elif cards:
+                lead = f"{where} 공개 사진 사례: {cards[0]['title']}."
+                desc = fit(f"{title}. {cards[0]['title']} 실제 사진 사례. 사진 무료 견적.", 80)
+            else:
+                lead = f"{where}의 {official['office']} 공식 배출 안내를 확인하고 방문수거가 필요한지 결정하세요."
+                desc = fit(f"{title}. {official['office']} 공식 안내: {official['points'][0]} 사진 무료 견적.", 80)
+            body = ""
+            if details:
+                body += f'<h2>{e(where)} 실제 현장 기록</h2><div class="cases">{"".join(detail_card(p, x) for x in details[:3])}</div>'
+                body += '<h2>공개 현장에서 확인된 작업 조건</h2><ul class="checklist">' + "".join(
+                    f'<li>{e(problem)} <a href="{rel(p, "cases/detail/" + x["slug"] + ".html")}">({e(x["place"])} 사례)</a></li>'
+                    for x in details[:3] for problem in x.get("problems", [])[:1]) + '</ul>'
+            if cards:
+                body += f'<h2>{e(r["name"])} 실제 전후 사진</h2><div class="cases">{"".join(case_card(p, c) for c in cards[:3])}</div>'
+            if official:
+                body += f'<h2>{e(official["office"])} 공식 배출 안내</h2><p>확인일 {e(official["checked"])}. 직접 배출 전 최신 절차를 확인하세요.</p><ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in official["points"])}</ul><p><a href="{e(official["url"])}" target="_blank" rel="noopener">지자체 공식 안내 원문</a></p>'
+            if dong:
+                import dong_stats as DS
+                stat = DS.STATS.get(rid, {}).get(dong)
+                if stat:
+                    pop, households, _ = stat
+                    body += f'<h2>{e(dong)} 주민등록 통계</h2><p>{e(DS.MONTH)} 기준 인구 {pop:,}명, {households:,}세대. 출처: {e(DS.SOURCE)}. 이 수치만으로 주거 형태나 수거량·가격을 추정하지 않습니다.</p>'
+            others = [(RC.path(rid, t, di), f"{where} {RC.TOPICS[t]['kw']}") for t in RC.TOPICS if t != topic and RC.path(rid, t, di) in published]
+            links = link_cards(p, [(u, n, "관련 안내") for u, n in others]) if others else ""
+            summary = (f'<p>기본 배차비는 {e(C.PRICE["base"])}이며 물량·층수·분해 조건에 따라 달라집니다. '
+                       f'<a href="{rel(p, "price.html")}">비용 기준</a>과 <a href="{rel(p, "estimate.html")}">무료 사진 견적·예약 절차</a>에서 확인하세요.</p>')
+            main = f'<section class="section"><div class="wrap"><article class="prose"><p class="tag meta"><time datetime="{day.isoformat()}">{day.isoformat()}</time></p><p>{e(lead)}</p>{body}{summary}<p><a href="{parent_link}">{e(CL.REGION[parent]["name"])} 지역별 안내 및 작업사례</a></p>{links}</article></div></section>'
+            imgs = [q["src"] for x in details[:3] for q in DETAIL_PHOTOS[x["slug"]][:2]] + case_imgs(cards[:3])
+            photo = detail_pair(details[0]) if details else case_photo(cards[0]["id"]) if cards else os.path.join(DIST, "images", "logo.png")
+            ld = [{"@type":"Article","headline":title,"description":lead,"inLanguage":"ko-KR","datePublished":day.isoformat(),
+                   "author":{"@id":url("index.html")+"#business"},"publisher":{"@id":url("index.html")+"#business"},"mainEntityOfPage":url(p)}]
+            if imgs:
+                ld[0]["image"] = [url(x) for x in imgs]
+            out.append((day, rid, topic, di, dong, p, title))
+        else:
+            lead = f"{where} {T['kw']} 관련 공개 작업 기록은 아직 확인되지 않았습니다. 방문 가능 여부와 비용은 사진을 보내 상담해 주세요."
+            desc = fit(lead, 80)
+            main = f'<section class="section"><div class="wrap"><article class="prose"><p>{e(lead)}</p><p><a href="{parent_link}">{e(CL.REGION[parent]["name"])} 방문수거 안내와 실제 작업사례</a></p><p><a href="{rel(p, "services/" + T["service"] + ".html")}">{e(SVC[T["service"]]["name"])} 안내</a> · <a href="{rel(p, "price.html")}">비용 기준</a> · <a href="{rel(p, "estimate.html")}">사진 무료 견적·예약 절차</a></p></article></div></section>'
+            imgs, photo, ld = [], os.path.join(DIST, "images", "logo.png"), []
+        page(p, title, desc, main, head(title, "실제 공개 기록과 사진 견적 안내" if indexed else "상위 지역 안내에서 실제 사례를 확인하세요"),
              crumbs=[("column/index.html", "폐기물 칼럼"), (p, title)], ld=ld,
-             head_title=f"{title} 업체 · 사진 무료 견적 | 강산자원",
-             og_photo=case_photo(photos[0]["id"]) if photos else None, og_sub="사진 무료 가견적 · 수거", images=imgs, lead_thumb=False)
-        out.append((d, rid, topic, di, dong, p, title))
+             head_title=f"{title} · 사진 무료 견적 | 강산자원", og_photo=photo, og_sub="실제 현장 기록과 견적 안내",
+             images=imgs, lead_thumb=False, indexable=indexed)
     PAGE_REGION[0] = ""
     return out
 
@@ -3683,10 +3723,10 @@ def build_locals(region_kws, rcol=()):
         _tp = {x[5]: x[2] for x in rcol}
         _dl_pub = [(u, f"{x[4]} {RC.TOPICS[x[2]]['kw']}") for u, x in _pub.items() if x[1] == r["slug"] and x[3] is not None]
         if _dl_pub:
-            dong_chips = img_links(p, [(u, n, rc_photo_id(u, _tp[u])) for u, n in _dl_pub[:10]]) + dong_chips
+            dong_chips = link_cards(p, [(u, n, "실제 확인된 지역 기록") for u, n in _dl_pub[:10]]) + dong_chips
         _mine = sorted([x for x in rcol if x[1] == r["slug"]], key=lambda x: (x[3] is not None, x[3] or 0, x[2]))
         _reg = [x for x in _mine if x[3] is None]
-        rc_links = (f'<h3>{e(r["name"])} 주제별 안내</h3>' + img_links(p, [(x[5], x[6], rc_photo_id(x[5], x[2])) for x in _reg])) if _reg else ""
+        rc_links = (f'<h3>{e(r["name"])} 주제별 안내</h3>' + link_cards(p, [(x[5], x[6], "실제 기록·공식 안내") for x in _reg])) if _reg else ""
         quick = ""
         if r["slug"] == "mapo":
             quick = inquiry_strip(p, "마포구 빌라에 엘리베이터가 없나요?",
@@ -3761,6 +3801,18 @@ def clean_dongs(r):
 
 
 def build_misc():
+    p = "privacy.html"
+    page(p, "개인정보처리방침 안내", "강산자원 상담·무료 견적을 위한 개인정보 입력 항목과 문의 방법 안내.",
+         f"""<section class="section"><div class="wrap"><article class="prose">
+         <p class="note">상담과 사진 견적에 관한 개인정보 처리 안내입니다. 세부 보유기간·파기 방식과 외부 서비스 이용 현황은 확인 중이며 확정된 처리방침으로 오인하지 않도록 안내합니다.</p>
+         <h2>상담·견적 시 전달하는 정보</h2><p>문의 전화번호, 버릴 물건과 현장 사진, 동네, 층수, 엘리베이터 유무, 희망 일정 등 상담에 필요한 정보입니다. 불필요한 주민등록번호나 신분증·금융 정보, 사람 얼굴이 담긴 사진은 보내지 마세요.</p>
+         <h2>이용 목적</h2><p>상담 답변, 가견적, 방문 일정 및 작업 범위 확인을 위한 정보입니다. 문자나 카카오톡을 이용해 문의할 수 있으며 각 서비스의 개인정보 처리 안내도 확인해 주세요.</p>
+         <h2>보관·파기</h2><p>구체적인 보유기간, 파기 방식 및 외부 제공·위탁 여부는 확인 중입니다. 개인정보 보호법상 보유기간이 경과하거나 처리 목적 달성 등 개인정보가 불필요하게 된 경우에는 지체 없이 파기해야 하며 법령상 보존 의무는 예외입니다.</p>
+         <h2>방문 통계</h2><p><a href="contact.html#visit-measurement">사이트 방문 통계와 Google 애널리틱스 안내</a>에서 측정 내역과 차단 방법을 확인할 수 있습니다.</p>
+         <h2>개인정보 문의</h2><p>업체명 강산자원 · 대표 {e(B["ceo"])} · 전화 <a href="tel:{B["phone"]}">{e(B["phone"])}</a>. 개인정보 관련 열람·정정·삭제·처리정지 요청이나 보유기간 문의는 대표전화로 상담해 주세요.</p>
+         </article></div></section>""",
+         head("개인정보처리방침 안내", "상담·사진 견적과 관련된 개인정보 안내"), crumbs=[(p, "개인정보 처리 안내")], indexable=False, lead_thumb=False, og_photo=os.path.join(DIST, "images", "logo.png"))
+
     p = "faq.html"
     _anx_q = {q for q, _ in C.ANXIETY_FAQS + C.BOOKING_FAQS}
     gen_faqs = [(QUOTE_INCLUSIONS_QUESTION, QUOTE_INCLUSIONS_ANSWER)] + [x for x in C.GENERAL_FAQS if x[0] not in _anx_q and x[0] != QUOTE_INCLUSIONS_QUESTION]
@@ -4021,6 +4073,8 @@ if __name__ == "__main__":
             f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow">'
             f'<link rel="canonical" href="{url("cases/index.html")}"><meta http-equiv="refresh" content="0; url=../index.html">'
             f'<meta name="description" content="이 주소의 현장 기록은 작업사례 목록으로 옮겼습니다.">'
+            f'<meta property="og:title" content="옮긴 작업사례 안내 | 강산자원"><meta property="og:description" content="이 주소의 현장 기록은 작업사례 목록으로 옮겼습니다.">'
+            f'<meta name="twitter:title" content="옮긴 작업사례 안내 | 강산자원"><meta name="twitter:description" content="이 주소의 현장 기록은 작업사례 목록으로 옮겼습니다.">' 
             f'<title>옮긴 작업사례 안내 | 강산자원</title></head><body><p><a href="../index.html">작업사례로 이동</a></p></body></html>')
     with open(LASTMOD_FILE, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(LASTMOD.items())), f, ensure_ascii=False, indent=0)
