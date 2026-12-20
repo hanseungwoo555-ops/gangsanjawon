@@ -46,17 +46,52 @@ RFC_DATE = date.fromisoformat(TODAY).strftime("%a, %d %b %Y 00:00:00 +0900")
 B = C.BIZ
 e = html.escape
 HOME_PICKUP_CSS = """
-.home-pickup-nav h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
-.home-pickup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
-.home-pickup-grid li { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.home-pickup-grid .pickup-tile, .home-pickup-grid .pickup-group { display: grid; gap: .2rem; padding: .6rem .65rem; }
-.home-pickup-grid .pickup-tile { min-height: 100%; align-content: center; text-decoration: none; }
-.home-pickup-grid b { color: var(--brand); font-size: .95rem; word-break: keep-all; overflow-wrap: anywhere; }
-.home-pickup-grid .pickup-tile span { color: var(--muted); font-size: .78rem; word-break: keep-all; }
-.home-pickup-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
-.home-pickup-links a { display: grid; align-items: center; min-height: 44px; padding: .2rem; border: 1px solid var(--line); text-align: center; font-size: .78rem; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; color: var(--brand); }
-.home-pickup-grid a:hover { background: var(--brand-soft); }
-.home-pickup-grid a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.hero-grid { row-gap: 28px !important; }
+.home-pickup-nav { grid-column: 1 / -1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: clamp(16px, 3vw, 32px); }
+.home-pickup-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 20px; }
+.home-pickup-head h2 { margin: 0; font-size: clamp(1.55rem, 1.15rem + 1.6vw, 2.2rem); letter-spacing: -.04em; }
+.home-pickup-head p { margin: 0; color: var(--muted); font-size: .94rem; }
+.home-pickup-nav .pickup-category { margin: 0 0 10px; font-size: 1.03rem; color: var(--brand); font-weight: 700; }
+.home-pickup-nav .pickup-featured, .home-pickup-nav .pickup-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.home-pickup-nav .pickup-featured { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home-pickup-nav .pickup-featured li, .home-pickup-nav .pickup-list li { min-width: 0; }
+.home-pickup-nav .pickup-card { display: flex; align-items: center; gap: 10px; min-width: 0; height: 100%; min-height: 72px; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-decoration: none; transition: background-color .15s, border-color .15s, box-shadow .15s; }
+.home-pickup-nav .pickup-card:hover { border-color: var(--brand); background: var(--brand-soft); box-shadow: 0 3px 10px #16271b12; }
+.home-pickup-nav a:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.home-pickup-nav .pickup-icon { display: grid; place-items: center; color: var(--brand); background: var(--brand-soft); border-radius: 10px; width: 38px; height: 38px; flex: 0 0 38px; }
+.home-pickup-nav .pickup-icon svg { width: 23px; height: 23px; }
+.home-pickup-nav .pickup-text { display: grid; gap: 3px; min-width: 0; flex: 1; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; font-size: .94rem; }
+.home-pickup-nav .pickup-text b { font-weight: 700; }
+.home-pickup-nav .pickup-text small { color: var(--muted); font-size: .77rem; }
+.home-pickup-nav .pickup-arrow { margin-left: auto; flex: none; color: var(--brand); width: 16px; height: 16px; }
+.home-pickup-nav .pickup-featured .pickup-card { min-height: 94px; }
+.home-pickup-nav .pickup-featured .pickup-text { font-size: 1.02rem; }
+.home-pickup-nav .pickup-featured .pickup-icon { width: 45px; height: 45px; flex-basis: 45px; }
+.home-pickup-nav .pickup-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; margin-top: 22px; }
+.home-pickup-nav .pickup-section { min-width: 0; padding-top: 16px; border-top: 1px solid var(--line); }
+.home-pickup-nav .pickup-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-pickup-nav .pickup-list .pickup-card { min-height: 62px; padding: 10px; }
+.home-pickup-nav .pickup-list .pickup-icon { width: 29px; height: 29px; flex-basis: 29px; }
+.home-pickup-nav .pickup-list .pickup-icon svg { width: 19px; height: 19px; }
+.home-pickup-nav .pickup-all { display: flex; justify-content: center; align-items: center; min-height: 48px; padding: 10px; margin-top: 20px; border: 1px solid var(--brand); border-radius: 12px; color: var(--brand); font-weight: 700; text-decoration: none; }
+.home-pickup-nav .pickup-all:hover { background: var(--brand-soft); }
+@media (max-width: 860px) {
+  .home-pickup-nav .pickup-featured { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-pickup-nav .pickup-categories { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .home-pickup-nav { padding: 15px 11px; border-radius: 16px; }
+  .home-pickup-nav .pickup-featured, .home-pickup-nav .pickup-list { gap: 7px; }
+  .home-pickup-nav .pickup-card, .home-pickup-nav .pickup-list .pickup-card { padding: 9px 7px; gap: 7px; }
+  .home-pickup-nav .pickup-featured .pickup-card { flex-wrap: wrap; position: relative; align-content: flex-start; padding-right: 19px; min-height: 105px; }
+  .home-pickup-nav .pickup-featured .pickup-text { flex-basis: 100%; font-size: .94rem; }
+  .home-pickup-nav .pickup-featured .pickup-icon { width: 36px; height: 36px; flex-basis: 36px; }
+  .home-pickup-nav .pickup-featured .pickup-arrow { position: absolute; right: 8px; top: 19px; }
+  .home-pickup-nav .pickup-list .pickup-text { font-size: .89rem; }
+  .home-pickup-nav .pickup-list .pickup-icon { width: 25px; height: 25px; flex-basis: 25px; }
+  .home-pickup-nav .pickup-list .pickup-arrow { width: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-pickup-nav .pickup-card { transition: none; } }
 """
 MASSAGE_CHAIR_MIN = "20만 원부터"
 MASSAGE_CHAIR_PRICE = f"안마의자 방문수거·처리 비용은 {MASSAGE_CHAIR_MIN}입니다. 분해 범위, 층수와 엘리베이터 유무, 반출 동선에 따라 달라지며 현장 확인 후 최종 견적을 안내합니다."
@@ -1554,28 +1589,66 @@ def hero_rotator(p, picks):
 
 
 def home_pickup_nav():
-    return """<nav class="home-pickup-nav" aria-labelledby="home-pickup-title">
-      <h2 id="home-pickup-title">어떤 짐을 치우시나요?</h2>
-      <ul class="home-pickup-grid">
-        <li class="pickup-group"><b>이사·이민 전후 짐정리</b><div class="home-pickup-links">
-          <a href="services/moving.html#moving-after">이사 후 짐 수거</a><a href="services/emigration.html#emigration-after">이민 후 집 정리</a>
-        </div></li>
-        <li class="pickup-group"><b>사무실·학원 정리</b><div class="home-pickup-links">
-          <a href="services/office.html#office-closure">사무실 폐업</a><a href="services/academy-clearout.html">학원</a>
-        </div></li>
-        <li class="pickup-group"><b>안마의자·매트리스</b><div class="home-pickup-links">
-          <a href="items/sofa.html#massage-chair">안마의자 수거</a><a href="items/mattress.html">매트리스 한 장 수거</a>
-        </div></li>
-        <li><a class="pickup-tile" href="services/stair-carry.html"><b>엘리베이터 없는 집</b><span>계단 수거 안내</span></a></li>
-        <li class="pickup-group"><b>장롱·소파</b><div class="home-pickup-links">
-          <a href="items/wardrobe.html#wardrobe-built-in">장롱 수거</a><a href="items/sofa.html#sofa-pickup">소파 수거</a>
-        </div></li>
-        <li class="pickup-group"><b>책·화환 수거</b><div class="home-pickup-links">
-          <a href="items/books.html">책 대량 수거</a><a href="items/wreath.html">행사 화환 수거</a>
-        </div></li>
-        <li><a class="pickup-tile" href="services/business.html#interior-leftovers"><b>인테리어 후 폐기물 수거</b><span>마대·폐목재·잔재 견적</span></a></li>
-        <li><a class="pickup-tile" href="items/office-furniture.html"><b>사무실 책상·의자 수거</b><span>폐업·이전 집기만 정리</span></a></li>
-      </ul>
+    # Static, crawlable links: retain existing service destinations and search phrases.
+    paths = {
+        "bed": '<path d="M3 18v-8m18 8v-5a3 3 0 0 0-3-3H7v5m-4 0h18M6 10V7h4a2 2 0 0 1 2 2v1M3 20v-2m18 2v-2"/>',
+        "chair": '<path d="M7 17h12l2-4-2-5a2 2 0 0 0-2-1h-4l-3-3a3 3 0 0 0-5 3l2 7v3Zm0 0-2 4m12-4 2 4M9 10l3 3h7"/>',
+        "wardrobe": '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M12 3v18M9 11v3m6-3v3"/>',
+        "sofa": '<path d="M4 12V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3M4 19v2m16-2v2M5 19a2 2 0 0 1-2-2v-3a2 2 0 0 1 4 0v1h10v-1a2 2 0 0 1 4 0v3a2 2 0 0 1-2 2Z"/>',
+        "home": '<path d="m3 11 9-8 9 8M5 9v12h14V9m-10 12v-7h6v7"/>',
+        "box": '<path d="M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10M8 5l9 4"/>',
+        "stairs": '<path d="M3 20h6v-5h6v-5h6V4m-18 8 7-7m-5 0h5v5"/>',
+        "building": '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M3 21h18M9 7h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1m-4 6v-3h2v3"/>',
+        "tools": '<path d="m4 20 9-9M13 7l4-4 4 4-4 4-3-1-8 10a2 2 0 0 1-3-3l10-8Z"/>',
+        "desk": '<path d="M3 8h18v4H3zM5 12v9m14-9v9M12 12v4h7"/>',
+        "fridge": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 10h14M9 6v2m0 5v3"/>',
+        "washer": '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="14" r="4.5"/><path d="M7 7h1m3 0h6"/>',
+        "book": '<path d="M12 6C9 3 5 3 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-3-2-7-2-10 1v15"/>',
+        "flower": '<circle cx="12" cy="9" r="2"/><path d="M12 7c-7-9-13 4-3 5-3 10 10 10 6 0 10-1 4-14-3-5Zm0 4v10m0-4c-2-3-5-3-7-3m7 5c2-3 5-3 7-3"/>',
+    }
+    groups = [
+        ("furniture", "대형 가구·가전", [
+            ("mattress", "items/mattress.html", "매트리스 한 장 수거", "bed", "침대·매트리스"),
+            ("massage-chair", "items/sofa.html#massage-chair", "안마의자 수거", "chair", ""),
+            ("wardrobe", "items/wardrobe.html#wardrobe-built-in", "장롱 수거", "wardrobe", "붙박이장 포함"),
+            ("sofa", "items/sofa.html#sofa-pickup", "소파 수거", "sofa", ""),
+        ]),
+        ("home", "가정집·이사 정리", [
+            ("moving", "services/moving.html#moving-after", "이사 후 짐 수거", "home", ""),
+            ("emigration", "services/emigration.html#emigration-after", "이민 후 집 정리", "box", ""),
+            ("stairs", "services/stair-carry.html", "계단 수거 안내", "stairs", "엘리베이터 없는 집"),
+            ("estate", "services/estate.html", "유품정리", "home", ""),
+        ]),
+        ("business", "사무실·현장 정리", [
+            ("office-close", "services/office.html#office-closure", "사무실 폐업", "building", ""),
+            ("academy", "services/academy-clearout.html", "학원 정리", "building", ""),
+            ("interior", "services/business.html#interior-leftovers", "인테리어 후 폐기물 수거", "tools", "마대·폐목재·잔재 견적"),
+            ("office-furniture", "items/office-furniture.html", "사무실 책상·의자 수거", "desk", "폐업·이전 집기만 정리"),
+        ]),
+        ("appliances", "그 외 대형 가전", [
+            ("fridge", "items/fridge.html", "냉장고 수거", "fridge", ""),
+            ("washer", "items/washer.html", "세탁기 수거", "washer", ""),
+        ]),
+        ("other", "책·화환 수거", [
+            ("books", "items/books.html", "책 대량 수거", "book", ""),
+            ("wreath", "items/wreath.html", "행사 화환 수거", "flower", ""),
+        ]),
+    ]
+    arrow = '<svg class="pickup-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>'
+    def cards(group, items, featured=False):
+        parts = []
+        for key, href, label, icon, note in items:
+            pict = f'<span class="pickup-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">{paths[icon]}</svg></span>'
+            detail = f'<small>{e(note)}</small>' if note else ''
+            parts.append(f'<li><a class="pickup-card" href="{e(href)}" data-pickup-key="{key}" data-pickup-category="{group}">{pict}<span class="pickup-text"><b>{e(label)}</b>{detail}</span>{arrow}</a></li>')
+        return f'<ul class="{"pickup-featured" if featured else "pickup-list"}">{"".join(parts)}</ul>'
+    group, label, items = groups[0]
+    others = "".join(f'<section class="pickup-section"><h3 class="pickup-category">{e(title)}</h3>{cards(category, rows)}</section>' for category, title, rows in groups[1:])
+    return f"""<nav class="home-pickup-nav" aria-labelledby="home-pickup-title">
+      <div class="home-pickup-head"><h2 id="home-pickup-title">어떤 짐을 치우시나요?</h2><p>상황이나 품목을 선택해 주세요.</p></div>
+      <h3 class="pickup-category">{e(label)}</h3>{cards(group, items, True)}
+      <div class="pickup-categories">{others}</div>
+      <a class="pickup-all" href="items/index.html" data-pickup-key="all-items" data-pickup-category="all">전체 수거 품목 보기</a>
     </nav>"""
 
 
@@ -1633,9 +1706,9 @@ def build_home():
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
       <p class="hero-note">사진만 보내시면 견적은 무료입니다.</p>
       {mascot(p)}
-      {home_pickup_nav()}
     </div>
     {hero_rotator(p, hero_picks)}
+    {home_pickup_nav()}
   </div>
   <div class="wrap">
     <dl class="ledger">
@@ -3861,7 +3934,7 @@ def build_misc():
             ("사업자 소재지 (공개 범위)", " · ".join(a + " " + b for a, b in B["locations"]))]
     visit_notice = """<section aria-labelledby="visit-measurement">
   <h2 id="visit-measurement">방문 통계 안내</h2>
-  <p>강산자원은 어떤 페이지에서 문의 버튼을 찾는지 살펴보기 위해 Google 애널리틱스로 페이지 방문과 전화·문자·카카오톡 상담 및 채널 연결 버튼 클릭을 측정합니다. 이 기능은 방문 통계용 쿠키를 사용할 수 있습니다.</p>
+  <p>강산자원은 어떤 페이지에서 문의 버튼을 찾는지 살펴보기 위해 Google 애널리틱스로 페이지 방문과 홈의 수거 품목 선택 및 전화·문자·카카오톡 상담과 채널 연결 버튼 클릭을 측정합니다. 선택한 품목·분류는 이후 문의 버튼 이용과 연결하기 위해 같은 탭에서 최대 30분간 활용합니다. 방문 통계용 쿠키와 탭 내 세션 저장소를 사용할 수 있습니다.</p>
   <p>상담 내용·고객 연락처·사진은 방문 통계로 보내지 않습니다. 버튼 클릭은 실제 통화, 대화 또는 예약을 뜻하지 않습니다. 광고 개인화와 추가 자동 측정은 사용하지 않습니다.</p>
   <p><a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 데이터 사용 안내</a> · <a href="https://tools.google.com/dlpage/gaoptout?hl=ko">Google 애널리틱스 차단 도구</a></p>
 </section>""" if C.ANALYTICS.get("ga4") else ""

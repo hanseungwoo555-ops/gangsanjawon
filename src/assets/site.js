@@ -44,11 +44,32 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
 // gtag(GA4)가 있으면 gtag, 없으면 dataLayer, 네이버 애널리틱스(wcs)가 있으면 wcs 까지 함께 보냅니다.
 (function () {
   var body = document.body;
+  var pickupKey = "gs-pickup-selection";
+  function pickupSelection() {
+    try {
+      var selected = JSON.parse(sessionStorage.getItem(pickupKey));
+      if (selected && Date.now() - selected.time < 30 * 60 * 1000 &&
+          /^[a-z-]+$/.test(selected.key) && /^[a-z-]+$/.test(selected.category)) return selected;
+      sessionStorage.removeItem(pickupKey);
+    } catch (_) {}
+    return null;
+  }
   document.addEventListener("click", function (ev) {
     if (navigator.globalPrivacyControl === true || navigator.doNotTrack === "1") return;
     var a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     var href = a.getAttribute("href") || "";
+    // Static page link identifiers only. No customer contact or message content.
+    var service = a.getAttribute("data-pickup-key");
+    var category = a.getAttribute("data-pickup-category");
+    if (service && category && typeof window.gtag === "function" &&
+        /^[a-z-]+$/.test(service) && /^[a-z-]+$/.test(category)) {
+      try { sessionStorage.setItem(pickupKey, JSON.stringify({ key: service, category: category, time: Date.now() })); } catch (_) {}
+      window.gtag("event", "home_pickup_select", {
+        pickup_service: service, pickup_category: category,
+        page_path: location.pathname, transport_type: "beacon"
+      });
+    }
     var channel = /^tel:/i.test(href) ? "call" : /^sms:/i.test(href) ? "sms" : "";
     if (!channel) {
       try {
@@ -70,6 +91,11 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
       transport_type: "beacon"
     };
     if (typeof window.gtag === "function") {
+      var selection = pickupSelection();
+      if (selection) {
+        params.pickup_service = selection.key;
+        params.pickup_category = selection.category;
+      }
       window.gtag("event", name, params);
       if (contact) window.gtag("event", "contact_click", params);
     } else {
