@@ -96,6 +96,7 @@ HOME_PICKUP_CSS = """
 MASSAGE_CHAIR_MIN = "20만 원부터"
 MASSAGE_CHAIR_PRICE = f"안마의자 방문수거·처리 비용은 {MASSAGE_CHAIR_MIN}입니다. 분해 범위, 층수와 엘리베이터 유무, 반출 동선에 따라 달라지며 현장 확인 후 최종 견적을 안내합니다."
 MASSAGE_CHAIR_CASE = "eunpyeong-sinsa-massage-chair-disassembly-pickup"
+YEOUIDO_OFFICE_CASE = "yeouido-office-closure-same-day-desk-chair-fridge"
 
 # ---------------------------------------------------------------- 문구 정리 (2026-11-10)
 # 강산자원은 '방문수거' 업체로 소개하되 허가·처리업·최종 처리 표현은 쓰지 않는다. soften.py 참고.
@@ -1126,10 +1127,10 @@ HOME_PICKUP_PHOTOS = {
     "emigration": ("services/emigration.html", "yongsan-seobinggo-apartment-emigration-whole-house-clear", "pickup-photos", "emigration-after"),
     "stairs": ("services/stair-carry.html", "mangwon-villa-2nd-3rd-floor-whole-house-clear", "pickup-photos", "main"),
     "estate": ("services/estate.html", "bucheon-estate-family-help", "pickup-photos", "main"),
-    "office-close": ("services/office.html", "jongno-office-closure-warehouse-mixed-waste-pickup", "pickup-photos", "office-closure"),
+    "office-close": ("services/office.html", YEOUIDO_OFFICE_CASE, "pickup-photos", "office-closure"),
     "academy": ("services/academy-clearout.html", "academy-office-locker-shelf-clear", "pickup-photos", "main"),
     "interior": ("services/business.html", "gangnam-office-interior-waste", "pickup-photos", "interior-leftovers"),
-    "office-furniture": ("items/office-furniture.html", "office-desk-chair-monitor-clear", "pickup-photos", "main"),
+    "office-furniture": ("items/office-furniture.html", YEOUIDO_OFFICE_CASE, "pickup-photos", "main"),
     "fridge": ("items/fridge.html", "building-corridor-side-by-side-fridge-disassembly", "pickup-photos", "main"),
     "washer": ("items/washer.html", "gangdong-amsa-fridge-washer-wardrobe-clear", "pickup-photos", "main"),
     "books": ("items/books.html", "books-stacks-empty-bookcase-clear", "pickup-photos", "main"),
@@ -1160,6 +1161,7 @@ def detail_card(path, d, lazy=True):
 
 # 각 페이지에서 이미 공개한 실제 현장만 선별해 상단에 배치한다.
 EARLY_CASES = {
+    "office": (YEOUIDO_OFFICE_CASE, "jongno-office-closure-warehouse-mixed-waste-pickup"),
     "jongno": ("jongno-office-closure-warehouse-mixed-waste-pickup",),
     "gwanak": ("gwanak-nakseongdae-fridge-washer-water-purifier-pickup",),
     "studio-moveout": ("oneroom-move-bed-chair-trash-bags", "oneroom-kitchen-bathroom-living-clear"),
@@ -1178,7 +1180,7 @@ EARLY_CASES = {
     "dongjak": ("dongjak-noryangjin-bookshelf-dining-table",),
     "seocho": ("seocho-move-out-empty-house", "builtin-style-large-wardrobe-drawers"),
     "gangnam": ("gangnam-sinsa-aircon-outdoor-unit-removal", "gangnam-nonhyeon-after-move-leftovers"),
-    "yeongdeungpo": ("yeouido-restaurant-closure-table-chair-removal", "yeongdeungpo-dangsan-wardrobe-shelf",),
+    "yeongdeungpo": (YEOUIDO_OFFICE_CASE, "yeouido-restaurant-closure-table-chair-removal", "yeongdeungpo-dangsan-wardrobe-shelf",),
     "yangcheon": ("apartment-white-leather-corner-sofa", "apartment-elevator-hall-clutter"),
     "gangseo": ("gangseo-deungchon-wardrobe-aircon", "gangseo-store-entrance-wood-pallet-clear"),
     "bucheon": ("bucheon-estate-family-help",),
@@ -1258,8 +1260,8 @@ REGION_FEATURE = {
         ("철거할 본체와 실외기 사진은 실내에서 안전하게 촬영", "이사 뒤 남은 폐기물은 품목별 사진과 놓인 장소", "반출 제한 시간, 층수, 차량이 접근할 수 있는 위치"),
     ),
     "yeongdeungpo": (
-        "영등포구 여의도 음식점 집기와 당산동 장롱 수거",
-        "여의도 음식점 폐업 현장에서는 홀의 식탁과 의자를 분해해 수거했습니다. 당산2동에서는 장롱형 수납장을 분해해 방을 비웠습니다.",
+        "영등포구 여의도 사무실 폐업·음식점 집기와 당산동 장롱 수거",
+        "여의동 사무실 폐업 현장에서는 당일 오후 2명이 방문해 책상·의자·회의 테이블과 쇼케이스 냉장고를 1시간 30분 동안 분해·수거했습니다. 여의도 음식점 폐업 현장에서는 홀의 식탁과 의자를 수거했고, 당산2동에서는 장롱형 수납장을 분해했습니다.",
         ("수거할 물건과 공간 전체 사진", "동네·층수·엘리베이터 유무와 희망 시간",),
     ),
     "yangcheon": (
@@ -1904,6 +1906,12 @@ SCENARIO_QUICK_ANSWER = {
 
 
 SERVICE_SCENARIO_FEATURES = {
+    "office": (
+        "사무실 폐업·이전 집기 수거 전후",
+        "여의도 사무실에서는 오전 다른 현장을 마친 뒤 당일 오후 2명이 방문해 책상·의자·테이블·쇼케이스 냉장고를 1시간 30분 동안 분해·수거했습니다. 당일 방문 가능 여부와 수거 비용은 일정과 현장 조건에 따라 안내합니다.",
+        ("책상·의자·테이블 등 각각의 사진과 수량", "쇼케이스 냉장고 크기, 층수·엘리베이터 유무", "사무실 퇴거 마감일, 건물 반출 가능 시간"),
+        ("office-furniture", "fridge"),
+    ),
     "studio-moveout": (
         "여의도·염창동 원룸 퇴거 정리 전후",
         "여의도 현장은 바닥 매트와 냉장고는 남기고 침대·의자·봉투 짐을 수거했습니다. 염창동 현장은 주방 식기와 방 수납장, 욕실 물건까지 정리했습니다.",
@@ -1944,7 +1952,7 @@ PRIORITY_SERVICES = {
         [("인테리어가 끝난 뒤 마대와 폐목재만 수거할 수 있나요?", "철거 없이 이미 분리된 잔재만 수거하는 견적을 상담합니다. 마대의 개수뿐 아니라 내용물과 무게, 자재 종류, 엘리베이터와 차량 접근 조건에 따라 비용과 가능 여부가 달라집니다.")]),
     "office": ("office-closure", "사무실 폐업 후 책상·의자만 수거할 수 있나요?",
         "네. 사무실 폐업이나 이전 후 회의용 테이블, 사무용 책상·의자·캐비닛처럼 남은 집기만 정리할 수 있습니다. 책상과 의자 각각의 개수, 대형 회의 테이블의 규격과 분리 가능 여부, 건물 층수와 화물 엘리베이터, 관리실 반출 허용 시간을 알려 주세요. 임대 집기와 보관 서류·컴퓨터 저장장치는 미리 구분해 주세요. 집기 수거와 고정 시설 철거·원상복구는 별도 범위입니다.",
-        (("detail/office-desk-chair-monitor-clear","강남구 도곡동 — 이전 전 책상·의자·모니터와 수납장 정리"),("detail/office-desks-chairs-cables-clear","서초구 양재동 — 책상·의자·전선 등 사무실 집기 정리"),("detail/jongno-office-closure-warehouse-mixed-waste-pickup","종로구 — 실제 폐업 후 창고 폐목재·철제 프레임·상자 수거")),
+        (("detail/" + YEOUIDO_OFFICE_CASE,"영등포구 여의도 — 사무실 폐업 당일 오후 책상·의자·쇼케이스 냉장고 수거"),("detail/office-desk-chair-monitor-clear","강남구 도곡동 — 이전 전 책상·의자·모니터와 수납장 정리"),("detail/office-desks-chairs-cables-clear","서초구 양재동 — 책상·의자·전선 등 사무실 집기 정리"),("detail/jongno-office-closure-warehouse-mixed-waste-pickup","종로구 — 실제 폐업 후 창고 폐목재·철제 프레임·상자 수거")),
         (("items/office-furniture.html","사무실 책상·의자 수거 견적"),("items/books.html","사무실 책·서류 묶음 수거"),("services/store.html","고정 시설 철거·원상복구 범위")),
         [("폐업 후 책상 10개와 의자 20개처럼 수량이 많으면 어떻게 견적을 받나요?", "책상·의자를 각각 세어 전체 사진과 대표 제품 사진을 보내 주세요. 정확한 규격, 통로와 화물 엘리베이터, 건물 반출 시간대에 따라 방문 가능 여부와 비용을 안내합니다. 수량만으로 고정 가격을 정하지 않습니다.")]),
 }
@@ -2059,6 +2067,11 @@ def build_services():
             "appliances": [("TV·와인셀러·전자레인지도 가구와 같이 수거하나요?", "네. TV·와인셀러(와인냉장고)·전자레인지와 소파·TV장·화장대 같은 가구를 한 번에 맡기실 수 있습니다. 벽걸이·빌트인 제품은 설치 상태가 보이는 사진도 보내 주세요.")],
             "office": [("사무실 폐업 때 박스·종이·플라스틱·사무용품도 수거하나요?", "네. 종이와 플라스틱이 담긴 박스, 빈 상자, 문구류·파일철 등 사무용품을 수거합니다. 책상·의자·캐비닛이 함께 있으면 같이 맡기실 수 있고, 사무 가구 없이 박스만 있어도 견적을 안내합니다. 예를 들어 박스가 20개 정도라면 상자 전체와 내용물 사진, 크기, 층수와 엘리베이터 유무를 보내 주세요. 개인정보가 있는 문서와 저장장치는 미리 따로 챙겨 주세요.")],
         }.get(s["slug"], [])
+        if s["slug"] == "office":
+            pickup_faqs = [
+                ("여의도 사무실 폐업 당일에도 책상과 의자를 수거할 수 있나요?", "여의도에서는 당일 요청받아 오전 기존 현장 이후 오후에 2명이 방문하여 1시간 30분 동안 수거한 실제 사례가 있습니다. 당일 방문 가능 여부는 예약 상황과 건물 반출 가능 시간에 따라 안내합니다."),
+                ("사무용 가구와 업소용 쇼케이스 냉장고도 한꺼번에 수거하나요?", "네. 사무용 책상·의자와 회의용 테이블, 유리문 쇼케이스 냉장고를 함께 수거한 여의도 사례가 있습니다. 냉장고의 크기와 집기 수량, 층수·엘리베이터 유무를 보내 주시면 무료 견적을 안내합니다."),
+            ] + pickup_faqs
         faqs = PRIORITY_SERVICES.get(s["slug"], ("", "", "", (), (), []))[-1] + pickup_faqs + faqs
         pickup_links = {
             "household": (("items/storage-furniture.html", "키큰장·TV장·화장대·전신거울"), ("items/mattress.html", "프레임 없이 매트리스 한 장 수거"), ("cases/detail/gangdong-amsa-fridge-washer-wardrobe-clear.html", "실제 가구·가전 혼합 수거 전후")),
@@ -2131,8 +2144,8 @@ def build_services():
 ITEM_FEATURE = {
     "sofa": ("집 안에서 안마의자를 분해해 수거한 현장", "eunpyeong-sinsa-massage-chair-disassembly-pickup",),
     "bed-mattress": ("매트리스와 남은 가구를 함께 수거한 현장", "eunpyeong-galhyeon-household-mattress-furniture",),
-    "office-furniture": ("사무실 의자와 화분을 함께 수거한 현장", "mapo-hongdae-office-planter-chair-pickup",),
-    "fridge": ("냉장고와 다른 가전을 함께 수거한 현장", "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
+    "office-furniture": ("사무실 폐업 책상·의자·회의용 테이블 수거 전후", YEOUIDO_OFFICE_CASE, "mapo-hongdae-office-planter-chair-pickup",),
+    "fridge": ("쇼케이스 냉장고와 가정용 냉장고 실제 수거 현장", YEOUIDO_OFFICE_CASE, "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
     "washer": ("세탁기와 다른 가전을 함께 수거한 현장", "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
     "plants": ("흙이 든 도자기 화분과 행사 화환 수거 현장", "mapo-hongdae-office-planter-chair-pickup", "night-event-wreath-same-day-pickup",),
     "pallet-wood": ("창고 목재·깔판과 잔짐을 함께 수거한 현장", "jongno-office-closure-warehouse-mixed-waste-pickup",),
@@ -2693,9 +2706,13 @@ def build_case_details():
         links.append(("price.html", "폐기물 수거 비용 기준", "기본 배차비 10만원부터 · 작업 조건별 견적"))
         links.append(("estimate.html", "사진 무료견적·방문 예약", "물건별 사진·동네·층수·엘리베이터 유무"))
         others = [x for x in CDT.DETAILS if x is not d]
+        gallery_id = ' id="case-photos"' if d.get("photos_first") else ""
+        photo_gallery = f"""<h2{gallery_id}>{'철거 전 설치 사진' if all(x["kind"] == "before" for x in ph) else '사진으로 보는 작업 전·과정·후'}</h2>
+      <p class="muted">{'현장에서 찍은 원본 사진입니다. 촬영 위치 정보는 지웠고 글자를 넣거나 합성한 사진은 없습니다.' if not d['source'] else '현장 원본 사진입니다. 좌우로 붙어 있던 사진은 한 장씩 나눴고 글자를 넣은 대표 이미지나 예상 이미지는 넣지 않았습니다.'}</p>
+      <div class="dphotos">{figs}</div>"""
         article = f"""
       <p class="muted meta"><span>기록일 {d['date']}</span><span>수정일 {d['updated']}</span><span>출처: {'강산자원 현장 촬영 사진' if not d['source'] else '강산자원 작업 기록'}</span></p>
-      <p class="note"><strong>요약</strong> {e(d['summary'])}</p>
+      <p class="note"><strong>요약</strong> {e(d['summary'])}</p>{chr(10) + "      " + photo_gallery if d.get("photos_first") else ""}
       <h2>고객 요청</h2>
       <p>{e(d['request'])}</p>
       <h2>확인된 현장 정보</h2>
@@ -2707,9 +2724,7 @@ def build_case_details():
       <h2>실제 완료 범위</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['scope'])}</ul>
       {f'<p class="muted">{e(d["scope_note"])}</p>' if d['scope_note'] else ''}
-      <h2>{'철거 전 설치 사진' if all(x["kind"] == "before" for x in ph) else '사진으로 보는 작업 전·과정·후'}</h2>
-      <p class="muted">{'현장에서 찍은 원본 사진입니다. 촬영 위치 정보는 지웠고 글자를 넣거나 합성한 사진은 없습니다.' if not d['source'] else '현장 원본 사진입니다. 좌우로 붙어 있던 사진은 한 장씩 나눴고 글자를 넣은 대표 이미지나 예상 이미지는 넣지 않았습니다.'}</p>
-      <div class="dphotos">{figs}</div>
+      {photo_gallery if not d.get("photos_first") else ""}
       <h2>비슷한 상황이라면 이렇게 준비해 주세요</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['prepare'])}</ul>
 """
@@ -2742,7 +2757,7 @@ def build_case_details():
 <div class="cases">{"".join(detail_card(p, x) for x in others[:3])}</div></div></section>"""
         ld = [{"@type": "Article", "headline": d["title"], "description": d["summary"], "inLanguage": "ko-KR",
                "datePublished": d["date"], "dateModified": d["updated"],
-               "image": [url(x["src"]) for x in ph[:6]],
+               "image": [url(x["src"]) for x in (ph if d.get("photos_first") else ph[:6])],
                "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"},
                "mainEntityOfPage": url(p),
                "about": {"@type": "Service", "name": SVC[d["service"]]["name"], "provider": {"@id": url("index.html") + "#business"}}}]
@@ -3265,6 +3280,8 @@ def build_columns(topic_kws, rcol=()):
                         if academy else f'<p>관련 서비스: <a href="../services/{svc["slug"]}.html">{e(svc["name"])}</a></p>')
         if q:  # 질문형으로 다시 쓴 칼럼
             qcases = [CDT.DETAIL[x] for x in q["cases"] if x in CDT.DETAIL]
+            if t["slug"] in ("office", "desk-furniture", "fridge", "appliances", "business-waste") and YEOUIDO_OFFICE_CASE in CDT.DETAIL:
+                qcases = [CDT.DETAIL[YEOUIDO_OFFICE_CASE]] + [d for d in qcases if d["slug"] != YEOUIDO_OFFICE_CASE]
             qcards = [CASE[x] for x in q["cases"] if x in CASE]
             case_html = ('<div class="cases">' + "".join(detail_card(p, d) for d in qcases) + "".join(case_card(p, c) for c in qcards) + "</div>")
             faqs = q["faqs"] + [f for f in t["faqs"] if all(f[0] != x[0] for x in q["faqs"])]
@@ -3296,7 +3313,7 @@ def build_columns(topic_kws, rcol=()):
                    "mainEntityOfPage": url(p)}, faq_ld(faqs)]
             page(p, q["title"], q["lead"], main, head(q["title"], q["lead"], dict(CL.CD.GROUPS)[t["group"]]),
                  crumbs=[("column/index.html", "폐기물 칼럼"), (p, t["title"])], ld=ld,
-                 og_photo=detail_pair(qcases[0], q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
+                 og_photo=detail_pair(qcases[0], None if qcases[0]["slug"] == YEOUIDO_OFFICE_CASE else q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
             continue
         main = f"""
 {academy_top}<section class="section">
