@@ -97,6 +97,7 @@ MASSAGE_CHAIR_MIN = "20만 원부터"
 MASSAGE_CHAIR_PRICE = f"안마의자 방문수거·처리 비용은 {MASSAGE_CHAIR_MIN}입니다. 분해 범위, 층수와 엘리베이터 유무, 반출 동선에 따라 달라지며 현장 확인 후 최종 견적을 안내합니다."
 MASSAGE_CHAIR_CASE = "eunpyeong-sinsa-massage-chair-disassembly-pickup"
 YEOUIDO_OFFICE_CASE = "yeouido-office-closure-same-day-desk-chair-fridge"
+JAMSIL_ACADEMY_CASE = "songpa-jamsil-academy-closure-stair-furniture-pickup"
 
 # ---------------------------------------------------------------- 문구 정리 (2026-11-10)
 # 강산자원은 '방문수거' 업체로 소개하되 허가·처리업·최종 처리 표현은 쓰지 않는다. soften.py 참고.
@@ -1128,7 +1129,7 @@ HOME_PICKUP_PHOTOS = {
     "stairs": ("services/stair-carry.html", "mangwon-villa-2nd-3rd-floor-whole-house-clear", "pickup-photos", "main"),
     "estate": ("services/estate.html", "bucheon-estate-family-help", "pickup-photos", "main"),
     "office-close": ("services/office.html", YEOUIDO_OFFICE_CASE, "pickup-photos", "office-closure"),
-    "academy": ("services/academy-clearout.html", "academy-office-locker-shelf-clear", "pickup-photos", "main"),
+    "academy": ("services/academy-clearout.html", JAMSIL_ACADEMY_CASE, "pickup-photos", "main"),
     "interior": ("services/business.html", "gangnam-office-interior-waste", "pickup-photos", "interior-leftovers"),
     "office-furniture": ("items/office-furniture.html", YEOUIDO_OFFICE_CASE, "pickup-photos", "main"),
     "fridge": ("items/fridge.html", "building-corridor-side-by-side-fridge-disassembly", "pickup-photos", "main"),
@@ -1165,8 +1166,9 @@ EARLY_CASES = {
     "jongno": ("jongno-office-closure-warehouse-mixed-waste-pickup",),
     "gwanak": ("gwanak-nakseongdae-fridge-washer-water-purifier-pickup",),
     "studio-moveout": ("oneroom-move-bed-chair-trash-bags", "oneroom-kitchen-bathroom-living-clear"),
-    "stair-carry": ("mangwon-villa-2nd-3rd-floor-whole-house-clear",),
-    "academy-clearout": ("academy-office-locker-shelf-clear",),
+    "stair-carry": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", JAMSIL_ACADEMY_CASE),
+    "academy-clearout": (JAMSIL_ACADEMY_CASE, "academy-office-locker-shelf-clear"),
+    "songpa": (JAMSIL_ACADEMY_CASE,),
     "emigration": ("yongsan-seobinggo-apartment-emigration-whole-house-clear",),
     "eunpyeong": ("eunpyeong-galhyeon-household-mattress-furniture", "eunpyeong-sinsa-massage-chair-disassembly-pickup",),
     "gangdong": ("gangdong-amsa-fridge-washer-wardrobe-clear",),
@@ -1194,6 +1196,11 @@ EARLY_CASES = {
 
 # 서비스 가능 범위와 검증된 지역 작업 이력은 구분한다.
 REGION_FEATURE = {
+    "songpa": (
+        "송파구 잠실 학원 폐업 집기·계단 수거 전후",
+        "잠실 학원에서 엘리베이터 없이 책상·의자·사물함·교구장·소파 등 요청받은 물품을 분해해 계단으로 반출했습니다. 작업자 3명이 2시간 30분 동안 1톤 트럭 2대 분량을 수거한 현장입니다.",
+        ("학원·사무실의 방별 사진과 책상·의자 등 수량", "동네·층수·엘리베이터 유무 및 계단참 사진", "퇴거 마감일과 차량 정차 가능 위치"),
+    ),
     "jongno": (
         "종로구 사무실 폐업 후 창고 짐 수거",
         "목재와 철제 프레임, 플라스틱 깔판, 상자와 잔짐을 함께 수거해 창고를 비운 현장입니다.",
@@ -1919,14 +1926,14 @@ SERVICE_SCENARIO_FEATURES = {
         ("bed-mattress", "storage-furniture", "fridge", "washer"),
     ),
     "stair-carry": (
-        "망원동 빌라 2·3층 계단 반출 전후",
-        "엘리베이터가 없는 망원동 빌라에서 4명이 약 4시간 동안 방과 계단참, 옥상 창고의 가구와 짐을 옮겼습니다. 같은 층이어도 짐 양과 계단 구조에 따라 시간은 달라질 수 있습니다.",
+        "망원동 빌라·잠실 학원 계단 반출 전후",
+        "엘리베이터가 없는 망원동 빌라에서 4명이 약 4시간 동안 방과 계단참, 옥상 창고의 가구와 짐을 옮겼습니다. 잠실 학원에서도 엘리베이터 없이 3명이 가구를 분해하여 계단으로 1톤 트럭 2대 분량을 2시간 30분 동안 수거했습니다. 같은 층이어도 짐 양과 계단 구조에 따라 시간은 달라질 수 있습니다.",
         ("층수와 현관, 계단참, 가장 좁게 꺾이는 구간 사진", "가장 큰 가구·가전의 사진과 대략적인 크기", "차량 정차 위치, 관리실 작업 시간 및 방문 희망일"),
         ("wardrobe", "bed-mattress", "sofa", "storage-furniture", "fridge", "washer"),
     ),
     "academy-clearout": (
-        "반포동 학원 사물함·선반 수거 전후",
-        "서초구 반포동 학원 사무실과 창고에서 원목 사물함, 선반, 상자 짐과 소형 냉장고를 수거했습니다. 사용 중인 화이트보드와 책상은 그대로 남겼습니다.",
+        "잠실 학원 폐업 집기·반포동 학원 사물함 수거 전후",
+        "송파구 잠실 학원 폐업 현장에서는 엘리베이터 없이 3명이 학생용 책상·의자·사물함·교구장·소파 등 1톤 트럭 2대 분량을 2시간 30분 동안 분해·계단 반출해 수거했습니다. 서초구 반포동에서는 원목 사물함, 선반, 상자 짐과 소형 냉장고를 수거하고 사용 중인 화이트보드와 책상은 남겼습니다.",
         ("교실·사무실·창고별 사진과 책상·의자·사물함 수량", "남길 집기와 수거할 집기 표시, 고정 시설은 별도 사진", "층수·승강기 유무와 퇴거일·작업 가능 시간"),
         ("office-furniture", "storage-furniture", "fridge"),
     ),
@@ -2144,7 +2151,8 @@ def build_services():
 ITEM_FEATURE = {
     "sofa": ("집 안에서 안마의자를 분해해 수거한 현장", "eunpyeong-sinsa-massage-chair-disassembly-pickup",),
     "bed-mattress": ("매트리스와 남은 가구를 함께 수거한 현장", "eunpyeong-galhyeon-household-mattress-furniture",),
-    "office-furniture": ("사무실 폐업 책상·의자·회의용 테이블 수거 전후", YEOUIDO_OFFICE_CASE, "mapo-hongdae-office-planter-chair-pickup",),
+    "office-furniture": ("사무실·학원 폐업 책상·의자·테이블 수거 전후", YEOUIDO_OFFICE_CASE, JAMSIL_ACADEMY_CASE, "mapo-hongdae-office-planter-chair-pickup",),
+    "storage-furniture": ("잠실 학원 사물함·교구장 수거 현장", JAMSIL_ACADEMY_CASE,),
     "fridge": ("쇼케이스 냉장고와 가정용 냉장고 실제 수거 현장", YEOUIDO_OFFICE_CASE, "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
     "washer": ("세탁기와 다른 가전을 함께 수거한 현장", "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
     "plants": ("흙이 든 도자기 화분과 행사 화환 수거 현장", "mapo-hongdae-office-planter-chair-pickup", "night-event-wreath-same-day-pickup",),
@@ -3282,6 +3290,11 @@ def build_columns(topic_kws, rcol=()):
             qcases = [CDT.DETAIL[x] for x in q["cases"] if x in CDT.DETAIL]
             if t["slug"] in ("office", "desk-furniture", "fridge", "appliances", "business-waste") and YEOUIDO_OFFICE_CASE in CDT.DETAIL:
                 qcases = [CDT.DETAIL[YEOUIDO_OFFICE_CASE]] + [d for d in qcases if d["slug"] != YEOUIDO_OFFICE_CASE]
+            if JAMSIL_ACADEMY_CASE in CDT.DETAIL:
+                if t["slug"] == "academy-closing":
+                    qcases = [CDT.DETAIL[JAMSIL_ACADEMY_CASE]] + [d for d in qcases if d["slug"] != JAMSIL_ACADEMY_CASE]
+                elif t["slug"] in ("office", "desk-furniture", "business-waste", "furniture") and qcases and all(d["slug"] != JAMSIL_ACADEMY_CASE for d in qcases):
+                    qcases.append(CDT.DETAIL[JAMSIL_ACADEMY_CASE])
             qcards = [CASE[x] for x in q["cases"] if x in CASE]
             case_html = ('<div class="cases">' + "".join(detail_card(p, d) for d in qcases) + "".join(case_card(p, c) for c in qcards) + "</div>")
             faqs = q["faqs"] + [f for f in t["faqs"] if all(f[0] != x[0] for x in q["faqs"])]
@@ -3313,7 +3326,7 @@ def build_columns(topic_kws, rcol=()):
                    "mainEntityOfPage": url(p)}, faq_ld(faqs)]
             page(p, q["title"], q["lead"], main, head(q["title"], q["lead"], dict(CL.CD.GROUPS)[t["group"]]),
                  crumbs=[("column/index.html", "폐기물 칼럼"), (p, t["title"])], ld=ld,
-                 og_photo=detail_pair(qcases[0], None if qcases[0]["slug"] == YEOUIDO_OFFICE_CASE else q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
+                 og_photo=detail_pair(qcases[0], None if qcases[0]["slug"] in (YEOUIDO_OFFICE_CASE, JAMSIL_ACADEMY_CASE) else q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
             continue
         main = f"""
 {academy_top}<section class="section">
