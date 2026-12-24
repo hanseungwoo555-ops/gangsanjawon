@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageStat
 
 import blog_cases as BCX
 import case_data as CDT
+import case_item_index as CIX
 import field_cases as FC
 import blog_records as BRC
 import columns as CL
@@ -1045,6 +1046,12 @@ def img(path_from, src, alt, w=900, h=1200, lazy=True, cls="", priority=""):
 
 def case_card(path, c, lazy=True, anchor=False):
     s = SVC[c["service"]]
+    direct = CIX.photo_items(c["id"])
+    routes = [(u, n) for u, n, _ in confirmed_item_links(path, direct) if u != path]
+    rid = CASE_REGION_ALL.get(c["id"])
+    if rid in CL.REGION and path != f"local/{rid}.html":
+        routes.append((f"local/{rid}.html", CL.REGION[rid]["name"] + " 작업사례"))
+    related = " · ".join(f'<a href="{rel(path, u)}">{e(n)}</a>' for u, n in routes)
     return f"""<article class="case" data-tag="{e(c['cat'])}"{f' id="case-{e(c["id"])}"' if anchor else ""}>
   <div class="case-pair">
     <figure>{img(path, f"images/cases/sm/{c['id']}-before.jpg", c['title'] + ' 작업 전 모습', 480, 640, lazy=lazy)}<figcaption>작업 전</figcaption></figure>
@@ -1052,6 +1059,7 @@ def case_card(path, c, lazy=True, anchor=False):
   </div>
   <h3>{detail_link(path, c)}</h3>
   <p>{e(c['desc'])}</p>
+  {f'<p class="muted">{related}</p>' if related else ""}
   <span class="tag"><a href="{rel(path, 'cases/' + c['cat'] + '.html')}">{e(CAT_NAME[c['cat']])}</a>{'' if CAT_NAME[c['cat']] == s['name'] else f""" · <a href="{rel(path, 'services/' + s['slug'] + '.html')}">{e(s['name'])}</a>"""}</span>
 </article>"""
 
@@ -1062,7 +1070,7 @@ def detail_link(path, c):
     if not slug and c.get("post") in RECORD_IDS:
         return f'<a href="{rel(path, "cases/record/" + c["post"] + ".html")}">{e(c["title"])}</a> <small class="more">현장 기록</small>'
     if not slug:
-        return e(c["title"])
+        return f'<a href="{rel(path, "cases/" + c["cat"] + ".html")}#case-{c["id"]}">{e(c["title"])}</a>' if path != "cases/" + c["cat"] + ".html" else e(c["title"])
     return f'<a href="{rel(path, "cases/detail/" + slug + ".html")}">{e(c["title"])}</a> <small class="more">상세 기록</small>'
 
 
@@ -1141,20 +1149,21 @@ HOME_PICKUP_PHOTOS = {
 }
 
 
-def detail_card(path, d, lazy=True):
+def detail_card(path, d, lazy=True, jump_anchor=True):
     ph = DETAIL_PHOTOS[d["slug"]]
     i, j = d.get("cover") or (0, next(k for k, p in enumerate(ph) if p["kind"] == "after"))
     b, a = ph[i], ph[j]
     href = rel(path, f"cases/detail/{d['slug']}.html")
+    photo_href = href + "#case-photos"
     # Customized duplicate cards (e.g. office examples) do not get the same id.
     jump = next((x for x in HOME_PICKUP_PHOTOS.values() if x[0] == path and x[1] == d["slug"]
-                 and d["title"] == CDT.DETAIL[d["slug"]]["title"]), None)
+                 and d["title"] == CDT.DETAIL[d["slug"]]["title"]), None) if jump_anchor else None
     photo_id = f' id="{jump[2]}" tabindex="-1"' if jump else ""
     guide = f'<p><a href="#{jump[3]}">비용·수거 방법 안내 보기</a></p>' if jump else ""
     return f"""<article class="case case-detail-card" data-tag="{e(d['cat'])}"{photo_id}>
   <div class="case-pair">
-    <figure>{img(path, b['src'], b['cap'], b['w'], b['h'], lazy=lazy)}<figcaption>{KIND_LABEL[b['kind']]}</figcaption></figure>
-    <figure>{img(path, a['src'], a['cap'], a['w'], a['h'], lazy=lazy)}<figcaption>{KIND_LABEL[a['kind']]}</figcaption></figure>
+    <figure><a href="{photo_href}">{img(path, b['src'], b['cap'], b['w'], b['h'], lazy=lazy)}</a><figcaption>{KIND_LABEL[b['kind']]}</figcaption></figure>
+    <figure><a href="{photo_href}">{img(path, a['src'], a['cap'], a['w'], a['h'], lazy=lazy)}</a><figcaption>{KIND_LABEL[a['kind']]}</figcaption></figure>
   </div>
   <h3><a href="{href}">{e(d['title'])}</a></h3>
   <p>{e(d['summary'])}</p>
@@ -1853,7 +1862,7 @@ def build_home():
 
 <section class="section band-2">
   <div class="wrap side">
-    <div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약제, 당일 수거, 소량 수거, 예약 취소, 비대면 수거, 이삿날 일정까지 대표가 직접 답했습니다.</p></div>
+    <div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약제, 당일 수거, 소량 수거, 예약금, 비대면 수거, 이삿날 일정까지 대표가 직접 답했습니다.</p></div>
     {faq_html(C.BOOKING_FAQS)}
   </div>
 </section>
@@ -2173,6 +2182,22 @@ def pickup_topic_links(path, *, item=None, column=None, case=None):
         f'<li><a href="{rel(path, f"items/{t[0]}.html")}#{t[1]}">{e(t[2])}</a></li>' for t in selected) + "</ul>"
 
 
+def specific_photo_cards(path, records):
+    cards = []
+    for key, label in records:
+        typ, slug = key.split("/", 1)
+        if typ == "detail":
+            card = detail_card(path, CDT.DETAIL[slug], jump_anchor=False)
+        elif typ == "instagram":
+            card = insta_case_card(path, next(c for c in IC.INSTA_CASES if c["slug"] == slug))
+        elif typ == "photo" and slug in CASE:
+            card = case_card(path, CASE[slug])
+        else:
+            continue
+        cards.append(f'<div><p class="muted">{e(label)}</p>{card}</div>')
+    return '<div class="cases">' + "".join(cards) + '</div>' if cards else ""
+
+
 def pickup_item_sections(path, item):
     """실제 기록 경로가 존재하는 경우만 품목 상세 링크에 노출."""
     out, faqs = [], []
@@ -2196,7 +2221,7 @@ def pickup_item_sections(path, item):
         <h3>직접 배출과 방문수거 비교</h3><p>{e(method)}</p>{source}
         <h3>견적을 정하는 조건</h3><p>{e(cost)}</p>
         <p>{e(MASSAGE_CHAIR_PRICE) if anchor == "massage-chair" else "기본 배차비는 10만원부터이며, 품목 정액표가 아닙니다. 최종 견적은 현장 확인 후 확정합니다."} <a href="{rel(path, "price.html")}">폐기물 수거 비용 기준</a></p>
-        <h3>실제 작업 기록</h3><ul>{recs}</ul>
+        <h3>실제 작업 기록</h3>{specific_photo_cards(path, refs)}{"".join(record_photo_card(path, r) for r in RECORDS if r["id"] == "224476829356") if anchor == "motion-bed" else ""}<ul>{recs}</ul>
         <h3>이 품목을 버릴 때 자주 묻는 질문</h3>{faq_html(questions)}
         <h3>사진 무료견적 준비</h3><p>준비할 사진: {e(photos)}. 여러 물건이라면 각각 한 장씩, 동네·층수·엘리베이터 유무와 희망 일정을 함께 알려 주세요.</p>
         <p><a href="{rel(path, "estimate.html")}">사진 무료견적 및 예약 방법</a> · <a href="{rel(path, f"column/{column}.html")}">관련 폐기 방법 칼럼</a></p>
@@ -2233,12 +2258,45 @@ def detailed_item_sections(path, item):
         source = (f'<p class="muted">폐가전 무상수거: <a href="{PU.FREE_ITEMS}" target="_blank" rel="noopener">대상 품목</a> · <a href="{PU.FREE_APPLIANCE}" target="_blank" rel="noopener">이용 조건</a></p>'
                   if anchor in {"drum-washer", "top-load-washer", "dryer", "kimchi-fridge"} else "")
         faqs.append(faq)
-        sections.append(f'<h3 id="{anchor}">{e(title)}</h3><p>{e(answer)}</p><p><b>사진 견적:</b> {e(photos)}.</p><p><b>실제 기록:</b> {refs}</p>{source}{faq_html([faq])}')
+        sections.append(f'<h3 id="{anchor}">{e(title)}</h3><p>{e(answer)}</p><p><b>사진 견적:</b> {e(photos)}.</p><p><b>실제 기록:</b> {refs}</p>{specific_photo_cards(path, records)}{source}{faq_html([faq])}')
     return (f'<h2 id="specific-items">세부 품목별 수거 방법과 견적 기준</h2><p>직접 배출할 수 있다면 관할 지자체의 품목·수수료·배출 장소를 먼저 확인하세요. 방문수거는 기본 배차비 10만원부터이며 아래 품목별 조건에 따라 별도 견적을 안내합니다. 사진과 함께 동네·층수·엘리베이터 유무를 알려 주세요.</p>'
             + detailed_item_links(path, item=item) + "".join(sections) + f'<p><a href="{rel(path, "price.html")}">비용 기준</a> · <a href="{rel(path, "estimate.html")}">사진 무료견적</a></p>'), faqs
 
 
 MATTRESS_LINK = ("items/mattress.html", "매트리스 한 장 방문수거", "프레임은 남기고 싱글·슈퍼싱글·퀸·킹 매트리스만 정리하는 경우")
+
+
+def confirmed_item_links(path, tags):
+    links = [(f"items/{i['slug']}.html", i["name"], i["sub"]) for i in ITEMS if i["slug"] in tags]
+    links += [x for x in [MATTRESS_LINK, *PRIORITY_ITEM_LINKS] if x[0].split("/")[-1][:-5] in tags]
+    return links
+
+
+def item_photo_matches(slug):
+    details = details_where(lambda d: slug in CIX.detail_items(d))
+    cards = [c for c in CASES if slug in CIX.photo_items(c["id"]) and c["id"] not in CDT.CARD_TO_DETAIL]
+    insta = [c for c in IC.INSTA_CASES if slug in CIX.detail_items(c)]
+    return details, cards, insta
+
+
+def record_item_panel(path, slug):
+    records = [r for r in RECORDS if slug in CIX.RECORD_ITEMS.get(r["id"], ("",))[0].split()]
+    return f'<h2>관련 현장 사진 기록</h2><div class="cases">{"".join(record_photo_card(path, r) for r in records)}</div>' if records else ""
+
+
+def record_photo_card(path, r):
+    tags, first, second, label = CIX.RECORD_ITEMS[r["id"]]
+    # If a source image has vanished, retain the original post card, not a substituted comparison.
+    if first not in r["sizes"] or (second and second not in r["sizes"]):
+        return record_card(path, r)
+    href = rel(path, f"cases/record/{r['id']}.html")
+    photographs = [(first, label)] + ([(second, "작업 후")] if second else [])
+    figures = "".join(f'<figure><a href="{href}">{img(path, "images/record/" + name, r["title"] + " " + caption, *r["sizes"][name])}</a><figcaption>{caption}</figcaption></figure>' for name, caption in photographs)
+    return f'<article class="case"><div class="{"case-pair" if second else "case-single"}">{figures}</div><h3><a href="{href}">{e(r["title"])}</a></h3><span class="tag">현장 사진 기록</span></article>'
+
+
+def instagram_item_panel(path, cases):
+    return (f'<h2>인스타그램 현장 기록</h2><div class="cases">{"".join(insta_case_card(path, c) for c in cases)}</div>' if cases else "")
 
 
 def build_mattress():
@@ -2255,8 +2313,7 @@ def build_mattress():
         ("직접 신고 배출과 방문수거의 차이는 무엇인가요?", "직접 배출은 지자체 기준에 따라 신고·납부 후 지정 장소로 내놓습니다. 방문수거는 집 안에서 꺼내기 어려운 매트리스의 반출을 포함해 개별 견적을 안내하는 유료 서비스입니다."),
         ("매트리스 두 장과 침대 프레임도 같이 버릴 수 있나요?", "가능합니다. 각 매트리스의 규격과 프레임 사진을 보내 주시고 남길 물건과 가져갈 물건을 구분해 주세요."),
     ]
-    refs = [CDT.DETAIL[k] for k in ("small-room-single-bed", "apartment-bed-mattress-room-clear", "eunpyeong-galhyeon-household-mattress-furniture")]
-    photos = [CASE[k] for k in ("g102", "b114") if k in CASE]
+    refs, photos, insta = item_photo_matches("mattress")
     actual = "".join(case_card(p, c, lazy=False) for c in photos) + "".join(detail_card(p, d) for d in refs)
     main = f"""<section class="section"><div class="wrap split">
     <article class="prose">
@@ -2282,7 +2339,7 @@ def build_mattress():
     <h2>매트리스 수거 자주 묻는 질문</h2>{faq_html(faq, open_first=True)}
     <p>침대 전체와 모션베드는 <a href="bed-mattress.html">침대·매트리스 수거</a>, 배출 방법은 <a href="../column/mattress-bed.html">매트리스·침대 버리는 법</a>에서 확인하세요.</p>
     </article><aside class="aside">{cta_card()}</aside></div></section>
-    <section class="section band"><div class="wrap"><div class="section-head"><h2>실제 매트리스·침대 수거 현장</h2><p>현관 쪽 매트리스 소량 작업과, 프레임·다른 가구를 함께 맡긴 작업을 구분해 공개합니다. 사례에 적힌 수거 범위와 실제 작업 전후를 확인하세요.</p></div><div class="cases">{actual}</div></div></section>"""
+    <section class="section band"><div class="wrap"><div class="section-head"><h2>실제 매트리스·침대 수거 현장</h2><p>현관 쪽 매트리스 소량 작업과, 프레임·다른 가구를 함께 맡긴 작업을 구분해 공개합니다. 사례에 적힌 수거 범위와 실제 작업 전후를 확인하세요.</p></div><div class="cases">{actual}</div>{instagram_item_panel(p, insta)}{record_item_panel(p, "mattress")}</div></section>"""
     imgs = case_imgs(photos) + [x["src"] for d in refs for x in DETAIL_PHOTOS[d["slug"]]]
     page(p, title, lead, main, head(title, "프레임은 남기고 매트리스만 · 서울·경기·인천 사진 무료견적"),
          crumbs=[("items/index.html", "품목별 안내"), ("items/bed-mattress.html","침대·매트리스"),(p,"매트리스 한 장 방문수거")],
@@ -2326,11 +2383,13 @@ def build_priority_items():
         body = "".join(f'<h2>{e(h)}</h2><p>{e(t)}</p>' for h,t in sections)
         actual = "".join(f'<li><a href="{rel(p,specific_case_url(key))}">{e(label)}</a></li>' for key,label in records)
         d = CDT.DETAIL[cover]
+        ds, cs, igs = item_photo_matches(slug)
+        photo_cards = detail_card(p, d) + "".join(detail_card(p, x) for x in ds if x["slug"] != cover) + "".join(case_card(p, c) for c in cs)
         photos = [x["src"] for x in DETAIL_PHOTOS[cover]]
         main = f"""<section class="section"><div class="wrap split"><article class="prose">
         <p class="note"><strong>요약</strong> {e(lead)}</p>
         <div class="btn-row">{btn_kakao()}{btn_call()}</div>{body}
-        <h2>실제 작업 기록</h2><ul>{actual}</ul><div class="cases">{detail_card(p,d)}</div>
+        <h2>실제 작업 기록</h2><ul>{actual}</ul><div class="cases">{photo_cards}</div>{instagram_item_panel(p, igs)}{record_item_panel(p, slug)}
         <p><a href="../price.html">폐기물 수거 비용 기준</a> · <a href="../estimate.html">사진 무료견적과 예약 절차</a></p>
         <h2>자주 묻는 질문</h2>{faq_html(faq,open_first=True)}
         <p><a href="{parent}.html">관련 품목 안내</a> · <a href="../column/{column}.html">직접 배출 및 정리 방법 칼럼</a></p>
@@ -2351,12 +2410,13 @@ def build_items():
     for it in ITEMS:
         p = f"items/{it['slug']}.html"
         s = SVC[it["service"]]
-        cs = [CASE[i] for i in it["cases"] if i in CASE] or cases_for_service(it["service"], 3)
+        idt, cs, igs = item_photo_matches(it["slug"])
+        # Keep existing explicitly selected case pairs unless they refer to a detailed record already shown.
+
         intro = "".join(f"<p>{e(t)}</p>" for t in it["intro"])
         pts = "".join(f"<li>{e(t)}</li>" for t in it["points"])
         others = "".join(f'<li><a href="{o["slug"]}.html">{e(o["name"])}</a></li>' for o in ITEMS if o is not it)
         summary = f"강산자원은 서울·경기·인천에서 {it['name']}을(를) 수거합니다. {it['sub']}. 사진을 보내주시면 무료로 견적을 안내합니다."
-        idt = details_where(lambda d: it["slug"] in d["items"])
         feature = ITEM_FEATURE.get(it["slug"])
         by_slug = {d["slug"]: d for d in idt}
         featured = [by_slug[slug] for slug in feature[1:] if slug in by_slug] if feature else []
@@ -2418,6 +2478,8 @@ def build_items():
 </section>
 {f'''<section class="section band"><div class="wrap"><div class="section-head"><h2>{e(it['name'])} 현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in idt)}</div></div></section>''' if idt else ''}
 {f'''<section class="section band"><div class="wrap"><div class="section-head"><h2>관련 작업사례</h2></div><div class="cases">{"".join(case_card(p, c) for c in cs)}</div></div></section>''' if cs else ''}
+{f'<section class="section band"><div class="wrap">{instagram_item_panel(p, igs)}</div></section>' if igs else ""}
+{f'<section class="section band"><div class="wrap">{record_item_panel(p, it["slug"])}</div></section>' if record_item_panel(p, it["slug"]) else ""}
 """
         ititle = (iq or {}).get("title") or (it['name'] if it['name'].endswith("수거") else f"{it['name']} 수거")
         page(p, ititle, f"{ititle}, 30년 경력 강산자원. {it['sub']}. 서울·경기·인천 수거, 사진 무료 견적",
@@ -2535,7 +2597,7 @@ def build_insta_cases():
                    "사진으로 견적을 받고 예약한 날짜에 방문해, 집 안에서 꺼내고 필요하면 분해해 수거합니다. 강산자원은 서울·경기·인천에서 100% 예약제로 일합니다.")
         site = case_site_html(c["site"])
         links = [(f"services/{sid}.html", SVC[sid]["name"], SVC_SUB[sid]) for sid in c["services"] if sid in SVC]
-        links += [(f"items/{i['slug']}.html", (i["name"] if i["name"].endswith("수거") else i["name"] + " 수거"), i["sub"]) for i in ITEMS if i["slug"] in c["items"]]
+        links += confirmed_item_links(p, CIX.detail_items(c))
         links += [(f"column/{CL.TOPIC[t]['slug']}.html", CL.TOPIC[t]["title"], "칼럼") for t in c["columns"] if t in CL.TOPIC]
         links.append((f"cases/{c['cat']}.html", CAT_NAME[c["cat"]] + " 사례 모음", "같은 분류의 다른 현장"))
         links.append(("price.html", "폐기물 수거 비용 기준", "기본 배차비 10만원부터 · 작업 조건별 견적"))
@@ -2569,7 +2631,6 @@ def build_insta_cases():
       <h2>관련 서비스·품목</h2>
       {pickup_topic_links(p, case="instagram/" + c["slug"])}
       {detailed_item_links(p, case="instagram/" + c["slug"])}
-      {link_cards(p,[MATTRESS_LINK]) if "매트리스" in c["title"] else ""}
       {link_cards(p, links)}
     </article>
     <aside class="aside">{cta_card()}</aside>
@@ -2689,6 +2750,13 @@ def build_records():
             nav.append((f"cases/record/{RECORDS[i + 1]['id']}.html", RECORDS[i + 1]["title"], "이전 기록"))
         svc = SVC.get(BCX.SERVICE.get(r["cat"], "household")) or SVC["household"]
         nav.append((f"services/{svc['slug']}.html", svc["name"], "서비스 안내"))
+        tags = set(CIX.RECORD_ITEMS.get(r["id"], ("",))[0].split())
+        nav += confirmed_item_links(p, tags)
+        rid = CIX.RECORD_REGION.get(r["id"])
+        if rid in CL.REGION:
+            nav.append((f"local/{rid}.html", CL.REGION[rid]["name"] + " 지역 작업사례", "지역별 안내"))
+        if r["id"] == "224476829356":
+            nav.append(("items/bed-mattress.html#motion-bed", "모션베드·전동침대 수거", "세부 품목 안내"))
         nav.append(("price.html", "폐기물 수거 비용", "기본 10만원부터 · 사진 무료 견적"))
         nav.append(("estimate.html", "사진 무료견적·방문 예약", "품목별 사진·동네·층수·엘리베이터 유무"))
         main = f"""<section class="section"><div class="wrap split">
@@ -2721,14 +2789,14 @@ def build_case_details():
             f'<figcaption><b class="badge badge-{x["kind"]}">{KIND_LABEL[x["kind"]]}</b> {e(x["cap"])}</figcaption></figure>'
             for i, x in enumerate(ph))
         links = [(f"services/{sid}.html", SVC[sid]["name"], SVC_SUB[sid]) for sid in d["services"] if sid in SVC]
-        links += [(f"items/{i['slug']}.html", (i["name"] if i["name"].endswith("수거") else i["name"] + " 수거"), i["sub"]) for i in ITEMS if i["slug"] in d["items"]]
+        links += confirmed_item_links(p, CIX.detail_items(d))
         links += [(f"column/{CL.TOPIC[c]['slug']}.html", CL.TOPIC[c]["title"], "칼럼") for c in d["columns"] if c in CL.TOPIC]
         if r:
-            links.append((f"local/{r['slug']}.html", f"{r['name']} 폐기물·철거 안내", "지역 안내"))
+            links.append((f"local/{r['slug']}.html", f"{r['name']} 폐기물·철거 안내", "지역 안내 및 전후 사진"))
         links.append(("price.html", "폐기물 수거 비용 기준", "기본 배차비 10만원부터 · 작업 조건별 견적"))
         links.append(("estimate.html", "사진 무료견적·방문 예약", "물건별 사진·동네·층수·엘리베이터 유무"))
         others = [x for x in CDT.DETAILS if x is not d]
-        gallery_id = ' id="case-photos"' if d.get("photos_first") else ""
+        gallery_id = ' id="case-photos"'
         kinds = {x["kind"] for x in ph}
         gallery_heading = "사진으로 보는 작업 전·과정·후" if "after" in kinds else ("작업 전·과정 사진" if "process" in kinds else "작업 전 현장 사진")
         photo_gallery = f"""<h2{gallery_id}>{gallery_heading}</h2>
@@ -2767,9 +2835,6 @@ def build_case_details():
       <h2>관련 서비스·품목·지역</h2>
       {pickup_topic_links(p, case="detail/" + d["slug"])}
       {detailed_item_links(p, case="detail/" + d["slug"])}
-      {link_cards(p,[MATTRESS_LINK]) if "매트리스" in d["title"] else ""}
-      {link_cards(p,[PRIORITY_ITEM_LINKS[0]]) if d["slug"] in ("books-stacks-empty-bookcase-clear","office-corridor-books-documents",GWANGHWAMUN_BOOKS_CASE) else ""}
-      {link_cards(p,[PRIORITY_ITEM_LINKS[1]]) if d["slug"] in ("night-event-wreath-same-day-pickup","eunpyeong-jingwan-flower-wreath") else ""}
       {link_cards(p, links)}
     </article>
     <aside class="aside">{cta_card()}</aside>
@@ -3054,7 +3119,7 @@ def build_estimate():
   </div>
 </section>
 <section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2><p>추가 비용, 누가 오는지, 벽·바닥 손상까지 대표가 확인한 내용으로만 답했습니다. <a href="price.html">비용 기준 자세히</a></p></div>{faq_html(C.ANXIETY_FAQS)}</div></section>
-<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약금과 취소, 당일 수거, 비대면 수거, 이삿날 예약까지 대표가 직접 답했습니다.</p></div>{faq_html(C.BOOKING_FAQS)}</div></section>
+<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약금, 당일 수거, 비대면 수거, 이삿날 예약까지 대표가 직접 답했습니다.</p></div>{faq_html(C.BOOKING_FAQS)}</div></section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in ex[:3])}</div></div></section>"""
     page(p, "무료견적·작업 절차", "사진으로 받는 무료 견적과 7단계 작업 절차. 단계별 준비사항, 작업 범위와 별도 작업, 비용이 정해지는 기준을 안내합니다.",
          main, head("무료견적·작업 절차", "상담부터 마무리 확인까지 7단계로, 단계마다 준비할 것과 함께 정할 것을 정리했습니다."),
@@ -3683,12 +3748,12 @@ def build_region_columns():
                 desc = fit(f"{title}. {official['office']} 공식 안내: {official['points'][0]} 사진 무료 견적.", 80)
             body = ""
             if details:
-                body += f'<h2>{e(where)} 실제 현장 기록</h2><div class="cases">{"".join(detail_card(p, x) for x in details[:3])}</div>'
+                body += f'<h2>{e(where)} 실제 현장 기록</h2><div class="cases">{"".join(detail_card(p, x) for x in details)}</div>'
                 body += '<h2>공개 현장에서 확인된 작업 조건</h2><ul class="checklist">' + "".join(
                     f'<li>{e(problem)} <a href="{rel(p, "cases/detail/" + x["slug"] + ".html")}">({e(x["place"])} 사례)</a></li>'
                     for x in details[:3] for problem in x.get("problems", [])[:1]) + '</ul>'
             if cards:
-                body += f'<h2>{e(r["name"])} 실제 전후 사진</h2><div class="cases">{"".join(case_card(p, c) for c in cards[:3])}</div>'
+                body += f'<h2>{e(r["name"])} 실제 전후 사진</h2><div class="cases">{"".join(case_card(p, c) for c in cards)}</div>'
             if official:
                 body += f'<h2>{e(official["office"])} 공식 배출 안내</h2><p>확인일 {e(official["checked"])}. 직접 배출 전 최신 절차를 확인하세요.</p><ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in official["points"])}</ul><p><a href="{e(official["url"])}" target="_blank" rel="noopener">지자체 공식 안내 원문</a></p>'
             if dong:
@@ -3822,11 +3887,17 @@ def build_locals(region_kws, rcol=()):
         cards = region_cards(r, items)
         # 도/시 페이지는 하위 지역의 확인된 사례까지 함께 제시한다.
         loc_details, loc_cards = region_evidence(r)
+        loc_records = [x for x in RECORDS if CIX.RECORD_REGION.get(x["id"]) == r["slug"] or
+                       (r["slug"] == REGION_PARENT[r["area"]] and CIX.RECORD_REGION.get(x["id"]) in CL.REGION and
+                        CL.REGION[CIX.RECORD_REGION[x["id"]]]["area"] == r["area"])]
         parent_area = REGION_PARENT[r["area"]]
         has_local_evidence = bool(loc_details or loc_cards)
-        featured = early_pick(r["slug"], loc_details)
         config = REGION_FEATURE.get(r["slug"])
+        featured = early_pick(r["slug"], loc_details) if config else []
         early = early_case_panel(p, featured, title=config[0], intro=config[1], checks=config[2]) if config else ""
+        if not early and loc_details:
+            featured = loc_details[:2]
+            early = f'<section class="section"><div class="wrap"><div class="section-head"><h2>{e(r["name"])} 작업 전후 사진</h2></div><div class="cases">{"".join(detail_card(p, d) for d in featured)}</div></div></section>' 
         if loc_details or loc_cards:
             case_head = f"{r['name']}에서 작업한 사례"
             case_note = f"아래는 {r['name']}에서 실제로 작업한 현장입니다."
@@ -3839,8 +3910,8 @@ def build_locals(region_kws, rcol=()):
         if not loc_details and not loc_cards and r["slug"] != parent_area:
             regional_route = f'<p class="note">이 지역의 공개 사례는 아직 없습니다. <a href="{parent_area}.html">{e(r["area"])} 방문수거 안내와 실제 작업사례</a>에서 권역 전체의 사례를 확인하세요. 방문 가능 여부는 동네와 사진을 기준으로 상담합니다.</p>'
         elif loc_details:
-            known_items = {slug for d in loc_details for slug in d["items"]}
-            related_items = [(i["slug"], i["name"]) for i in ITEMS if i["slug"] in known_items][:5]
+            known_items = {slug for d in loc_details for slug in CIX.detail_items(d)}
+            related_items = [(i["slug"], i["name"]) for i in ITEMS if i["slug"] in known_items] + [(x[0].split("/")[-1][:-5], x[1]) for x in [MATTRESS_LINK, *PRIORITY_ITEM_LINKS] if x[0].split("/")[-1][:-5] in known_items]
             if related_items:
                 regional_route = '<p>이 지역 상세 기록에 등장한 품목: ' + " · ".join(f'<a href="../items/{slug}.html">{e(name)}</a>' for slug, name in related_items) + ' (품목별 작업 조건과 비용 기준)</p>' 
         # 다른 지역·지역 미확인 사진을 이 지역 콘텐츠의 대체재로 노출하지 않는다.
@@ -3927,6 +3998,7 @@ def build_locals(region_kws, rcol=()):
   </div>
 </section>
 {f'<section class="section band"><div class="wrap"><div class="cases">{case_html}</div></div></section>' if case_html else ''}
+{f'<section class="section band"><div class="wrap"><h2>관련 현장 사진 기록</h2><div class="cases">{"".join(record_photo_card(p, x) for x in loc_records)}</div></div></section>' if loc_records else ""}
 <section class="section"><div class="wrap split">
   <article class="prose">
     <h2>⑤ {e(r['name'])}에서 실제로 수행한 작업</h2>
@@ -3994,7 +4066,7 @@ def build_misc():
         fq = s["faqs"] + s["more_faqs"]
         all_faqs += fq
         svc_faqs += f'<h2 style="margin-top:40px">{e(s["name"])}</h2>' + faq_html(fq)
-    page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 100% 예약제, 예약금과 취소, 당일 수거, 소량 1개 수거, 비대면 수거, 이삿날 예약, 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
+    page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 100% 예약제, 예약금, 당일 수거, 소량 1개 수거, 비대면 수거, 이삿날 예약, 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
          f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 7가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2 id="quote-included">견적과 일반 문의</h2></div>{faq_html(gen_faqs, open_first=True)}{svc_faqs}</div></section>',
          head("자주 묻는 질문", f"견적, 일정, 작업 범위에 대해 가장 많이 받는 질문 {len(all_faqs)}개입니다."),
          crumbs=[(p, "자주 묻는 질문")], ld=[faq_ld(all_faqs)], og_sub=f"견적·일정·작업 범위 질문 {len(all_faqs)}개")
@@ -4026,6 +4098,57 @@ def build_misc():
 
 
 # ---------------------------------------------------------------- 텍스트 파일
+def verify_case_photo_routes():
+    """Audit generated HTML, not just source tags. Fail the build on missing linked photos."""
+    checked = 0
+    def read(path):
+        with open(os.path.join(DIST, path), encoding="utf-8") as f:
+            return f.read()
+    def check_detail(path, d, body):
+        nonlocal checked
+        ph = DETAIL_PHOTOS[d["slug"]]
+        i, j = d.get("cover") or (0, next(k for k,x in enumerate(ph) if x["kind"] == "after"))
+        target = rel(path, f"cases/detail/{d['slug']}.html")
+        assert f'href="{target}"' in body, (path, target)
+        for k in (i, j):
+            assert f'src="{rel(path, ph[k]["src"])}"' in body, (path, ph[k]["src"])
+        checked += 1
+    def check_card(path,c,body):
+        nonlocal checked
+        for side in ("before","after"):
+            src = rel(path, "images/cases/sm/" + c["id"] + "-" + side + ".jpg")
+            assert f'src="{src}"' in body, (path,c["id"],side)
+        checked += 1
+    for r in CL.REGION.values():
+        path = f"local/{r['slug']}.html"
+        body = read(path)
+        ds, cs = region_evidence(r)
+        for d in ds:
+            check_detail(path,d,body)
+        for c in cs:
+            check_card(path,c,body)
+    for slug in [i["slug"] for i in ITEMS] + ["mattress","books","wreath"]:
+        path = f"items/{slug}.html"
+        body = read(path)
+        ds, cs, ig = item_photo_matches(slug)
+        for d in ds:
+            check_detail(path,d,body)
+            assert f'href="{rel("cases/detail/" + d["slug"] + ".html", path)}"' in read("cases/detail/" + d["slug"] + ".html"), (slug,d["slug"])
+        for c in cs:
+            check_card(path,c,body)
+        for c in ig:
+            assert f'src="{rel(path, "images/insta/" + c["code"] + ".jpg")}"' in body, (path,c["slug"])
+            assert f'href="{rel("cases/instagram/" + c["slug"] + ".html", path)}"' in read("cases/instagram/" + c["slug"] + ".html"), (slug,c["slug"])
+            checked += 1
+        for r in RECORDS:
+            if slug in CIX.RECORD_ITEMS.get(r["id"], ("",))[0].split():
+                assert f'href="{rel(path, "cases/record/" + r["id"] + ".html")}"' in body, (path,r["id"])
+                checked += 1
+    for path, slug, anchor, _ in HOME_PICKUP_PHOTOS.values():
+        assert re.search(r'id="' + re.escape(anchor) + r'"', read(path)), (path, anchor)
+    print(f"Case photo route audit: {checked} region/item photo connections verified")
+
+
 def build_text_files():
     with open(os.path.join(DIST, "robots.txt"), "w", encoding="utf-8") as f:
         f.write("User-agent: *\nAllow: /\n\n# 검색엔진과 AI 크롤러 모두 허용\n"
@@ -4237,6 +4360,7 @@ if __name__ == "__main__":
     REGION_COL = build_region_columns()
     build_columns(TOPIC_KWS, REGION_COL)
     build_locals(REGION_KWS, REGION_COL)
+    verify_case_photo_routes()
     build_text_files()
     for _gone in ("cases/detail/eunpyeong-after-move-furniture.html", "cases/detail/cheongdam-office-chairs-evening.html"):
         # 2026-11-10 내린 사례: 옛 주소로 들어오면 작업사례 목록으로 보낸다 (색인 제외)
@@ -4254,5 +4378,6 @@ if __name__ == "__main__":
     webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)
     n_idx = sum(1 for p in PAGES if p[4])
     print(f"{len(PAGES)} pages ({n_idx} indexable, {len(CASES)} cases, {len(BLOG)} blog posts, {len(INSTA)} instagram) -> {DIST}")
+
 
 
