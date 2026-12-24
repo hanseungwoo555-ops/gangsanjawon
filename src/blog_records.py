@@ -119,3 +119,52 @@ def convert(post, emoji=None):
         return None
     return dict(id=post["id"], date=post["date"], title=TITLE_FIX.get(post["id"]) or clean_title(post["title"]),
                 summary=paras[0][1][:160], blocks=res, cover=imgs[0][1])
+
+
+# 공개 기록에 남은 편집·검수 메모만 제거한다. 작업 방법, 상담 준비와
+# 실제 작업 범위를 구분하는 고객 안내는 유지한다. 사진/기록 수는 바꾸지 않는다.
+_EDITORIAL = re.compile(
+    r"원문 메모|제공 메모|첨부 자료의 실제 촬영 지역|"
+    r"(?:독자를 위한|독자에게 드리는|관련 검색에 맞춘|에서 문의를 준비할 때 참고할) (?:일반 |준비 )?(?:안내|글)|"
+    r"(?:자료사진|사진 속 창고|촬영지|촬영 지역|현장이라고|현장으로)\S*.*(?:확인되지|확인된 .*아니|특정하지|뜻은 아니|의미는 아니)|"
+    r"같은 창고.*(?:카메라|각도|바닥 지점|자리 대응|위치 대응|촬영 위치|물건 하나씩 대응)|"
+    r"(?:동일|정확한|정확히 같은|개별|세부|앞 사진|전사진).*?(?:각도|구도|자리|지점|위치|서랍).*?(?:미확인|확인되지|대응하지)|"
+    r"사진 밖.*(?:확인할 수 없|확인된 것은 아니|뜻은 아니|뜻도 아니|확대하지)|"
+    r"사진.*(?:임의로 추가하지|물건 하나씩 대응시키지)|"
+    r"(?:자료사진|자료로|사진으로|지금 자료로|사진만으로|이번 자료로).*(?:확인되지 않|확인할 수 없|확정하지|해석하지 |단정하지)|"
+    r"뒤 사진 어디인지 특정하지|사진에 없으면 확인 전으로|사진의 수가 작업 횟수|보수했다는 증거|자료에 보이지 않는 부품|"
+    r"흔들림으로 세부 확인|밝기 한계로 표면 상태|특정 물건과 위치 대응|앞 사진의 특정 포대|"
+    r"보일러 모델이나 설비 점검 결과는 확인된 자료|"
+    r"작업 전체가 끝났다고 해석하지|사진 밖의 상태까지 좋다고 단정|"
+    r"사진.*방 전체가 비워졌다는 뜻|사진.*모두 처리됐다는 뜻"
+)
+_PUBLIC_SENT = re.compile(r"(?<=[.!?])\s+")
+
+
+def clean_public_record(record):
+    """내부 검토 설명만 공개 본문·사진 캡션에서 뺀다."""
+    cleaned = []
+    for b in record["blocks"]:
+        idx = 2 if b[0] == "img" else 1
+        value = b[idx]
+        value = value.replace("내용을 모르는 포대는 추측 대신 미확인으로 남겨요", "내용물을 모르는 포대는 따로 구분해 주세요")
+        value = value.replace("미확인 상자를 포함한 목록으로 시작해요", "상자별 목록부터 준비해요")
+        value = value.replace("미확인이라고 남겨도 돼요", "아는 범위만 알려주셔도 돼요")
+        value = value.replace("미확인이라고 적어도 괜찮아요", "아는 내용만 적어도 괜찮아요")
+        value = value.replace("미확인이라고 적어도 돼요", "사진과 함께 알려주세요")
+        value = value.replace("미확인이라고 표시해요", "상담할 때 함께 알려주세요")
+        value = " ".join(
+            s for s in _PUBLIC_SENT.split(value) if not _EDITORIAL.search(s)
+        ).strip()
+        if b[0] == "img":
+            cleaned.append((b[0], b[1], value))
+        elif value:
+            cleaned.append((b[0], value, b[2]))
+    # 편집 메모만 들어 있던 소제목 제거로 다른 제목이 연달아 남지 않게 한다.
+    cleaned = [
+        b for i, b in enumerate(cleaned)
+        if b[0] != "h" or (i + 1 < len(cleaned) and cleaned[i+1][0] != "h")
+    ]
+    record["blocks"] = cleaned
+    record["summary"] = next((b[1][:160] for b in cleaned if b[0] == "p"), record["title"])
+    return record

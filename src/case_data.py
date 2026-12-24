@@ -300,7 +300,7 @@ DETAILS = [
         slug="guro-basement-storage-large-items",
         cover=(0, 2),
         title="구로구 재건축 아파트 지하창고 정리: 금속장·판재·목재를 밖으로 꺼내드림",
-        summary="구로구 재건축 아파트 세대별 지하창고에서 금속장과 긴 판재, 목재 조각, 마대를 꺼내 출입구 밖으로 옮긴 사례입니다. 완료 사진은 없어 작업 전과 과정 사진만 실었습니다.",
+        summary="구로구 재건축 아파트 세대별 지하창고에서 금속장과 긴 판재, 목재 조각, 마대를 꺼내 출입구 밖으로 옮긴 사례입니다. 작업 전과 반출 과정을 사진으로 볼 수 있습니다.",
         date="2026-10-31", updated="2026-11-03",
         region="guro", place="서울 구로구 재건축 아파트 지하창고",
         cat="outdoor", service="outdoor", services=["outdoor", "household", "business"],
@@ -438,3 +438,4 @@ CARD_TO_DETAIL = {
     "k04": "seocho-move-out-empty-house",
     "k05": "seocho-move-out-empty-house",
 }
+

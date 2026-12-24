@@ -2444,7 +2444,7 @@ def build_cases():
   <div class="cases">{details}</div>
 </div></section>
 <section class="section band" id="insta"><div class="wrap">
-  <div class="section-head"><h2>인스타그램 현장 기록 {len(IC.INSTA_CASES)}건</h2><p><a href="{B['instagram']}" target="_blank" rel="noopener">@gangsan_30</a>에 올린 현장을 글로 정리했습니다. 게시물에 지역이 적혀 있지 않은 현장은 지역을 쓰지 않고 품목·서비스 사례로만 분류했습니다.</p></div>
+  <div class="section-head"><h2>인스타그램 현장 기록 {len(IC.INSTA_CASES)}건</h2><p><a href="{B['instagram']}" target="_blank" rel="noopener">@gangsan_30</a>에 올린 현장을 글로 정리했습니다. 다양한 품목과 서비스 사례를 확인해 보세요.</p></div>
   <div class="cases">{insta}</div>
 </div></section>
 <section class="section band"><div class="wrap">
@@ -2499,6 +2499,17 @@ def insta_case_card(path, c, lazy=True):
 </article>"""
 
 
+def public_case_rows(rows):
+    """공개 사례에는 확인된 현장 정보만 표시한다. 내부 메모와 미확인 값은 노출하지 않는다."""
+    return [(k, v) for k, v in rows
+            if v and k != "사진 촬영 시각"
+            and not re.fullmatch(r"(?:게시물에 적혀 있지 않음|미확인|확인 필요|미공개|비공개|미상|미기재|[-—])", str(v).strip())]
+
+
+def case_site_html(rows):
+    return "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in public_case_rows(rows))
+
+
 def build_insta_cases():
     """인스타그램 게시물을 글로 정리한 현장 기록 페이지. 게시물에 지역이 없으면 지역을 쓰지 않는다."""
     ig_url = {v["code"]: v["url"] for v in load_json("instagram.json") or []}
@@ -2522,7 +2533,7 @@ def build_insta_cases():
         _josa = "을" if "가" <= _last <= "힣" and (ord(_last) - 0xAC00) % 28 else "를"
         kw_lead = (f"{kws[0]}" + (f", {kws[1]}" if len(kws) > 1 else "") + _josa + " 알아보고 계셨다면 참고할 만한 강산자원의 실제 현장입니다. "
                    "사진으로 견적을 받고 예약한 날짜에 방문해, 집 안에서 꺼내고 필요하면 분해해 수거합니다. 강산자원은 서울·경기·인천에서 100% 예약제로 일합니다.")
-        site = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in c["site"] if v)
+        site = case_site_html(c["site"])
         links = [(f"services/{sid}.html", SVC[sid]["name"], SVC_SUB[sid]) for sid in c["services"] if sid in SVC]
         links += [(f"items/{i['slug']}.html", (i["name"] if i["name"].endswith("수거") else i["name"] + " 수거"), i["sub"]) for i in ITEMS if i["slug"] in c["items"]]
         links += [(f"column/{CL.TOPIC[t]['slug']}.html", CL.TOPIC[t]["title"], "칼럼") for t in c["columns"] if t in CL.TOPIC]
@@ -2533,12 +2544,12 @@ def build_insta_cases():
 <section class="section">
   <div class="wrap split">
     <article class="prose case-detail">
-      <p class="muted meta"><span>게시물 날짜 {c['date']}</span><span>출처: <a href="{src}" target="_blank" rel="noopener">인스타그램 @gangsan_30 원문</a></span><span>지역: 게시물에 적혀 있지 않음</span></p>
+      <p class="muted meta"><span>게시물 날짜 {c['date']}</span><span>출처: <a href="{src}" target="_blank" rel="noopener">인스타그램 @gangsan_30 원문</a></span></p>
       <p class="lead">{e(kw_lead)}</p>
       <p class="note"><strong>요약</strong> {e(c['summary'])}</p>
       <h2>어떤 요청이었나요</h2>
       <p>{e(c['request'])}</p>
-      <h2>확인된 현장 정보</h2>
+      <h2>현장 정보</h2>
       <dl class="facts">{site}</dl>
       <h2>작업 전 문제</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in c['problems'])}</ul>
@@ -2546,10 +2557,9 @@ def build_insta_cases():
       <ol class="plain-ol">{"".join(f"<li>{e(x)}</li>" for x in c['process'])}</ol>
       <h2>완료 범위</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in c['scope'])}</ul>
-      <p class="muted">{e(c['scope_note'])}</p>
       <h2>현장 사진</h2>
       <div class="dphotos"><figure class="dphoto dphoto-process">{img(p, f"images/insta/{c['code']}.jpg", kws[0] + ' 현장 - ' + c['title'] + ' (강산자원 인스타그램)', 720, 900)}
-      <figcaption>{e(c['photo_caption'])}</figcaption></figure></div>
+      <figcaption>인스타그램 현장 사진</figcaption></figure></div>
       <p>영상과 함께 남은 사진은 <a href="{src}" target="_blank" rel="noopener">인스타그램 원문 게시물</a>에서 볼 수 있습니다.</p>
       <h2>비슷한 상황이라면 이렇게 준비해 주세요</h2>
       <ul class="checklist"><li>버릴 물건 전체 사진과 큰 물건 하나씩 찍은 사진</li><li>동네 이름(동까지), 층수, 엘리베이터 유무</li><li>차량 정차 위치와 실내에서 차량까지의 반출 동선, 작업 시간 제한</li><li>희망 날짜와 남길 물건</li></ul>
@@ -2604,6 +2614,7 @@ def prepare_records():
         r = BRC.convert(post, EMOJI)
         if not r:
             continue
+        r = BRC.clean_public_record(r)
         imgs = {}
         for b in r["blocks"]:
             if b[0] != "img":
@@ -2642,7 +2653,7 @@ def build_records():
         return
     p = "cases/record/index.html"
     main = f"""<section class="section"><div class="wrap">
-  <div class="prose" style="margin-bottom:28px"><p>강산자원이 현장에서 찍은 사진과 함께, 짐을 정리하기 전에 무엇을 확인하면 좋은지 적어 둔 기록입니다. 지역 이름이 없는 기록은 촬영 장소를 밝히지 않은 것입니다.</p>
+  <div class="prose" style="margin-bottom:28px"><p>강산자원이 현장에서 찍은 사진과 함께, 짐을 정리하기 전에 무엇을 확인하면 좋은지 적어 둔 기록입니다.</p>
   <div class="btn-row">{btn_kakao("카카오톡으로 사진 보내기", "현장 기록")}{btn_call(B["phone"] + " 전화·문자", "현장 기록")}</div></div>
   <div class="posts">{"".join(record_card(p, r, lazy=i > 3) for i, r in enumerate(RECORDS))}</div>
 </div></section>"""
@@ -2704,7 +2715,7 @@ def build_case_details():
         p = f"cases/detail/{d['slug']}.html"
         ph = DETAIL_PHOTOS[d["slug"]]
         r = CL.REGION.get(d["region"])
-        site = "".join(f"<dt>{e(k)}</dt><dd>{e(v)}</dd>" for k, v in d["site"] if v)
+        site = case_site_html(d["site"])
         figs = "".join(
             f'<figure class="dphoto dphoto-{x["kind"]}">{img(p, x["src"], x["cap"], x["w"], x["h"], lazy=i > 1)}'
             f'<figcaption><b class="badge badge-{x["kind"]}">{KIND_LABEL[x["kind"]]}</b> {e(x["cap"])}</figcaption></figure>'
@@ -2718,15 +2729,16 @@ def build_case_details():
         links.append(("estimate.html", "사진 무료견적·방문 예약", "물건별 사진·동네·층수·엘리베이터 유무"))
         others = [x for x in CDT.DETAILS if x is not d]
         gallery_id = ' id="case-photos"' if d.get("photos_first") else ""
-        photo_gallery = f"""<h2{gallery_id}>{'철거 전 설치 사진' if all(x["kind"] == "before" for x in ph) else '사진으로 보는 작업 전·과정·후'}</h2>
-      <p class="muted">{'현장에서 찍은 원본 사진입니다. 촬영 위치 정보는 지웠고 글자를 넣거나 합성한 사진은 없습니다.' if not d['source'] else '현장 원본 사진입니다. 좌우로 붙어 있던 사진은 한 장씩 나눴고 글자를 넣은 대표 이미지나 예상 이미지는 넣지 않았습니다.'}</p>
+        kinds = {x["kind"] for x in ph}
+        gallery_heading = "사진으로 보는 작업 전·과정·후" if "after" in kinds else ("작업 전·과정 사진" if "process" in kinds else "작업 전 현장 사진")
+        photo_gallery = f"""<h2{gallery_id}>{gallery_heading}</h2>
       <div class="dphotos">{figs}</div>"""
         article = f"""
       <p class="muted meta"><span>기록일 {d['date']}</span><span>수정일 {d['updated']}</span><span>출처: {'강산자원 현장 촬영 사진' if not d['source'] else '강산자원 작업 기록'}</span></p>
       <p class="note"><strong>요약</strong> {e(d['summary'])}</p>{chr(10) + "      " + photo_gallery if d.get("photos_first") else ""}
       <h2>고객 요청</h2>
       <p>{e(d['request'])}</p>
-      <h2>확인된 현장 정보</h2>
+      <h2>현장 정보</h2>
       <dl class="facts">{site}</dl>
       <h2>작업 전 문제</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['problems'])}</ul>
@@ -2734,13 +2746,12 @@ def build_case_details():
       <ol class="plain-ol">{"".join(f"<li>{e(x)}</li>" for x in d['process'])}</ol>
       <h2>실제 완료 범위</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['scope'])}</ul>
-      {f'<p class="muted">{e(d["scope_note"])}</p>' if d['scope_note'] else ''}
       {photo_gallery if not d.get("photos_first") else ""}
       <h2>비슷한 상황이라면 이렇게 준비해 주세요</h2>
       <ul class="checklist">{"".join(f"<li>{e(x)}</li>" for x in d['prepare'])}</ul>
 """
         if d["slug"] == MASSAGE_CHAIR_CASE:
-            article += f'<h2 id="massage-chair-price">안마의자 수거 비용 안내</h2><p>{e(MASSAGE_CHAIR_PRICE)} 이 금액은 서비스 시작가이며, 위 현장의 실제 결제액은 아닙니다.</p><p><a href="{rel(p, "price.html")}#common-pickup-quotes">품목별 견적 기준 보기</a></p>'
+            article += f'<h2 id="massage-chair-price">안마의자 수거 비용 안내</h2><p>{e(MASSAGE_CHAIR_PRICE)}</p><p><a href="{rel(p, "price.html")}#common-pickup-quotes">품목별 견적 기준 보기</a></p>'
         if not d["source"]:
             RSS_CASES.append((p, d["title"], d["date"], article))
         quick = ""
@@ -4121,7 +4132,7 @@ def build_text_files():
     out.append("\n\n# 출동 지역\n" + "\n".join(f"- {a['full']}: {', '.join(a['districts'])}" for a in C.AREAS.values()))
     out.append("\n\n# 현장 상세 기록\n" + "\n".join(
         f"\n## {d['title']}\n{url('cases/detail/' + d['slug'] + '.html')}\n기록일 {d['date']} · {d['place']} " + ("" if any(g in d['source'] for g in GONE_BLOGS) else f" · 출처 {d['source']}") + f"\n요청: {d['request']}\n"
-        + "확인된 현장 정보: " + " / ".join(f"{k}: {v}" for k, v in d["site"]) + "\n작업 과정: " + " ".join(d["process"])
+        + "현장 정보: " + " / ".join(f"{k}: {v}" for k, v in public_case_rows(d["site"])) + "\n작업 과정: " + " ".join(d["process"])
         + "\n완료 범위: " + " ".join(d["scope"]) for d in CDT.DETAILS))
     out.append("\n\n# 작업 범위와 다른 작업\n" + "\n".join(f"- {a}: {b} ({c})" for a, b, c in C.SCOPE_TABLE))
     out.append("\n\n# 비용 안내 방식\n" + "\n".join(f"- {a}: {b}" for a, b in C.COST_GUIDE))
@@ -4243,4 +4254,5 @@ if __name__ == "__main__":
     webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)
     n_idx = sum(1 for p in PAGES if p[4])
     print(f"{len(PAGES)} pages ({n_idx} indexable, {len(CASES)} cases, {len(BLOG)} blog posts, {len(INSTA)} instagram) -> {DIST}")
+
 
