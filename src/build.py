@@ -98,6 +98,7 @@ MASSAGE_CHAIR_PRICE = f"안마의자 방문수거·처리 비용은 {MASSAGE_CHA
 MASSAGE_CHAIR_CASE = "eunpyeong-sinsa-massage-chair-disassembly-pickup"
 YEOUIDO_OFFICE_CASE = "yeouido-office-closure-same-day-desk-chair-fridge"
 JAMSIL_ACADEMY_CASE = "songpa-jamsil-academy-closure-stair-furniture-pickup"
+SEONGSAN_VILLA_CASE = "mapo-seongsan-villa-2f-stair-desk-bookcase-drawers-pickup"
 
 # ---------------------------------------------------------------- 문구 정리 (2026-11-10)
 # 강산자원은 '방문수거' 업체로 소개하되 허가·처리업·최종 처리 표현은 쓰지 않는다. soften.py 참고.
@@ -1126,7 +1127,7 @@ HOME_PICKUP_PHOTOS = {
     "sofa": ("items/sofa.html", "apartment-white-leather-corner-sofa", "pickup-photos", "sofa-pickup"),
     "moving": ("services/moving.html", "apartment-move-out-whole-house", "pickup-photos", "moving-after"),
     "emigration": ("services/emigration.html", "yongsan-seobinggo-apartment-emigration-whole-house-clear", "pickup-photos", "emigration-after"),
-    "stairs": ("services/stair-carry.html", "mangwon-villa-2nd-3rd-floor-whole-house-clear", "pickup-photos", "main"),
+    "stairs": ("services/stair-carry.html", SEONGSAN_VILLA_CASE, "pickup-photos", "main"),
     "estate": ("services/estate.html", "bucheon-estate-family-help", "pickup-photos", "main"),
     "office-close": ("services/office.html", YEOUIDO_OFFICE_CASE, "pickup-photos", "office-closure"),
     "academy": ("services/academy-clearout.html", JAMSIL_ACADEMY_CASE, "pickup-photos", "main"),
@@ -1166,16 +1167,16 @@ EARLY_CASES = {
     "jongno": ("jongno-office-closure-warehouse-mixed-waste-pickup",),
     "gwanak": ("gwanak-nakseongdae-fridge-washer-water-purifier-pickup",),
     "studio-moveout": ("oneroom-move-bed-chair-trash-bags", "oneroom-kitchen-bathroom-living-clear"),
-    "stair-carry": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", JAMSIL_ACADEMY_CASE),
+    "stair-carry": (SEONGSAN_VILLA_CASE, "mangwon-villa-2nd-3rd-floor-whole-house-clear", JAMSIL_ACADEMY_CASE),
     "academy-clearout": (JAMSIL_ACADEMY_CASE, "academy-office-locker-shelf-clear"),
     "songpa": (JAMSIL_ACADEMY_CASE,),
     "emigration": ("yongsan-seobinggo-apartment-emigration-whole-house-clear",),
     "eunpyeong": ("eunpyeong-galhyeon-household-mattress-furniture", "eunpyeong-sinsa-massage-chair-disassembly-pickup",),
     "gangdong": ("gangdong-amsa-fridge-washer-wardrobe-clear",),
-    "mapo": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "mapo-hongdae-office-planter-chair-pickup",),
+    "mapo": (SEONGSAN_VILLA_CASE, "mangwon-villa-2nd-3rd-floor-whole-house-clear", "mapo-hongdae-office-planter-chair-pickup",),
     "seodaemun": ("seodaemun-hongje-plant-pots", "booth-front-plant-pots-clear"),
     "goyang": ("goyang-hwajeong-massage-chair", "apartment-bed-tall-wardrobe-rooms"),
-    "household": ("mangwon-villa-2nd-3rd-floor-whole-house-clear", "oneroom-sliding-mirror-wardrobe"),
+    "household": (SEONGSAN_VILLA_CASE, "mangwon-villa-2nd-3rd-floor-whole-house-clear", "oneroom-sliding-mirror-wardrobe"),
     "yongsan": ("yongsan-seobinggo-apartment-emigration-whole-house-clear", "yongsan-office-desk-chair"),
     "seongbuk": ("night-event-wreath-same-day-pickup", "seongbuk-anam-bed-frame",),
     "nowon": ("nowon-estate-cleanup",),
@@ -1217,8 +1218,8 @@ REGION_FEATURE = {
         ("수거할 물건과 공간 전체 사진", "동네·층수·엘리베이터 유무와 희망 시간",),
     ),
     "mapo": (
-        "마포구 망원동 계단 수거와 홍대 사무실 화분·의자 수거",
-        "망원동에서는 엘리베이터 없는 빌라 2·3층에서 가구를 계단으로 옮겼습니다. 홍대 사무실에서는 흙이 든 화분과 고장 난 의자를 주말에 함께 수거했습니다.",
+        "마포구 성산동·망원동 빌라 계단 수거와 홍대 사무실 정리",
+        "성산동에서는 엘리베이터 없는 2층 빌라의 책상·책장·의자·서랍장·거실 좌탁을 3명이 약 1시간 동안 계단으로 반출했습니다. 망원동에서는 빌라 2·3층 가구를 계단으로 옮겼으며, 홍대 사무실에서는 흙이 든 화분과 고장 난 의자를 주말에 함께 수거했습니다.",
         ("수거할 물건과 공간 전체 사진", "동네·층수·엘리베이터 유무와 희망 시간",),
     ),
     "seodaemun": (
@@ -1926,10 +1927,10 @@ SERVICE_SCENARIO_FEATURES = {
         ("bed-mattress", "storage-furniture", "fridge", "washer"),
     ),
     "stair-carry": (
-        "망원동 빌라·잠실 학원 계단 반출 전후",
-        "엘리베이터가 없는 망원동 빌라에서 4명이 약 4시간 동안 방과 계단참, 옥상 창고의 가구와 짐을 옮겼습니다. 잠실 학원에서도 엘리베이터 없이 3명이 가구를 분해하여 계단으로 1톤 트럭 2대 분량을 2시간 30분 동안 수거했습니다. 같은 층이어도 짐 양과 계단 구조에 따라 시간은 달라질 수 있습니다.",
+        "성산동·망원동 빌라와 잠실 학원 계단 반출 전후",
+        "성산동의 엘리베이터 없는 2층 빌라에서는 3명이 약 1시간 동안 책상·책장·의자·서랍장·좌탁을 계단으로 반출했습니다. 엘리베이터가 없는 망원동 빌라에서 4명이 약 4시간 동안 방과 계단참, 옥상 창고의 가구와 짐을 옮겼습니다. 잠실 학원에서도 엘리베이터 없이 3명이 가구를 분해하여 계단으로 1톤 트럭 2대 분량을 2시간 30분 동안 수거했습니다. 같은 층이어도 짐 양과 계단 구조에 따라 시간은 달라질 수 있습니다.",
         ("층수와 현관, 계단참, 가장 좁게 꺾이는 구간 사진", "가장 큰 가구·가전의 사진과 대략적인 크기", "차량 정차 위치, 관리실 작업 시간 및 방문 희망일"),
-        ("wardrobe", "bed-mattress", "sofa", "storage-furniture", "fridge", "washer"),
+        ("wardrobe", "bed-mattress", "sofa", "storage-furniture", "office-furniture", "fridge", "washer"),
     ),
     "academy-clearout": (
         "잠실 학원 폐업 집기·반포동 학원 사물함 수거 전후",
@@ -2151,8 +2152,8 @@ def build_services():
 ITEM_FEATURE = {
     "sofa": ("집 안에서 안마의자를 분해해 수거한 현장", "eunpyeong-sinsa-massage-chair-disassembly-pickup",),
     "bed-mattress": ("매트리스와 남은 가구를 함께 수거한 현장", "eunpyeong-galhyeon-household-mattress-furniture",),
-    "office-furniture": ("사무실·학원 폐업 책상·의자·테이블 수거 전후", YEOUIDO_OFFICE_CASE, JAMSIL_ACADEMY_CASE, "mapo-hongdae-office-planter-chair-pickup",),
-    "storage-furniture": ("잠실 학원 사물함·교구장 수거 현장", JAMSIL_ACADEMY_CASE,),
+    "office-furniture": ("가정·사무실·학원 책상·의자·테이블 수거 전후", YEOUIDO_OFFICE_CASE, SEONGSAN_VILLA_CASE, JAMSIL_ACADEMY_CASE, "mapo-hongdae-office-planter-chair-pickup",),
+    "storage-furniture": ("성산동 빌라 책장·서랍장과 잠실 학원 사물함 수거 현장", SEONGSAN_VILLA_CASE, JAMSIL_ACADEMY_CASE,),
     "fridge": ("쇼케이스 냉장고와 가정용 냉장고 실제 수거 현장", YEOUIDO_OFFICE_CASE, "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
     "washer": ("세탁기와 다른 가전을 함께 수거한 현장", "gwanak-nakseongdae-fridge-washer-water-purifier-pickup", "gangdong-amsa-fridge-washer-wardrobe-clear",),
     "plants": ("흙이 든 도자기 화분과 행사 화환 수거 현장", "mapo-hongdae-office-planter-chair-pickup", "night-event-wreath-same-day-pickup",),
@@ -3295,6 +3296,9 @@ def build_columns(topic_kws, rcol=()):
                     qcases = [CDT.DETAIL[JAMSIL_ACADEMY_CASE]] + [d for d in qcases if d["slug"] != JAMSIL_ACADEMY_CASE]
                 elif t["slug"] in ("office", "desk-furniture", "business-waste", "furniture") and qcases and all(d["slug"] != JAMSIL_ACADEMY_CASE for d in qcases):
                     qcases.append(CDT.DETAIL[JAMSIL_ACADEMY_CASE])
+            if t["slug"] in ("desk-furniture", "furniture", "bulky-waste", "home-organizing") and SEONGSAN_VILLA_CASE in CDT.DETAIL:
+                if all(d["slug"] != SEONGSAN_VILLA_CASE for d in qcases):
+                    qcases.append(CDT.DETAIL[SEONGSAN_VILLA_CASE])
             qcards = [CASE[x] for x in q["cases"] if x in CASE]
             case_html = ('<div class="cases">' + "".join(detail_card(p, d) for d in qcases) + "".join(case_card(p, c) for c in qcards) + "</div>")
             faqs = q["faqs"] + [f for f in t["faqs"] if all(f[0] != x[0] for x in q["faqs"])]
@@ -3326,7 +3330,7 @@ def build_columns(topic_kws, rcol=()):
                    "mainEntityOfPage": url(p)}, faq_ld(faqs)]
             page(p, q["title"], q["lead"], main, head(q["title"], q["lead"], dict(CL.CD.GROUPS)[t["group"]]),
                  crumbs=[("column/index.html", "폐기물 칼럼"), (p, t["title"])], ld=ld,
-                 og_photo=detail_pair(qcases[0], None if qcases[0]["slug"] in (YEOUIDO_OFFICE_CASE, JAMSIL_ACADEMY_CASE) else q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
+                 og_photo=detail_pair(qcases[0], None if qcases[0]["slug"] in (YEOUIDO_OFFICE_CASE, JAMSIL_ACADEMY_CASE, SEONGSAN_VILLA_CASE) else q.get("cover")) if qcases else case_photo(cs[0]["id"]), og_sub=q["lead"][:60], images=imgs)
             continue
         main = f"""
 {academy_top}<section class="section">
