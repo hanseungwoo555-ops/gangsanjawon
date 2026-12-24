@@ -99,6 +99,7 @@ MASSAGE_CHAIR_CASE = "eunpyeong-sinsa-massage-chair-disassembly-pickup"
 YEOUIDO_OFFICE_CASE = "yeouido-office-closure-same-day-desk-chair-fridge"
 JAMSIL_ACADEMY_CASE = "songpa-jamsil-academy-closure-stair-furniture-pickup"
 SEONGSAN_VILLA_CASE = "mapo-seongsan-villa-2f-stair-desk-bookcase-drawers-pickup"
+GWANGHWAMUN_BOOKS_CASE = "jongno-gwanghwamun-office-books-boxes-mixed-waste-pickup"
 
 # ---------------------------------------------------------------- 문구 정리 (2026-11-10)
 # 강산자원은 '방문수거' 업체로 소개하되 허가·처리업·최종 처리 표현은 쓰지 않는다. soften.py 참고.
@@ -1135,7 +1136,7 @@ HOME_PICKUP_PHOTOS = {
     "office-furniture": ("items/office-furniture.html", YEOUIDO_OFFICE_CASE, "pickup-photos", "main"),
     "fridge": ("items/fridge.html", "building-corridor-side-by-side-fridge-disassembly", "pickup-photos", "main"),
     "washer": ("items/washer.html", "gangdong-amsa-fridge-washer-wardrobe-clear", "pickup-photos", "main"),
-    "books": ("items/books.html", "books-stacks-empty-bookcase-clear", "pickup-photos", "main"),
+    "books": ("items/books.html", GWANGHWAMUN_BOOKS_CASE, "pickup-photos", "main"),
     "wreath": ("items/wreath.html", "night-event-wreath-same-day-pickup", "pickup-photos", "main"),
 }
 
@@ -1163,8 +1164,8 @@ def detail_card(path, d, lazy=True):
 
 # 각 페이지에서 이미 공개한 실제 현장만 선별해 상단에 배치한다.
 EARLY_CASES = {
-    "office": (YEOUIDO_OFFICE_CASE, "jongno-office-closure-warehouse-mixed-waste-pickup"),
-    "jongno": ("jongno-office-closure-warehouse-mixed-waste-pickup",),
+    "office": (YEOUIDO_OFFICE_CASE, GWANGHWAMUN_BOOKS_CASE, "jongno-office-closure-warehouse-mixed-waste-pickup"),
+    "jongno": (GWANGHWAMUN_BOOKS_CASE, "jongno-office-closure-warehouse-mixed-waste-pickup"),
     "gwanak": ("gwanak-nakseongdae-fridge-washer-water-purifier-pickup",),
     "studio-moveout": ("oneroom-move-bed-chair-trash-bags", "oneroom-kitchen-bathroom-living-clear"),
     "stair-carry": (SEONGSAN_VILLA_CASE, "mangwon-villa-2nd-3rd-floor-whole-house-clear", JAMSIL_ACADEMY_CASE),
@@ -1203,9 +1204,9 @@ REGION_FEATURE = {
         ("학원·사무실의 방별 사진과 책상·의자 등 수량", "동네·층수·엘리베이터 유무 및 계단참 사진", "퇴거 마감일과 차량 정차 가능 위치"),
     ),
     "jongno": (
-        "종로구 사무실 폐업 후 창고 짐 수거",
-        "목재와 철제 프레임, 플라스틱 깔판, 상자와 잔짐을 함께 수거해 창고를 비운 현장입니다.",
-        ("창고 입구와 짐 전체 사진", "큰 프레임의 길이와 박스 수량, 차량 접근 위치",),
+        "종로구 광화문 사무실 책·박스 대량 수거와 창고 정리",
+        "광화문 사무실에서는 책과 상자·잡동사니 약 2톤 분량을 두 차례 적재해 총 3시간에 수거했습니다. 종로구 창고에서는 목재와 철제 프레임·깔판·박스도 함께 수거한 기록이 있습니다.",
+        ("책 박스 수량과 사무실·창고 전체 사진", "층수와 엘리베이터 유무, 차량 정차 위치와 건물 반출 가능 시간",),
     ),
     "gwanak": (
         "관악구 낙성대 냉장고·세탁기·정수기 방문수거",
@@ -2052,6 +2053,7 @@ def build_services():
                 photo_cta=True,
             )
             office_case_topics = (
+                (GWANGHWAMUN_BOOKS_CASE, "광화문 사무실 책·박스와 잔짐 대량 수거", "종로구 광화문 · 약 2톤 분량, 두 차례 적재 및 총 3시간"),
                 ("office-corridor-books-documents", "책·서류·상자가 남은 사무실", "서초구 서초동 · 책, 서류 묶음, 상자와 바구니를 수거한 전후 사진"),
                 ("mapo-hongdae-office-planter-chair-pickup", "화분과 고장 난 의자만", "마포구 홍대 · 흙이 담긴 화분과 의자 수거, 1명 · 1시간 이내"),
                 ("jongno-office-closure-warehouse-mixed-waste-pickup", "박스와 큰 짐이 섞인 창고", "종로구 · 사무실 폐업 후 창고 정리, 2명 · 1시간 30분"),
@@ -2303,8 +2305,8 @@ PRIORITY_ITEMS = [
      [("책 1,000권 이상도 방문수거하나요?","대량 도서 정리도 상담합니다. 실제 약 1,500권을 정리한 기록이 있으며, 물량과 이동 조건에 따라 필요한 인원과 일정이 달라집니다."),
       ("책만 버리고 책장은 남길 수 있나요?","네. 책과 책장을 구분해 원하는 수거 범위를 알려 주세요."),("헌책 수거 비용은 얼마인가요?","기본 배차비 10만원부터이며 책 수거의 고정 가격이 아닙니다. 수량·무게와 층수, 동선을 사진으로 확인해 견적을 안내합니다."),
       ("이민이나 사무실 폐업 뒤 서류와 책도 함께 정리하나요?","책과 서류 묶음, 파일철 등 정리를 상담합니다. 보관할 자료나 개인정보 문서는 미리 분리해 주세요. 보안 파쇄 서비스로 안내하지 않습니다.")],
-     [("instagram/ig-books-1500-bookshelves","약 1,500권 — 책장 두 개를 비운 실제 도서 정리"),("detail/books-stacks-empty-bookcase-clear","영등포구 여의동 — 수백 권 책과 원목 책장 수거"),("detail/office-corridor-books-documents","서초구 서초동 — 사무실 책·서류·상자 정리")],
-     "books-stacks-empty-bookcase-clear","storage-furniture","books"),
+     [("detail/" + GWANGHWAMUN_BOOKS_CASE,"종로구 광화문 — 사무실 책·골판지 박스·잔짐 약 2톤 분량, 두 차례 수거 및 3시간"),("instagram/ig-books-1500-bookshelves","약 1,500권 — 책장 두 개를 비운 실제 도서 정리"),("detail/books-stacks-empty-bookcase-clear","영등포구 여의동 — 수백 권 책과 원목 책장 수거"),("detail/office-corridor-books-documents","서초구 서초동 — 사무실 책·서류·상자 정리")],
+     GWANGHWAMUN_BOOKS_CASE,"storage-furniture","books"),
     ("wreath", "행사 후 화환 방문수거 비용·예약",
      "개업·행사 종료 후 로비나 출입구에 남은 대형 화환과 받침대의 수거를 상담합니다. 서울·경기·인천에서 수량과 장소, 희망 시간을 확인해 사진 무료견적을 안내합니다.",
      [("화환 수거 비용을 정하는 조건","화환의 수량·받침대 구조·크기, 현재 놓인 층수, 건물 출입과 엘리베이터·차량 접근 여부를 확인합니다. 기본 배차비 10만원부터이며 화환 한 개당 정액 요금은 아닙니다."),
@@ -2755,7 +2757,7 @@ def build_case_details():
       {pickup_topic_links(p, case="detail/" + d["slug"])}
       {detailed_item_links(p, case="detail/" + d["slug"])}
       {link_cards(p,[MATTRESS_LINK]) if "매트리스" in d["title"] else ""}
-      {link_cards(p,[PRIORITY_ITEM_LINKS[0]]) if d["slug"] in ("books-stacks-empty-bookcase-clear","office-corridor-books-documents") else ""}
+      {link_cards(p,[PRIORITY_ITEM_LINKS[0]]) if d["slug"] in ("books-stacks-empty-bookcase-clear","office-corridor-books-documents",GWANGHWAMUN_BOOKS_CASE) else ""}
       {link_cards(p,[PRIORITY_ITEM_LINKS[1]]) if d["slug"] in ("night-event-wreath-same-day-pickup","eunpyeong-jingwan-flower-wreath") else ""}
       {link_cards(p, links)}
     </article>
@@ -3299,6 +3301,8 @@ def build_columns(topic_kws, rcol=()):
             if t["slug"] in ("desk-furniture", "furniture", "bulky-waste", "home-organizing") and SEONGSAN_VILLA_CASE in CDT.DETAIL:
                 if all(d["slug"] != SEONGSAN_VILLA_CASE for d in qcases):
                     qcases.append(CDT.DETAIL[SEONGSAN_VILLA_CASE])
+            if t["slug"] in ("books", "office", "business-waste") and GWANGHWAMUN_BOOKS_CASE in CDT.DETAIL:
+                qcases = [CDT.DETAIL[GWANGHWAMUN_BOOKS_CASE]] + [d for d in qcases if d["slug"] != GWANGHWAMUN_BOOKS_CASE]
             qcards = [CASE[x] for x in q["cases"] if x in CASE]
             case_html = ('<div class="cases">' + "".join(detail_card(p, d) for d in qcases) + "".join(case_card(p, c) for c in qcards) + "</div>")
             faqs = q["faqs"] + [f for f in t["faqs"] if all(f[0] != x[0] for x in q["faqs"])]
@@ -4239,3 +4243,4 @@ if __name__ == "__main__":
     webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)
     n_idx = sum(1 for p in PAGES if p[4])
     print(f"{len(PAGES)} pages ({n_idx} indexable, {len(CASES)} cases, {len(BLOG)} blog posts, {len(INSTA)} instagram) -> {DIST}")
+
