@@ -299,3 +299,36 @@ if any(d["slug"] == _BUCHEON_5F for d in FIELD_DETAILS):
         if _p in BLOCKS:
             _h, _a, _links = BLOCKS[_p]
             BLOCKS[_p] = (_h, _a, _links + (_link,))
+
+
+# 고객이 희망하는 방문 시간과 예약 조건을 구체적으로 안내한다.
+TITLES.update({
+    "estimate.html": "24시간 폐기물 수거 상담·당일·주말·야간 예약·사진 무료견적 | 강산자원",
+    "services/office.html": "사무실 폐업·이전 책상·의자 집기 수거·야간 예약 | 강산자원",
+    "services/store.html": "식당·카페 폐업 집기 수거·원상복구·영업 종료 후 예약 | 강산자원",
+    "services/appliances.html": "서울·경기·인천 폐가전 방문수거·퇴근 후 야간 예약 | 강산자원",
+})
+DESCRIPTIONS.update({
+    "estimate.html": "24시간 상담, 실제 수거는 100% 예약제. 주말·공휴일·새벽·심야 예약과 당일·비대면 수거는 일정과 반출 조건에 맞춰 조율합니다.",
+    "services/office.html": "사무실 폐업·이전 책상·의자·캐비닛·박스 수거, 업무 종료 후 야간 예약. 건물 출입과 반출 시간 확인.",
+    "services/store.html": "식당·카페 폐업 집기 수거와 원상복구. 영업 종료 후 야간·주말 예약, 건물 작업 가능 시간에 맞춰 조율.",
+    "services/appliances.html": "냉장고·세탁기·에어컨 등 폐가전 방문수거. 퇴근 후 야간·주말 예약과 제품별 반출 조건 안내.",
+})
+
+BLOCKS.update({
+    "estimate.html": (
+        "24시간 폐기물 수거 상담, 밤 12시 이후에도 예약할 수 있나요?",
+        "강산자원은 연중무휴 24시간 상담을 받으며 실제 작업은 100% 예약제로 운영합니다. 퇴근 후 저녁 7시 이후 밤 8시, 9시, 10시, 11시와 밤 12시(자정) 이후 심야·새벽, 오전 7시·8시에도 방문수거를 예약할 수 있습니다. 토요일·일요일·대체공휴일, 크리스마스(성탄절), 설날·추석 연휴에도 가능합니다. 희망 시간과 배차 일정, 건물 출입·반출 조건을 확인해 조율하며 급한 당일 수거도 같은 기준으로 안내합니다.",
+        (("estimate.html#booking-options", "예약 가능한 날짜와 작업 시간 안내"), ("cases/detail/paju-unjeong-warehouse-closure-bulk-waste-clear.html", "파주 운정 창고 정리 오전 7시 출동 사례"), ("cases/detail/night-event-wreath-same-day-pickup.html", "성북구 장위동 저녁 9시 화환 수거 사례"), ("faq.html", "야간·주말 수거 자주 묻는 질문")),
+    ),
+    "faq.html": (
+        "주말·공휴일, 늦은 밤이나 새벽에도 폐기물을 버릴 수 있나요?",
+        "네. 24시간 상담과 실제 방문수거 예약은 구분됩니다. 연중무휴로 상담할 수 있고, 토요일·일요일·대체공휴일과 크리스마스·설날·추석 연휴, 늦은 밤이나 자정 이후에도 작업 예약을 받습니다. 퇴근 후 집 안의 가구·가전, 이사 전후 남은 짐, 업무 종료 후 사무실 또는 영업 종료 후 식당·카페 집기 정리 일정을 함께 조율합니다. 방문은 배차와 현장 출입·반출 가능 시간에 맞춰 확정합니다.",
+        (("estimate.html#booking-options", "24시간 상담·시간대별 방문 예약"), ("services/household.html", "퇴근 후 가구 방문수거"), ("services/office.html", "사무실 업무 종료 후 집기 수거"), ("services/store.html", "식당·카페 영업 종료 후 폐업 정리")),
+    ),
+    "services/household.html": (
+        "퇴근 후 늦은 저녁에 가구를 버려야 한다면",
+        "낮에 시간을 내기 어렵다면 집 안의 소파·침대·매트리스·장롱 등 큰 가구를 저녁이나 주말에 방문수거하도록 예약할 수 있습니다. 공동주택의 출입·엘리베이터 사용 가능 시간과 분해·반출 조건을 확인한 뒤 일정을 정합니다.",
+        (("estimate.html#booking-options", "야간·주말 방문 예약"), ("services/appliances.html", "폐가전 함께 수거"), ("services/moving.html", "이사 전후 남은 짐 정리")),
+    ),
+})
