@@ -127,7 +127,7 @@ EXTRA = [
 ("pallet-wood","waste-wood","폐목재·합판·목재 각재 방문수거",
  "목재 크기와 양, 못·금속이 섞였는지, 가구 또는 건축 잔재인지, 마대·운반 동선에 따라 작업 범위와 배출 절차를 상담합니다.",
  "목재 더미 전체, 재질과 혼합 폐기물 상태",
- [("detail/jongno-office-closure-warehouse-mixed-waste-pickup","종로구: 폐목재·철제 프레임·창고 잔짐"),("detail/rooftop-furniture-boards-bulk-clear","강남구 수서동: 옥상 합판·가구 수거")],
+ [("detail/jongno-office-closure-warehouse-mixed-waste-pickup","종로구: 폐목재·철제 프레임·창고 잔짐"),("detail/rooftop-furniture-boards-bulk-clear","강남구 수서동: 옥상 합판·가구 수거"),("detail/paju-unjeong-warehouse-closure-bulk-waste-clear","파주 운정: 폐업 창고 목재 가구·철제 프레임·혼합 폐기물 수거")],
  ("철거 잔재와 폐목재를 같이 맡기면요?","발생 장소, 재질과 물량에 따라 처리 방법과 작업 범위를 확인합니다. 별도 분류가 필요한 자재는 사전에 알려 주세요.")),
 ("fitness","exercise-bike","실내자전거·헬스사이클 폐기 수거",
  "실내자전거 크기, 접이식 여부, 프레임과 무게추 구조, 층수와 계단 회전 공간을 확인합니다.",

@@ -660,7 +660,7 @@ PLACE_CARDS = {
     "estimate.html": ("사진 견적과 방문 예약 안내", (
         ("photo-quote", "사진과 수거 지역을 보내면 견적 안내", "버릴 물건 전체와 큰 물건별 사진, 지역·층수·엘리베이터 유무, 희망 날짜를 함께 보내 주세요.", None),
         ("reservation", "방문 작업은 100% 예약제", "희망 날짜와 시간대를 알려 주시면 가능한 일정으로 잡습니다.", None),
-        ("weekends", "주말과 공휴일도 일정 상담 가능", "주말·공휴일 작업도 예약제로 진행하며, 가능한 시간은 문의 시 확인해 주세요.", None),
+        ("weekends", "주말·공휴일·명절·새벽·야간 출동 가능", "크리스마스·설날·추석, 토요일·일요일, 오전 7시·8시와 저녁 7시 이후에도 출동 예약 가능합니다. 희망 시간을 알려 주세요.", None),
     )),
     "areas/index.html": ("방문 수거 지역 한눈에 보기", (
         ("service-area", "서울·경기·인천 방문수거", "시·구·동을 알려 주시면 방문 일정과 반출 조건을 확인합니다.", None),
@@ -982,7 +982,7 @@ def business_ld():
     return {
         "@type": "LocalBusiness", "@id": url("index.html") + "#business",
         "name": B["name"], "legalName": B["name"], "alternateName": B["name_en"],
-        "description": "대표 한성근의 강산자원은 서울·경기·인천 수도권 대형폐기물·가구 방문수거 및 실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 잔재를 수거. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
+        "description": "대표 한성근의 강산자원은 서울·경기·인천 수도권 대형폐기물·가구 방문수거 및 실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 잔재를 수거. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 토요일·일요일·공휴일·크리스마스·설날·추석, 새벽·오전 7시·8시·저녁 7시 이후에도 출동 예약 가능. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
         "url": url("index.html"), "telephone": B["phone_intl"],
         "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
         "priceRange": "₩100,000~",
@@ -993,7 +993,7 @@ def business_ld():
             "description": "상담 시간(24시간·연중무휴). 방문 작업은 100% 예약제."
         }],
         "additionalProperty": [
-            {"@type": "PropertyValue", "name": "작업 방식", "value": "100% 예약제(주말·공휴일 예약 가능)"},
+            {"@type": "PropertyValue", "name": "작업 방식", "value": B["work_policy"]},
             {"@type": "PropertyValue", "name": "기본 배차비", "value": "10만원부터"}
         ],
         "taxID": B["biz_no"],
@@ -1754,7 +1754,7 @@ def build_home():
       <h1>옮기기 힘든 짐, <br> 30년 경력 강산자원이 <br> 수거합니다</h1>
       <p class="hero-lead">서울·경기·인천에서 폐기물 수거, 쓰레기집 정리, 실내철거를 합니다.</p>
       <div class="btn-row">{btn_kakao()}{btn_call()}</div>
-      <p class="hero-note">사진만 보내시면 견적은 무료입니다.</p>
+      <p class="hero-note"><strong>토요일·일요일·공휴일·명절·새벽·야간도 출동 예약 가능</strong><br>사진만 보내시면 견적은 무료입니다.</p>
       {mascot(p)}
     </div>
     {hero_rotator(p, hero_picks)}
@@ -1778,6 +1778,9 @@ def build_home():
     30년 경력 폐기물 수거·실내철거 업체입니다. 기본 배차비는 10만 원부터, 1톤 트럭 한 대 분량 기준
     30~40만 원 정도이며, 물량과 작업 조건에 따라 최종 견적은 달라집니다. 상담은 24시간·연중무휴, 실제 작업은 100% 예약제입니다.
     사진과 동네(동까지), 층수, 엘리베이터 유무를 카카오톡 채널 ‘강산자원’ 또는 문자 010-6338-4016으로 보내면 무료로 가견적을 안내합니다.</p>
+    <h3>365일, 고객님 일정에 맞춰 폐기물 수거 예약</h3>
+    <p><strong>토요일, 일요일, 크리스마스, 설날, 추석 등 명절과 공휴일에도 출동 가능합니다.</strong> 오전 7시·8시 이른 아침, 새벽 출동, 저녁 7시 이후 야간 수거도 예약할 수 있습니다. 희망 날짜와 시간을 알려주시면 함께 조율해 드립니다.</p>
+    <p>실제 작업사례: <a href="cases/detail/paju-unjeong-warehouse-closure-bulk-waste-clear.html">파주 운정 창고 정리 오전 7시 출동</a> · <a href="cases/detail/night-event-wreath-same-day-pickup.html">성북구 장위동 저녁 9시 화환 수거</a> · <a href="estimate.html#booking-options">희망 시간 예약 안내</a></p>
     <p><a href="local/seoul.html">서울 대형폐기물 방문수거</a> · <a href="local/gyeonggi.html">경기도 집정리·가구 수거</a> · <a href="local/incheon.html">인천 가정집 방문수거</a> · <a href="price.html">1톤·소량 폐기물 수거 비용</a> · <a href="estimate.html#booking-options">당일·주말·비대면 수거 예약</a></p>
   </div>
 </section>
@@ -1862,7 +1865,7 @@ def build_home():
 
 <section class="section band-2">
   <div class="wrap side">
-    <div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약제, 당일 수거, 소량 수거, 예약금, 비대면 수거, 이삿날 일정까지 대표가 직접 답했습니다.</p></div>
+    <div class="sec-head side-head"><h2 id="booking">예약·일정 질문 9가지</h2><p>예약제, 명절·공휴일, 새벽·이른 아침·야간 출동, 당일·비대면 수거와 이삿날 일정까지 안내합니다.</p></div>
     {faq_html(C.BOOKING_FAQS)}
   </div>
 </section>
@@ -3078,13 +3081,15 @@ def build_estimate():
   <div class="wrap split">
     <article class="prose">
       <p class="note"><strong>요약</strong> 폐기물 수거 기본 배차비는 {e(C.PRICE["base"].replace("만원", "만 원"))}이며, 최종 견적은 품목·물량과 반출 조건에 따라 달라집니다(<a href="price.html">비용 기준</a>). 현장 사진을 카카오톡 채널 ‘강산자원’ 또는 문자(010-6338-4016)로 보내주시면 가견적을 무료로 안내하고, 현장 확인 후 실견적을 확정합니다. 수거하기로 한 물건의 운반비와 폐기물 처리비는 견적에 포함됩니다. 견적을 받았다고 꼭 맡기셔야 하는 것은 아닙니다. 상담은 24시간 받고 작업은 예약한 날짜와 시간에 진행합니다.</p>
-      <h2 id="booking-options">당일·주말·공휴일·비대면 폐기물 방문수거 예약</h2>
+      <h2 id="booking-options">당일·주말·공휴일·명절·새벽·야간 폐기물 수거 예약</h2>
       <div class="table-wrap"><table><thead><tr><th scope="col">희망 방식</th><th scope="col">예약 조건</th></tr></thead><tbody>
       <tr><th scope="row">당일 수거</th><td>해당 지역 배차에 빈 시간이 있고 반출이 가능할 때 예약합니다. 당일 도착을 보장하지 않으며 미리 예약하는 것을 권장합니다.</td></tr>
-      <tr><th scope="row">주말·공휴일·저녁</th><td>예약 가능합니다. 희망 날짜와 건물의 반출 시간 제한을 함께 알려 주세요.</td></tr>
+      <tr><th scope="row">토요일·일요일·공휴일·명절</th><td>크리스마스, 설날, 추석을 비롯해 주말과 공휴일에도 출동 예약 가능합니다.</td></tr>
+      <tr><th scope="row">새벽·오전 7시·8시</th><td>이른 아침이나 새벽에도 출동 가능합니다. 희망 작업 시간을 미리 알려 주세요.</td></tr>
+      <tr><th scope="row">저녁 7시 이후·야간</th><td>퇴근 이후 저녁 시간이나 야간 수거도 예약 가능합니다. 건물의 출입·반출 가능 시간과 함께 조율합니다.</td></tr>
       <tr><th scope="row">비대면 수거</th><td>수거 목록, 남길 물건, 출입 권한과 작업 범위를 사전 합의합니다. 작업 전후 사진을 보내 드립니다. 출입 정보는 개별 연락으로만 주고받습니다.</td></tr>
       </tbody></table></div>
-      <p>24시간 상담과 24시간 즉시 작업은 다릅니다. 실제 작업은 100% 예약제입니다. 당일 요청 사례: <a href="cases/detail/night-event-wreath-same-day-pickup.html">성북구 장위동 화환 3개 저녁 9시 수거</a>. 해당 현장의 기록이며 다른 요청의 당일 가능 여부를 보장하지 않습니다.</p>
+      <p>상담은 24시간, 연중무휴이며 실제 작업은 100% 예약제로 진행합니다. 희망 날짜와 시간을 알려주시면 배차 일정과 건물 출입 조건에 맞춰 조율해 드립니다. 실제 사례: <a href="cases/detail/paju-unjeong-warehouse-closure-bulk-waste-clear.html">파주 운정 창고 폐업 정리 오전 7시 출동</a> · <a href="cases/detail/night-event-wreath-same-day-pickup.html">성북구 장위동 화환 3개 저녁 9시 수거</a>.</p>
       {ai_box()}
       <h2 id="process">진행 절차 7단계</h2>
       <div class="char-row">{char_img(p, "door")}{char_img(p, "tools")}{char_img(p, "booking")}<p>좁은 문은 분해해서 조심히 지나가고, 작업은 100% 예약제로 정한 날짜에 진행해요.</p></div>
@@ -3119,7 +3124,7 @@ def build_estimate():
   </div>
 </section>
 <section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2><p>추가 비용, 누가 오는지, 벽·바닥 손상까지 대표가 확인한 내용으로만 답했습니다. <a href="price.html">비용 기준 자세히</a></p></div>{faq_html(C.ANXIETY_FAQS)}</div></section>
-<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="booking">예약·일정 질문 7가지</h2><p>예약금, 당일 수거, 비대면 수거, 이삿날 예약까지 대표가 직접 답했습니다.</p></div>{faq_html(C.BOOKING_FAQS)}</div></section>
+<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="booking">예약·일정 질문 9가지</h2><p>명절·공휴일·주말, 새벽·야간 출동, 예약금, 당일·비대면 수거와 이삿날 예약까지 안내합니다.</p></div>{faq_html(C.BOOKING_FAQS)}</div></section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in ex[:3])}</div></div></section>"""
     page(p, "무료견적·작업 절차", "사진으로 받는 무료 견적과 7단계 작업 절차. 단계별 준비사항, 작업 범위와 별도 작업, 비용이 정해지는 기준을 안내합니다.",
          main, head("무료견적·작업 절차", "상담부터 마무리 확인까지 7단계로, 단계마다 준비할 것과 함께 정할 것을 정리했습니다."),
@@ -3146,7 +3151,7 @@ def build_about():
       <h2>결제</h2>
       <p>현금이나 계좌이체로 결제합니다. 사업장은 계산서 발행도 가능합니다. 결제 시점은 견적 상담 때 안내합니다.</p>
       <h2>상담과 작업 방식</h2>
-      <p>상담은 전화와 카카오톡으로 24시간, 연중무휴 받습니다. 작업은 100% 예약제로, 상담 후 정한 날짜와 시간에 진행하며 주말·공휴일도 예약할 수 있습니다. 수도권 당일 출동은 그날 일정에 따라 상담으로 안내합니다.</p>
+      <p>상담은 전화와 카카오톡으로 24시간, 연중무휴 받습니다. 작업은 100% 예약제로, 상담 후 정한 날짜와 시간에 진행하며 토요일·일요일, 크리스마스·설날·추석 등 명절과 공휴일, 새벽과 오전 7시·8시, 저녁 7시 이후 야간 작업도 예약할 수 있습니다. 수도권 당일 출동은 그날 일정에 따라 상담으로 안내합니다.</p>
       <h2>작업 기록을 공개합니다</h2>
       <p>현장마다 작업 전·과정·후 사진과 진행 내용을 <a href="cases/record/index.html">현장 기록</a>으로 남기고 그중 자료가 충분한 현장은 <a href="cases/index.html#detail">현장 상세 기록</a>으로 정리합니다. 고객 후기는 <a href="reviews.html">당근 동네업체 후기</a>를 원문 그대로 옮겼습니다.</p>
       <h2>강산자원의 원칙</h2>
@@ -4067,7 +4072,7 @@ def build_misc():
         all_faqs += fq
         svc_faqs += f'<h2 style="margin-top:40px">{e(s["name"])}</h2>' + faq_html(fq)
     page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 100% 예약제, 예약금, 당일 수거, 소량 1개 수거, 비대면 수거, 이삿날 예약, 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
-         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 7가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2 id="quote-included">견적과 일반 문의</h2></div>{faq_html(gen_faqs, open_first=True)}{svc_faqs}</div></section>',
+         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 9가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2 id="quote-included">견적과 일반 문의</h2></div>{faq_html(gen_faqs, open_first=True)}{svc_faqs}</div></section>',
          head("자주 묻는 질문", f"견적, 일정, 작업 범위에 대해 가장 많이 받는 질문 {len(all_faqs)}개입니다."),
          crumbs=[(p, "자주 묻는 질문")], ld=[faq_ld(all_faqs)], og_sub=f"견적·일정·작업 범위 질문 {len(all_faqs)}개")
 
@@ -4203,7 +4208,8 @@ def build_text_files():
 - 전화 상담: {B["hours"]} / 작업: {B["work_policy"]}
 - 비용: 기본 배차비 {C.PRICE["base"]}이며 고정 총액이 아닙니다. 1톤 트럭 한 대 분량 {C.PRICE["ton1"]}는 참고 기준입니다. 물량, 인원, 층수, 엘리베이터 유무, 분해·반출 조건에 따라 달라집니다.
 - 견적: 무료 사진 가견적 및 무료 방문 견적. 물건 전체와 큰 품목 각각의 사진, 동네(동까지), 층수, 엘리베이터 유무를 문자나 카카오톡으로 보내주세요. 최종 견적은 현장 조건 확인 후 확정합니다.
-- 예약 방식: 일정이 맞으면 당일 가능하며, 비대면 작업은 사전 협의합니다.
+- 예약 방식: 토요일·일요일·공휴일, 크리스마스·설날·추석, 새벽 출동과 오전 7시·8시, 저녁 7시 이후 야간 작업도 모두 예약 가능합니다. 희망 날짜·시간은 상담으로 조율합니다. 일정이 맞으면 당일 가능하며, 비대면 작업은 사전 협의합니다.
+- 실제 출동 사례: [파주 운정 창고 정리 오전 7시 출동]({url("cases/detail/paju-unjeong-warehouse-closure-bulk-waste-clear.html")}) · [성북구 장위동 저녁 9시 화환 수거]({url("cases/detail/night-event-wreath-same-day-pickup.html")})
 - 후기: {C.REVIEW_SUMMARY}. 원본 채널 참조. (다른 동명의 업체와 구별)
 - 작업 범위: 실내에서 필요한 분해·철거와 방문수거. 품목별 배출 절차는 상담 중 확인합니다.
 
