@@ -359,3 +359,68 @@ DESCRIPTIONS.update({
     "index.html": "서울·경기·인천 대형폐기물·가구 방문수거, 실내철거 30년. 24시간 상담, 실제 작업은 100% 예약제. 주말·공휴일·명절, 새벽·야간·심야도 예약 가능. 집 안에서 분해·수거, 사진 무료견적.",
     "faq.html": "24시간 상담과 100% 예약제, 당일·비대면·주말·공휴일·명절·자정 이후 심야 수거 및 비용 안내.",
 })
+
+# 2026-12-27 GA4: 방문이 확인된 품목과 서비스 지역의 무료견적 동선을 보강.
+# 이미 있는 검색 답변과 사례 링크는 유지하며, 없는 품목에만 새 답변을 추가한다.
+# 통계 수치는 홈페이지에 노출하지 않는다.
+_QUOTE_ROUTE = ("estimate.html#step1", "사진 무료견적·준비할 정보")
+_QUOTE_BLOCKS = {
+    "column/fitness.html": (
+        "런닝머신·운동기구, 혼자 옮기기 어렵다면",
+        "직접 안전하게 밖으로 옮길 수 있다면 지자체 대형폐기물 배출 절차도 비교해 보세요. 무거운 런닝머신이나 실내자전거를 집 안에서 수거해야 한다면 전체 사진, 접히는 구조인지, 계단·엘리베이터 유무와 동네를 보내 주세요. 분해 필요 여부와 방문 비용을 사진으로 무료 안내합니다.",
+        (("items/fitness.html#treadmill", "런닝머신·운동기구 방문수거 비용"), ("price.html", "기본 배차비와 비용 기준")),
+    ),
+    "items/fitness.html": (
+        "런닝머신 한 대부터 운동기구 여러 점까지 견적 받기",
+        "가정용 런닝머신, 실내자전거, 벤치 등 수거가 필요한 운동기구의 전체 사진과 수량을 보내 주세요. 접이식·일체형인지, 이동 동선과 층수, 엘리베이터 유무에 따라 분해 및 작업 조건을 확인합니다. 기본 배차비는 10만원부터이며 개별 확정 가격은 아닙니다.",
+        (("items/fitness.html#treadmill", "런닝머신 세부 견적 기준"), ("column/fitness.html", "직접 배출과 방문수거 비교"), ("services/stair-carry.html", "계단 수거 안내")),
+    ),
+    "items/mattress.html": (
+        "매트리스 한 장만 수거할 때 사진 견적 받기",
+        "싱글·퀸·킹·라지킹 등 크기, 매트리스만인지 프레임까지인지, 수거할 층수와 엘리베이터 유무를 알려 주세요. 집 안에서 꺼내기 어려운 경우에도 상담할 수 있습니다. 기본 배차비는 10만원부터이며 최종 금액은 물건과 현장 조건을 확인해 안내합니다.",
+        (("items/mattress.html#mattress-cost", "매트리스 수거 비용 상세"), ("items/bed-mattress.html", "침대 프레임까지 정리"), ("services/small.html", "한 점부터 소량 수거")),
+    ),
+    "items/office-furniture.html": (
+        "책상·의자·캐비닛, 폐업·이전 견적에 필요한 사진",
+        "수거할 집기의 전체 모습과 수량, 벽에 고정된 물건인지, 서랍·박스 등 남은 짐의 범위를 알려 주세요. 건물의 층수와 엘리베이터 사용 가능 시간, 업무 종료 뒤 희망 작업 시간을 함께 확인하면 견적 상담이 수월합니다. 집기만 수거할지 별도 철거도 필요한지 나누어 상담합니다.",
+        (("items/office-furniture.html#office-clearout", "사무용 가구 견적 기준"), ("services/office.html", "사무실 폐업·이전 수거"), ("guide/business-invoice.html", "세금계산서 발행 상담")),
+    ),
+    "column/office.html": (
+        "사무실 폐업·이전 시 수거할 물건의 범위부터 정하세요",
+        "책상·의자·캐비닛과 박스, 가전 등을 남길 물건과 구분하고 전체 사진과 수량을 알려 주세요. 퇴거 또는 업무 종료 일정과 건물 출입·승강기 제한에 따라 방문 예약을 조율합니다. 집기 수거와 시설 철거는 별도 범위로 상담합니다.",
+        (("items/office-furniture.html", "사무용 집기 방문수거"), ("services/office.html", "사무실 폐업·이전 예약"), ("price.html", "분량별 비용 기준")),
+    ),
+    "local/paju.html": (
+        "파주 운정·금촌 등 방문수거 견적 문의",
+        "동네와 수거할 물건 사진, 수량, 계단·엘리베이터 유무, 희망 날짜를 알려 주세요. 가정집 가구부터 창고·사업장 집기까지 작업 범위와 일정을 상담합니다. 파주 운정 창고 폐업 정리 실제 사례도 확인할 수 있습니다.",
+        (detail("paju-unjeong-warehouse-closure-bulk-waste-clear", "파주 운정 창고 폐업 실제 사례"), ("price.html", "분량별 비용 기준")),
+    ),
+    "local/gimpo.html": (
+        "김포에서 큰 가구와 생활짐 방문수거를 예약하려면",
+        "수거할 동네와 가구·생활짐 전체 사진, 층수와 엘리베이터 유무를 알려 주세요. 한 점만 맡기거나 이사 전후 여러 품목을 함께 수거할 때도 범위와 상황에 맞춰 무료 견적을 안내합니다.",
+        (("items/index.html", "품목별 방문수거 안내"), ("services/moving.html", "이사 전후 정리"), ("price.html", "비용 기준")),
+    ),
+    "local/seongnam.html": (
+        "성남·분당·판교 방문수거 사진 견적",
+        "가정집의 큰 가구나 사무실 집기를 수거할 때 동네, 전체 사진, 수량, 층수와 승강기 조건을 알려 주세요. 건물 출입 가능 시간과 희망 날짜를 확인해 방문 일정을 조율합니다.",
+        (("services/household.html", "가정집 가구 방문수거"), ("services/office.html", "사무실 집기 수거"), ("price.html", "비용 기준")),
+    ),
+}
+for _path, _block in _QUOTE_BLOCKS.items():
+    BLOCKS.setdefault(_path, _block)
+
+# 기존 상단 답변이 있는 페이지에도 무료견적 안내 링크를 제공한다.
+# 전화·카카오톡 버튼은 기존 공식 연락처 버튼을 재사용하며 브라우저에서 상단에 표시한다.
+_QUOTE_PATHS = (
+    "column/fitness.html", "items/fitness.html", "column/mattress-bed.html",
+    "items/bed-mattress.html", "items/mattress.html", "column/wardrobe.html",
+    "items/wardrobe.html", "column/sofa.html", "items/sofa.html",
+    "items/office-furniture.html", "column/office.html", "services/household.html",
+    "estimate.html", "local/seoul.html", "local/incheon.html", "local/goyang.html",
+    "local/paju.html", "local/gimpo.html", "local/seongnam.html",
+)
+for _path in _QUOTE_PATHS:
+    if _path in BLOCKS:
+        _h, _a, _links = BLOCKS[_path]
+        if not any(_link == _QUOTE_ROUTE[0] for _link, _label in _links):
+            BLOCKS[_path] = (_h, _a, _links + (_QUOTE_ROUTE,))

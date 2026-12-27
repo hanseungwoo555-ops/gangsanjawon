@@ -859,3 +859,15 @@ h2 { letter-spacing: -.01em; }
 .inquiry-strip + .section { padding-top: clamp(20px, 3vw, 38px); }
 .price-references article + article { margin-top: 12px; }
 .price-references article h3 { margin-top: 0; }
+
+
+/* 상단 검색 답변 바로 아래: 기존 상담 버튼과 참고 링크의 구분 */
+.inquiry-strip .quote-quick { margin: 14px 0 16px; padding: 12px 0; border-block: 1px solid var(--line); }
+.inquiry-strip .quote-quick .btn-row { margin: 0; gap: 8px; }
+.inquiry-strip .quote-quick .btn { min-height: 48px; justify-content: center; }
+.inquiry-strip .quote-quick .quote-quick-hint { color: var(--muted); margin: 8px 0 0; font-size: .88rem; line-height: 1.55; }
+.inquiry-strip .quote-quick .btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+@media (max-width: 560px) {
+  .inquiry-strip .quote-quick .btn-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .inquiry-strip .quote-quick .btn { width: 100%; padding-inline: 8px; font-size: .93rem; }
+}

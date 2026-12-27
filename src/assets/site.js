@@ -296,3 +296,42 @@ document.querySelectorAll(".video-thumb[data-embed]").forEach(function (a) {
     }, 0);
   }, true);
 })();
+
+
+// 주요 품목·지역의 상단 검색 답변에서 기존 공식 상담 버튼을 바로 이용한다.
+// 링크를 복제할 뿐, 기존 연락처·GA4 이벤트 처리·개인정보 및 리퍼러 정책은 변경하지 않는다.
+(function () {
+  var paths = [
+    "/column/fitness.html", "/items/fitness.html", "/column/mattress-bed.html",
+    "/items/bed-mattress.html", "/items/mattress.html", "/column/wardrobe.html",
+    "/items/wardrobe.html", "/column/sofa.html", "/items/sofa.html",
+    "/items/office-furniture.html", "/column/office.html", "/services/household.html",
+    "/estimate.html", "/local/seoul.html", "/local/incheon.html", "/local/goyang.html",
+    "/local/paju.html", "/local/gimpo.html", "/local/seongnam.html"
+  ];
+  if (paths.indexOf(location.pathname) < 0) return;
+  var note = document.querySelector('.inquiry-strip[aria-labelledby="search-intent-answer"] .note');
+  var links = note && note.querySelector(".checklist");
+  var kakao = document.querySelector('.actionbar a[data-channel="kakao"]');
+  var call = document.querySelector('.actionbar a[data-channel="call"]');
+  if (!note || !links || !kakao || !call || note.querySelector(".quote-quick")) return;
+  var panel = document.createElement("div");
+  panel.className = "quote-quick";
+  var row = document.createElement("div");
+  row.className = "btn-row";
+  function button(original, title) {
+    var clone = original.cloneNode(true);
+    clone.setAttribute("data-loc", "상단 견적");
+    var label = clone.querySelector("span");
+    if (label) label.textContent = title;
+    return clone;
+  }
+  row.appendChild(button(kakao, "카톡으로 사진 무료견적"));
+  row.appendChild(button(call, "전화 상담"));
+  var hint = document.createElement("p");
+  hint.className = "quote-quick-hint";
+  hint.textContent = "물건 사진·동네·층수·엘리베이터 유무·희망 날짜를 알려 주세요. 견적만 받아보셔도 됩니다.";
+  panel.appendChild(row);
+  panel.appendChild(hint);
+  note.insertBefore(panel, links);
+})();
