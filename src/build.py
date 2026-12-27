@@ -30,6 +30,7 @@ import insta_cases as IC
 import insta_seo as ISEO
 import page_seo as PS
 import search_intent as SI
+import priority_intent as PI
 PS.PAGE_TITLE.update(SI.TITLES)
 PS.PAGE_DESC.update(SI.DESCRIPTIONS)
 import pickup_seo as PU
@@ -574,7 +575,7 @@ def menu_groups():
         ("지역별 안내", "local/index.html", loc, True),
         ("소식", "videos.html", [("videos.html", "현장 영상", "인스타그램 릴스")], False),
         ("이용안내", "estimate.html", [("estimate.html", "무료견적·작업 절차", "7단계 절차와 비용 기준"), ("price.html", "폐기물 수거 비용", "기본 10만원부터, 1톤 기준"), ("areas/index.html", "출동지역", "서울·경기·인천 전 지역"),
-                                    ("guide/index.html", "폐기물 배출 가이드", f"현장 경험으로 쓴 안내 {len(GUIDES)}편"), ("faq.html", "자주 묻는 질문", "견적·일정·작업 범위"),
+                                    ("guide/index.html", "폐기물 배출 가이드", f"현장 경험으로 쓴 안내 {len(GUIDES) + len(PI.GUIDES)}편"), (PI.SAME_DAY, "당일·급한 수거 예약", "배차와 현장 조건 확인"), (PI.NIGHT, "24시간 상담·야간·새벽 예약", "희망 시간 예약"), (PI.REMOTE, "비대면 수거 안내", "현장 부재 시 사전 협의"), (PI.INVOICE, "세금계산서 발행 안내", "사업장 비용 증빙"), ("faq.html", "자주 묻는 질문", "견적·일정·작업 범위"),
                                     ("reviews.html", "고객 후기", "당근·플레이스 후기")], False),
         ("회사소개", "about.html", [("about.html", "강산자원 소개", "30년 경력, 근거와 운영 방식"),
                                  ("contact.html", "연락처", "전화·카카오톡 상담"), ("character.html", "강산이 소개", "강산자원 캐릭터")], False),
@@ -732,6 +733,9 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         main = (f'<section class="wrap inquiry-strip" aria-labelledby="search-intent-answer"><div class="note">'
                 f'<h2 id="search-intent-answer">{e(focus_title)}</h2><p>{e(focus_answer)}</p>'
                 f'<ul class="checklist">{focus_html}</ul></div></section>') + main
+    if path in PI.CONTEXT:
+        context_title, context_answer, context_links = PI.CONTEXT[path]
+        main += priority_context(path, context_title, context_answer, context_links)
     ld = [dict(item) for item in (ld or [])]
     business = business_ld()
     for item in ld:
@@ -1758,6 +1762,10 @@ def build_home():
       {mascot(p)}
     </div>
     {hero_rotator(p, hero_picks)}
+    <section class="home-pickup-nav" aria-label="폐기물 수거 비용과 일정">
+      <div class="home-pickup-head"><h2>비용과 수거 일정부터 확인하세요</h2></div>
+      {link_cards(p, PI.LINKS)}
+    </section>
     {home_pickup_nav()}
   </div>
   <div class="wrap">
@@ -3001,6 +3009,10 @@ def build_price():
         (QUOTE_INCLUSIONS_QUESTION, QUOTE_INCLUSIONS_ANSWER),
         ("폐기물 수거 비용은 얼마부터인가요?", f"기본 배차비는 {dispatch_min}입니다. 최종 견적은 품목, 물량, 분해 여부와 반출 조건에 따라 달라집니다."),
         ("1톤 트럭 한 대 분량이면 얼마인가요?", f"{P['ton1_note']}으로 {P['ton1']}입니다. 같은 양이라도 층수와 엘리베이터 유무, 필요한 인원에 따라 달라집니다."),
+        ("폐기물이 1톤 무게가 되어야 1톤 비용이 적용되나요?", "여기서 1톤은 차량 한 대에 싣는 분량을 기준으로 한 참고 비용이며 폐기물의 실제 무게 1,000kg을 정액으로 계산한다는 뜻이 아닙니다. 부피와 재질, 작업 조건에 따라 견적을 안내합니다."),
+        ("1톤 차량 반 정도만 있으면 절반 가격인가요?", f"단순히 차량 적재량을 절반으로 나누어 계산하지 않습니다. 기본 배차비 {dispatch_min}, 품목·분해·층수와 반출 조건을 확인합니다."),
+        ("폐기물 수거 세금계산서가 필요한 경우 어떻게 하나요?", "홍대 사무실 개업 화분 방문수거에서 고객 요청에 따라 세금계산서를 발행한 실제 사례가 있습니다. 견적 요청 시 발행 필요 여부, 부가세 포함 여부와 발행 시점을 확인해 주세요."),
+
         ("사진으로 받은 견적이 최종 금액인가요?", "사진 견적은 가견적입니다. 현장을 확인한 뒤 실견적을 확정하고, 확정한 금액으로 작업합니다."),
         ("견적 받으면 꼭 맡겨야 하나요?", "아닙니다. 사진 가견적도, 현장 방문 견적도 무료이고 견적만 받아 보셔도 됩니다."),
         ("방문 견적도 무료인가요?", "네, 무료입니다. 먼저 카카오톡이나 문자(010-6338-4016)로 사진을 보내 주시면 가견적을 드리고, 필요하면 현장을 방문해 실견적을 확정합니다."),
@@ -3011,6 +3023,14 @@ def build_price():
 <p class="lead"><b>기본 배차비 {e(dispatch_min)} · 1톤 트럭 한 대 분량 {e(P["ton1"])}</b><br>
 10만원부터는 출동 기본 기준이고 1톤 분량 비용은 참고 기준입니다. 안마의자 방문수거·처리는 20만 원부터입니다. 모든 품목의 수거비가 같다는 뜻은 아닙니다. 물건의 양과 크기, 분해 필요 여부, 층수와 엘리베이터 유무를 보고 사진으로 무료 가견적을 안내합니다. 최종 비용은 현장 확인 후 확정합니다.</p>
 <div class="btn-row">{btn_kakao("카카오톡으로 사진 보내기", "비용 상단")}{btn_call(B["phone"] + " 전화", "비용 상단")}</div>
+<h2 id="one-ton-cost">1톤 폐기물 수거 비용과 차량 분량별 참고 비용</h2>
+<p>1톤 트럭 한 대 분량은 차량에 싣는 부피를 가늠하는 참고 기준으로, 폐기물의 실제 무게 1,000kg이나 고정 정액을 의미하지 않습니다. 반차·소량은 단순 비례 계산이 아닌 배차·작업 조건으로 견적을 안내합니다.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">비용</th><th scope="col">설명</th></tr></thead><tbody>
+<tr><th scope="row">기본 배차비</th><td><b>{e(dispatch_min)}</b></td><td>{e(P['base_note'])}</td></tr>
+<tr><th scope="row">1톤 트럭 한 대 분량</th><td><b>{e(P['ton1'])}</b></td><td>원룸 이사 짐, 가구 여러 개를 정리하는 경우가 많습니다</td></tr>
+<tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
+</tbody></table></div>
+<p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
 <h2 id="quote-included">{e(QUOTE_INCLUSIONS_QUESTION)}</h2>
 <p>{e(QUOTE_INCLUSIONS_ANSWER)}</p>
 <h2 id="common-pickup-quotes">자주 묻는 품목별 견적 기준</h2>
@@ -3029,13 +3049,6 @@ def build_price():
 {price_reference_html(p)}
 <h2>비용이 달라지는 다섯 가지</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">기준</th><th scope="col">내용</th></tr></thead><tbody>{rows}</tbody></table></div>
-<h2 id="one-ton-cost">1톤 폐기물 수거 비용과 차량 분량별 참고 비용</h2>
-<div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">비용</th><th scope="col">설명</th></tr></thead><tbody>
-<tr><th scope="row">기본 배차비</th><td><b>{e(dispatch_min)}</b></td><td>{e(P['base_note'])}</td></tr>
-<tr><th scope="row">1톤 트럭 한 대 분량</th><td><b>{e(P['ton1'])}</b></td><td>원룸 이사 짐, 가구 여러 개를 정리하는 경우가 많습니다</td></tr>
-<tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
-</tbody></table></div>
-<p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
 <h2>견적은 이렇게 나옵니다</h2>
 <ol class="plain-steps">
 <li><b>사진 보내기</b> 카카오톡 채널 ‘강산자원’으로 방마다 사진, 큰 가구, 현관·계단 사진과 주소(동까지), 층수, 엘리베이터 유무를 보내 주세요.</li>
@@ -3051,8 +3064,8 @@ def build_price():
 <section class="section band"><div class="wrap"><div class="section-head"><h2 id="cases">실제 현장의 인원과 작업 시간</h2><p>비용을 가늠할 때 참고하실 수 있게 최근 현장 기록의 지역·장소·품목·인원·시간을 모았습니다. 같은 냉장고라도 엘리베이터가 있는지, 사다리차가 필요한지, 수거 장소와 양이 어떤지에 따라 비용이 달라서 사례별 금액은 싣지 않았습니다. 비슷한 조건이라면 사진을 보내 견적을 받아 보세요.</p></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">현장</th><th scope="col">지역·장소</th><th scope="col">품목</th><th scope="col">인원</th><th scope="col">작업 시간</th></tr></thead><tbody>{price_case_rows(p)}</tbody></table></div></div></section>"""
     ld = [faq_ld(faqs)]
-    page(p, "폐기물 수거 비용", f"폐기물 수거 기본 배차비 {dispatch_min}. 품목·물량과 반출 조건에 따라 비용이 달라집니다. 사진 무료 가견적과 운반비·폐기물 처리비 포함 기준.",
-         main, head("폐기물 수거 비용 안내", f"기본 배차비 {dispatch_min} · 수거 품목과 현장 조건에 따라 개별 견적", "비용"),
+    page(p, "폐기물 수거 1톤 비용", f"폐기물 수거 기본 배차비 {dispatch_min}. 품목·물량과 반출 조건에 따라 비용이 달라집니다. 사진 무료 가견적과 운반비·폐기물 처리비 포함 기준.",
+         main, head("폐기물 수거 1톤 비용 안내", f"기본 배차비 {dispatch_min} · 수거 품목과 현장 조건에 따라 개별 견적", "비용"),
          crumbs=[(p, "폐기물 수거 비용")], ld=ld, head_title="폐기물 수거 비용 · 기본 배차비 안내 | 강산자원", og_sub=f"기본 배차비 {dispatch_min} · 사진 무료 가견적")
 
 
@@ -3233,10 +3246,60 @@ def build_areas():
              og_sub=", ".join(a["districts"][:6]) + " 등 전 지역", head_title=f"{a['name']} 폐기물 수거 업체 · 가정집 가구 방문수거 | 강산자원")
 
 
+def priority_context(path, title, answer, targets):
+    links = "".join(f'<li><a href="{rel(path, target)}">{e(PI.LABELS[target])}</a></li>' for target in targets)
+    return (f'<section class="section"><div class="wrap prose"><h2>{e(title)}</h2>'
+            f'<p>{e(answer)}</p><ul class="checklist">{links}</ul></div></section>')
+
+
+def build_priority_guides():
+    """Keep each intent independently useful; use only documented case photos."""
+    for g in PI.GUIDES:
+        p = g["path"]
+        sections = "".join(f"<h2>{e(h)}</h2>" + "".join(f"<p>{e(t)}</p>" for t in ps) for h, ps in g["sections"])
+        ds = [CDT.DETAIL[target.rsplit("/", 1)[-1][:-5]] for target in g["cases"]]
+        related = [(target, PI.LABELS[target], "비용·예약 및 관련 작업 안내") for target in g["related"]]
+        evidence = (f'<section class="section band"><div class="wrap"><h2>실제 작업사례</h2><div class="cases">'
+                    + "".join(detail_card(p, d) for d in ds) + "</div></div></section>") if ds else ""
+        main = f"""<section class="section"><div class="wrap split"><article class="prose">
+          <p class="lead">{e(g["answer"])}</p><div class="btn-row">{btn_kakao("사진으로 무료 견적 받기", "상단")}{btn_call(loc="상단")}</div>
+          {sections}<h2>자주 묻는 질문</h2>{faq_html(g["faqs"], open_first=True)}
+          <h2>함께 확인할 안내</h2>{link_cards(p, related)}
+          </article><aside class="aside">{cta_card()}</aside></div></section>{evidence}"""
+        imgs = [x["src"] for d in ds for x in DETAIL_PHOTOS[d["slug"]]]
+        page(p, g["title"], g["desc"], main, head(g["title"]),
+             crumbs=[("guide/index.html", "폐기물 배출 가이드"), (p, g["title"])],
+             ld=[{"@type": "Article", "headline": g["title"], "description": g["desc"],
+                  "inLanguage": "ko-KR", "author": {"@id": url("index.html") + "#business"},
+                  "publisher": {"@id": url("index.html") + "#business"}, "mainEntityOfPage": url(p)}, faq_ld(g["faqs"])],
+             og_photo=detail_pair(ds[0]) if ds else os.path.join(DIST, "images", "logo.png"),
+             images=imgs, lead_thumb=False)
+
+
+def verify_priority_routes():
+    """Ensure new navigation/evidence targets and named anchors are present before deployment."""
+    targets = [path for path, _, _ in PI.LINKS]
+    targets += [g["path"] for g in PI.GUIDES]
+    targets += [t for g in PI.GUIDES for t in (*g["cases"], *g["related"])]
+    targets += [t for page_path, (_, _, links) in PI.CONTEXT.items() for t in (page_path, *links)]
+    for target in set(targets):
+        path, _, anchor = target.partition("#")
+        dest = os.path.join(DIST, path)
+        assert os.path.isfile(dest), ("missing priority destination", target)
+        if anchor:
+            with open(dest, encoding="utf-8") as f:
+                assert f'id="{anchor}"' in f.read(), ("missing priority anchor", target)
+    with open(os.path.join(DIST, "index.html"), encoding="utf-8") as f:
+        home = f.read()
+    for target, _, _ in PI.LINKS:
+        assert f'href="{target}"' in home, ("missing home priority link", target)
+    print(f"Priority intent route audit: {len(set(targets))} routes verified")
+
+
 def build_guides():
     p = "guide/index.html"
     page(p, "폐기물 배출 가이드", "대형폐기물 버리는 법, 매트리스·폐가전 처리, 이사 폐기물 체크리스트, 쓰레기집 정리, 상가 원상복구, 유품정리 순서 등 30년 경력 강산자원이 정리한 안내.",
-         f'<section class="section"><div class="wrap">{link_cards(p, [("guide/" + g["slug"] + ".html", g["title"], g["desc"]) for g in GUIDES])}</div></section>',
+         f'<section class="section"><div class="wrap">{link_cards(p, [("guide/" + g["slug"] + ".html", g["title"], g["desc"]) for g in GUIDES] + [(g["path"], g["title"], g["desc"]) for g in PI.GUIDES])}</div></section>',
          head("폐기물 배출 가이드", "30년 동안 현장에서 가장 많이 받은 질문을 정리했습니다."), crumbs=[(p, "폐기물 가이드")], og_sub="현장 경험으로 쓴 폐기물 배출 안내")
     for g in GUIDES:
         p = f"guide/{g['slug']}.html"
@@ -4018,7 +4081,7 @@ def build_locals(region_kws, rcol=()):
     {faq_html(faqs, open_first=True)}
     <h2>⑨ 견적 준비사항과 문의</h2>
     <ul class="checklist"><li>버릴 물건 전체 사진과 큰 물건 하나씩 찍은 사진</li><li>동네 이름(동까지), 층수, 엘리베이터 유무</li><li>차량 정차 위치와 실내에서 차량까지의 반출 동선, 작업 시간 제한</li><li>희망 날짜와 시간대, 남길 물건</li></ul>
-    <p>단계별 준비사항과 비용 기준은 <a href="../estimate.html">무료견적·작업 절차</a>에 정리해 두었습니다.</p>
+    <p>단계별 준비사항은 <a href="../estimate.html">무료견적·작업 절차</a>에서 확인하세요. {e(r["name"])}의 <a href="../price.html#one-ton-cost">1톤 수거 비용</a>, <a href="../guide/same-day-pickup.html">당일 방문</a>, <a href="../guide/night-pickup.html">새벽·야간 예약</a>, <a href="../guide/contactless-pickup.html">비대면 수거</a>도 같은 지역·동과 현장 조건을 기준으로 상담합니다.</p>
     <div class="btn-row">{btn_kakao()}{btn_call()}</div>
     <h2>⑩ {e(near_head)}</h2>
     <ul>{"".join(f'<li><a href="{x["slug"]}.html">{e(x["name"])} 폐기물·철거 안내</a></li>' for x in near)}</ul>
@@ -4222,6 +4285,11 @@ def build_text_files():
 - [장롱 수거]({url('items/wardrobe.html')}) · [소파 수거]({url('items/sofa.html')}) · [매트리스 한 장]({url('items/mattress.html')})
 - [인테리어 후 잔재 수거]({url('services/business.html')}#interior-leftovers) · [사무실 폐업 책상·의자 수거]({url('services/office.html')}#office-closure)
 
+## 비용·급한 일정·사업장 증빙별 안내
+{chr(10).join(f"- [{label}]({url(target)}): {summary}" for target, label, summary in PI.LINKS)}
+- 세금계산서 발행: [홍대 사무실 개업 화분 일요일 당일 수거]({url(PI.HONGDAE)}) 실제 발행 사례. 견적 시 부가세 포함 여부와 발행 시점을 확인합니다.
+- 1톤 비용은 차량 한 대 분량 참고 기준이며 무게 1,000kg당 정액이 아닙니다. 당일·야간·비대면 작업은 조건을 확인해 예약합니다.
+
 ## 핵심 페이지
 - [공식 홈페이지]({url('index.html')})
 - [품목별 수거 방법과 비용 조건]({url('items/index.html')})
@@ -4246,7 +4314,13 @@ def build_text_files():
     # Preserve the detailed index in the full version.
     directory = ("\n# 전체 페이지 색인\n" + "\n".join(
         f"- [{t}]({url(pth)}): {d}" for pth, t, d, _, idx in PAGES if idx))
-    out = [llms, directory, "\n---\n# 서비스 상세\n"]
+    out = [llms, directory, "\n---\n# 상황별 예약 및 사업장 안내\n"]
+    for g in PI.GUIDES:
+        out.append(f"\n## {g['title']}\n{url(g['path'])}\n{g['answer']}\n")
+        out.append("\n".join(h + "\n" + "\n".join(ps) for h, ps in g["sections"]))
+        out.append("\n" + "\n".join(f"Q. {q}\nA. {a}" for q, a in g["faqs"]))
+        out.append("\n" + "\n".join(url(t) for t in g["cases"]))
+    out.append("\n---\n# 서비스 상세\n")
     for s in SERVICES:
         out.append(f"\n## {s['name']}\n{s['short']}\n\n" + "\n\n".join(s["intro"]) + "\n\n처리 품목: " + ", ".join(s["items"]) + "\n이럴 때: " + " / ".join(s["situations"]))
         out.append("\n" + "\n".join(f"- {t}: {d}" for t, d in s["notes"]))
@@ -4362,11 +4436,13 @@ if __name__ == "__main__":
     build_character()
     build_areas()
     build_guides()
+    build_priority_guides()
     build_misc()
     REGION_COL = build_region_columns()
     build_columns(TOPIC_KWS, REGION_COL)
     build_locals(REGION_KWS, REGION_COL)
     verify_case_photo_routes()
+    verify_priority_routes()
     build_text_files()
     for _gone in ("cases/detail/eunpyeong-after-move-furniture.html", "cases/detail/cheongdam-office-chairs-evening.html"):
         # 2026-11-10 내린 사례: 옛 주소로 들어오면 작업사례 목록으로 보낸다 (색인 제외)
