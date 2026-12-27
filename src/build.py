@@ -2962,7 +2962,7 @@ def price_case_rows(p, n=10):
         if not (site.get("작업 인원") and site.get("작업 시간")):
             continue
         loc = site.get("지역", "") + (" · " + site["장소"] if site.get("장소") else "")
-        rows.append(f'<tr><th scope="row"><a href="{rel(p, "cases/detail/" + d["slug"] + ".html")}">{e(d["title"])}</a></th><td>{e(loc)}</td><td>{e(site.get("품목", ""))}</td><td>{e(site["작업 인원"])}</td><td>{e(site["작업 시간"])}</td></tr>')
+        rows.append(f'<tr><th scope="row"><a href="{rel(p, "cases/detail/" + d["slug"] + ".html")}">{e(d["title"])}</a></th><td>{e(loc)}</td><td>{e(site.get("품목") or site.get("수거 품목") or "")}</td><td>{e(site["작업 인원"])}</td><td>{e(site["작업 시간"])}</td></tr>')
         if len(rows) >= n:
             break
     return "".join(rows)
@@ -3031,6 +3031,13 @@ def build_price():
 <tr><th scope="row">그 이상</th><td>견적</td><td>차량 대수와 인원에 맞춰 안내</td></tr>
 </tbody></table></div>
 <p class="note">{P['checked'][:4]}년 {int(P['checked'][5:7])}월 기준. 실제 금액은 현장 확인 후 확정합니다.</p>
+<h3>실제 차량 분량을 확인할 수 있는 작업</h3>
+<p>공개된 현장의 작업량과 소요 시간입니다. 차량 분량만으로 실제 결제 비용을 추정하지 않으며, 개별 견적은 현장 조건에 따라 안내합니다.</p>
+{link_cards(p, [
+    ("cases/detail/" + GWANGHWAMUN_BOOKS_CASE + ".html", "종로 광화문 사무실 폐기물 약 2톤 분량", "책·상자·사무실 잡동사니, 두 차례 적재를 포함해 총 3시간"),
+    ("cases/detail/" + JAMSIL_ACADEMY_CASE + ".html", "송파 잠실 학원 폐업 1톤 트럭 2대 분량", "책상·의자·사물함 등 계단 반출, 3명 · 2시간 30분"),
+])}
+
 <h2 id="quote-included">{e(QUOTE_INCLUSIONS_QUESTION)}</h2>
 <p>{e(QUOTE_INCLUSIONS_ANSWER)}</p>
 <h2 id="common-pickup-quotes">자주 묻는 품목별 견적 기준</h2>
