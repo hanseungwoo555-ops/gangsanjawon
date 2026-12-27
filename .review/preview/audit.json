@@ -1,0 +1,271 @@
+{
+  "baseline": "9154d04f24d04586a8ce75b5aa30dc2b1ed285fd",
+  "source_changes": [
+    "src/assets/site.css"
+  ],
+  "original_css_prefix_identical": true,
+  "built_files": 4477,
+  "generated_html": 682,
+  "changed_artifacts": [
+    "assets/site.css"
+  ],
+  "file_counts": {
+    ".html": 682,
+    ".xml": 2,
+    ".txt": 4,
+    ".js": 1,
+    ".webp": 1096,
+    ".jpg": 2648
+  },
+  "screenshots": [
+    "home-pc-before.jpg",
+    "home-pickup-pc-before.jpg",
+    "home-summary-pc-before.jpg",
+    "home-work-pc-before.jpg",
+    "services-pc-before.jpg",
+    "items-pc-before.jpg",
+    "cases-pc-before.jpg",
+    "price-pc-before.jpg",
+    "estimate-pc-before.jpg",
+    "areas-pc-before.jpg",
+    "guide-pc-before.jpg",
+    "columns-pc-before.jpg",
+    "reviews-pc-before.jpg",
+    "faq-pc-before.jpg",
+    "about-pc-before.jpg",
+    "contact-pc-before.jpg",
+    "videos-pc-before.jpg",
+    "mattress-pc-before.jpg",
+    "office-pc-before.jpg",
+    "region-detail-pc-before.jpg",
+    "case-detail-pc-before.jpg",
+    "home-mobile-before.jpg",
+    "home-pickup-mobile-before.jpg",
+    "home-summary-mobile-before.jpg",
+    "home-work-mobile-before.jpg",
+    "services-mobile-before.jpg",
+    "items-mobile-before.jpg",
+    "cases-mobile-before.jpg",
+    "price-mobile-before.jpg",
+    "estimate-mobile-before.jpg",
+    "areas-mobile-before.jpg",
+    "guide-mobile-before.jpg",
+    "columns-mobile-before.jpg",
+    "reviews-mobile-before.jpg",
+    "faq-mobile-before.jpg",
+    "about-mobile-before.jpg",
+    "contact-mobile-before.jpg",
+    "videos-mobile-before.jpg",
+    "mattress-mobile-before.jpg",
+    "office-mobile-before.jpg",
+    "region-detail-mobile-before.jpg",
+    "case-detail-mobile-before.jpg",
+    "home-pc-after.jpg",
+    "home-pickup-pc-after.jpg",
+    "home-summary-pc-after.jpg",
+    "home-work-pc-after.jpg",
+    "services-pc-after.jpg",
+    "items-pc-after.jpg",
+    "cases-pc-after.jpg",
+    "price-pc-after.jpg",
+    "estimate-pc-after.jpg",
+    "areas-pc-after.jpg",
+    "guide-pc-after.jpg",
+    "columns-pc-after.jpg",
+    "reviews-pc-after.jpg",
+    "faq-pc-after.jpg",
+    "about-pc-after.jpg",
+    "contact-pc-after.jpg",
+    "videos-pc-after.jpg",
+    "mattress-pc-after.jpg",
+    "office-pc-after.jpg",
+    "region-detail-pc-after.jpg",
+    "case-detail-pc-after.jpg",
+    "home-mobile-after.jpg",
+    "home-pickup-mobile-after.jpg",
+    "home-summary-mobile-after.jpg",
+    "home-work-mobile-after.jpg",
+    "services-mobile-after.jpg",
+    "items-mobile-after.jpg",
+    "cases-mobile-after.jpg",
+    "price-mobile-after.jpg",
+    "estimate-mobile-after.jpg",
+    "areas-mobile-after.jpg",
+    "guide-mobile-after.jpg",
+    "columns-mobile-after.jpg",
+    "reviews-mobile-after.jpg",
+    "faq-mobile-after.jpg",
+    "about-mobile-after.jpg",
+    "contact-mobile-after.jpg",
+    "videos-mobile-after.jpg",
+    "mattress-mobile-after.jpg",
+    "office-mobile-after.jpg",
+    "region-detail-mobile-after.jpg",
+    "case-detail-mobile-after.jpg"
+  ],
+  "browser_tests": [
+    {
+      "version": "before",
+      "device": "pc",
+      "expected": [
+        "click_call",
+        "contact_click"
+      ],
+      "events": [
+        "click_call",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "before",
+      "device": "pc",
+      "expected": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "events": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "before",
+      "device": "pc",
+      "expected": [
+        "home_pickup_select"
+      ],
+      "events": [
+        "home_pickup_select"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "before",
+      "device": "mobile",
+      "expected": [
+        "click_call",
+        "contact_click"
+      ],
+      "events": [
+        "click_call",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "before",
+      "device": "mobile",
+      "expected": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "events": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "before",
+      "device": "mobile",
+      "expected": [
+        "home_pickup_select"
+      ],
+      "events": [
+        "home_pickup_select"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "before",
+      "device": "mobile",
+      "expected": "mobile menu",
+      "result": "pass"
+    },
+    {
+      "version": "after",
+      "device": "pc",
+      "expected": [
+        "click_call",
+        "contact_click"
+      ],
+      "events": [
+        "click_call",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "after",
+      "device": "pc",
+      "expected": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "events": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "after",
+      "device": "pc",
+      "expected": [
+        "home_pickup_select"
+      ],
+      "events": [
+        "home_pickup_select"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "after",
+      "device": "mobile",
+      "expected": [
+        "click_call",
+        "contact_click"
+      ],
+      "events": [
+        "click_call",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "after",
+      "device": "mobile",
+      "expected": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "events": [
+        "click_kakao",
+        "contact_click"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "after",
+      "device": "mobile",
+      "expected": [
+        "home_pickup_select"
+      ],
+      "events": [
+        "home_pickup_select"
+      ],
+      "result": "pass"
+    },
+    {
+      "version": "after",
+      "device": "mobile",
+      "expected": "mobile menu",
+      "result": "pass"
+    }
+  ],
+  "warnings": [],
+  "page_count": 18,
+  "test_failures": 0
+}
