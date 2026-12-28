@@ -2368,12 +2368,12 @@
 "date": "2026-12-27"
 },
 "estimate.html": {
-"hash": "6b997e2d8e2d6c25",
-"date": "2026-12-27"
+"hash": "d2b7b7912c1c5238",
+"date": "2026-12-28"
 },
 "faq.html": {
-"hash": "590e7e9b42c0f2f7",
-"date": "2026-12-27"
+"hash": "0038ff1ee10f2d46",
+"date": "2026-12-28"
 },
 "guide/appliance-disposal.html": {
 "hash": "bd1f3478845a435e",
@@ -2428,8 +2428,8 @@
 "date": "2026-12-27"
 },
 "guide/same-day-pickup.html": {
-"hash": "7c925bd05f1b870a",
-"date": "2026-12-27"
+"hash": "86ac15a975cbece7",
+"date": "2026-12-28"
 },
 "guide/store-restoration-checklist.html": {
 "hash": "d0c0b2ff7eee4b9b",
@@ -2440,7 +2440,7 @@
 "date": "2026-12-27"
 },
 "index.html": {
-"hash": "db99af06bdd45208",
+"hash": "8f740f55f4835f2d",
 "date": "2026-12-28"
 },
 "items/aircon.html": {
@@ -2460,7 +2460,7 @@
 "date": "2026-12-27"
 },
 "items/fridge.html": {
-"hash": "b073909fe98ea358",
+"hash": "8065a5256f381cec",
 "date": "2026-12-28"
 },
 "items/index.html": {
@@ -2716,7 +2716,7 @@
 "date": "2026-12-28"
 },
 "price.html": {
-"hash": "93197d929f916740",
+"hash": "ca4dae09c363ca93",
 "date": "2026-12-28"
 },
 "privacy.html": {
@@ -2732,7 +2732,7 @@
 "date": "2026-12-27"
 },
 "services/appliances.html": {
-"hash": "0cb3e1e7299d6470",
+"hash": "1ef33192923595e8",
 "date": "2026-12-28"
 },
 "services/business.html": {
@@ -2744,15 +2744,15 @@
 "date": "2026-12-27"
 },
 "services/emigration.html": {
-"hash": "3689bb431cf2d915",
-"date": "2026-12-27"
+"hash": "aa8ea59f3449ce48",
+"date": "2026-12-28"
 },
 "services/estate.html": {
-"hash": "c420094d83599efb",
-"date": "2026-12-27"
+"hash": "3945e1c40be4884e",
+"date": "2026-12-28"
 },
 "services/household.html": {
-"hash": "0bf1d4824e391f22",
+"hash": "301543612206b352",
 "date": "2026-12-28"
 },
 "services/index.html": {
@@ -2760,7 +2760,7 @@
 "date": "2026-12-27"
 },
 "services/moving.html": {
-"hash": "a8afe7693cb42486",
+"hash": "9cff198bc1d066f7",
 "date": "2026-12-28"
 },
 "services/office.html": {
@@ -2776,7 +2776,7 @@
 "date": "2026-12-27"
 },
 "services/stair-carry.html": {
-"hash": "14fad7c2bdc9b0d6",
+"hash": "17e794b25491a201",
 "date": "2026-12-28"
 },
 "services/store.html": {
