@@ -83,7 +83,7 @@ GUIDES = (
          faqs=(("집에 사람이 없어도 소파와 침대를 수거할 수 있나요?", "수거 대상과 남길 물건, 출입 권한, 현장 반출 조건을 사전에 합의할 수 있으면 비대면 수거를 상담할 수 있습니다."),
                ("작업 전에 사진으로 견적을 받을 수 있나요?", "네. 물건 전체와 각 품목, 층수와 출입 동선 사진을 보내면 무료 가견적을 안내합니다. 최종 비용은 현장 확인 후 확정합니다."),
                ("수거가 완료되면 어떻게 확인하나요?", "합의한 작업 범위를 마친 후 작업 전후 사진을 보내 드립니다.")),
-         cases=(), related=("estimate.html","services/moving.html","services/emigration.html","services/estate.html",PRICE,NIGHT)),
+         cases=("cases/detail/gangnam-samseong-contactless-moving-waste-2-truckloads.html",), related=("estimate.html","services/moving.html","services/emigration.html","services/estate.html",PRICE,NIGHT)),
     dict(path=INVOICE, title="세금계산서 발행 가능한 폐기물 방문수거·사업장 견적",
          desc="사무실·식당·카페·매장 폐기물 방문수거 세금계산서 발행 상담. 홍대 사무실 실제 발행 사례와 견적 확인 사항.",
          answer="사업장 폐기물 수거 비용에 대한 세금계산서 발행이 필요하다면 강산자원에 견적을 요청할 때 말씀해 주세요. 서울 마포구 홍대 사무실 개업 화분 당일 수거에서 고객 요청에 따라 실제로 세금계산서를 발행했습니다. 발행에 필요한 정보, 공급가액·부가세 포함 여부와 발행 시점은 예약 전에 확인해 주세요.",

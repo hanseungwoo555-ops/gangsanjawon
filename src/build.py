@@ -1786,7 +1786,11 @@ def build_home():
         ph = DETAIL_PHOTOS[x["slug"]]
         i, j = x.get("cover") or (0, next(k for k, q in enumerate(ph) if q["kind"] == "after"))
         return {"title": x["title"], "before": ph[i]["src"], "after": ph[j]["src"]}
-    hero_picks = [_pair(k, x) for k, x in recent[:6]] or [_pair("case", hero)]
+    # Keep the comparison slider limited to genuine before/after pairs.
+    hero_recent = [(k, x) for k, x in recent if k == "case" or
+                   ({q["kind"] for q in DETAIL_PHOTOS[x["slug"]]} >= {"before", "after"} and
+                    (not x.get("cover") or tuple(DETAIL_PHOTOS[x["slug"]][i]["kind"] for i in x["cover"]) == ("before", "after")))]
+    hero_picks = [_pair(k, x) for k, x in hero_recent[:6]] or [_pair("case", hero)]
     recent_cards = "".join((case_card(p, x) if k == "case" else detail_card(p, x)) for k, x in recent[:18])
     recent_imgs = [q for pr in hero_picks for q in (pr["before"], pr["after"])]
     svc_items = "".join(
@@ -2880,6 +2884,8 @@ def build_case_details():
         links += [(f"column/{CL.TOPIC[c]['slug']}.html", CL.TOPIC[c]["title"], "칼럼") for c in d["columns"] if c in CL.TOPIC]
         if r:
             links.append((f"local/{r['slug']}.html", f"{r['name']} 폐기물·철거 안내", "지역 안내 및 전후 사진"))
+        if d["slug"] == "gangnam-samseong-contactless-moving-waste-2-truckloads":
+            links.append((PI.REMOTE, "비대면 폐기물 방문수거", "이사 후 현장 부재 시 전화·사진으로 예약과 완료 확인"))
         links.append(("price.html", "폐기물 수거 비용 기준", "기본 배차비 10만원부터 · 작업 조건별 견적"))
         links.append(("estimate.html", "사진 무료견적·방문 예약", "물건별 사진·동네·층수·엘리베이터 유무"))
         others = [x for x in CDT.DETAILS if x is not d]
