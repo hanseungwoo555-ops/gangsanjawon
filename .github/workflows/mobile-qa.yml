@@ -1,4 +1,4 @@
-name: Mobile production read-only QA
+name: Mobile slider candidate QA
 on:
   push:
     branches: ["qa/mobile-20261228"]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   mobile-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -15,56 +15,69 @@ jobs:
       - name: Install browser test tools
         run: |
           python -m pip install playwright
-          python -m playwright install --with-deps webkit || true
-      - name: Confirm WebKit pause with popup dismissed
+          python -m playwright install --with-deps webkit
+      - name: Test the candidate in an isolated browser response (read-only)
         run: |
           cat > qa.py <<'PYQA'
-          import json, traceback
+          import json
           from playwright.sync_api import sync_playwright
           BASE="https://gangsanjawon.com/"
-          def log(kind,**kw): print("RECHECK "+json.dumps(dict(kind=kind,**kw),ensure_ascii=False),flush=True)
-          def openpage(ctx):
-              page=ctx.new_page()
-              page.goto(BASE,wait_until="domcontentloaded",timeout=35000)
-              page.wait_for_timeout(2400)
-              if page.locator("#kakao-popup").is_visible(): page.locator("[data-popup-close]").first.tap(); page.wait_for_timeout(350)
-              return page
-          def check(browser,profile,device):
+          REPLACEMENTS=json.loads("[[\".home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; }\",\".home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; touch-action:manipulation; }\"],[\"    toggle.textContent = paused ? '▶' : 'Ⅱ';\\n    toggle.setAttribute('aria-label', paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지');\",\"    // Preserve the tapped button's text node during focus changes (iOS Safari).\\n    const symbol = paused ? '▶' : 'Ⅱ';\\n    const label = paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지';\\n    if (toggle.textContent !== symbol) toggle.textContent = symbol;\\n    if (toggle.getAttribute('aria-label') !== label) toggle.setAttribute('aria-label', label);\"],[\"  toggle.addEventListener('click', () => {paused = !paused;schedule();});\",\"  function togglePlayback() { paused = !paused; schedule(); }\\n  // A completed touch activates once, even if WebKit omits its synthesized click.\\n  // Keep normal mouse/keyboard clicks and ignore dragged/cancelled gestures.\\n  let touchPress = null, touchActivatedAt = -Infinity;\\n  toggle.addEventListener('pointerdown', event => {\\n    if (event.pointerType === 'touch' && event.isPrimary) {\\n      touchPress = {id:event.pointerId,x:event.clientX,y:event.clientY};\\n    } else {\\n      touchPress = null;\\n      touchActivatedAt = -Infinity;\\n    }\\n  });\\n  toggle.addEventListener('pointercancel', () => {touchPress = null;});\\n  toggle.addEventListener('pointerup', event => {\\n    if (!touchPress || event.pointerId !== touchPress.id) return;\\n    const press = touchPress;\\n    touchPress = null;\\n    const rect = toggle.getBoundingClientRect();\\n    if (Math.hypot(event.clientX-press.x,event.clientY-press.y) > 12 ||\\n        event.clientX < rect.left || event.clientX > rect.right ||\\n        event.clientY < rect.top || event.clientY > rect.bottom) return;\\n    touchActivatedAt = performance.now();\\n    togglePlayback();\\n  });\\n  toggle.addEventListener('click', event => {\\n    if ((event.pointerType === 'touch' || event.detail > 0) &&\\n        performance.now()-touchActivatedAt < 800) return;\\n    togglePlayback();\\n  });\"]]")
+          def log(event,**kwargs): print("QA "+json.dumps(dict(event=event,**kwargs),ensure_ascii=False),flush=True)
+          def run(browser,profile,device):
               ctx=browser.new_context(**profile)
-              page=openpage(ctx)
-              try:
-                  toggle=page.locator(".brand-toggle")
-                  toggle.evaluate("e=>e.scrollIntoView({block:'center'})")
-                  page.wait_for_timeout(300)
-                  page.evaluate("""()=> {window.__clicks=[]; document.querySelector('.brand-toggle').addEventListener('click',e=>window.__clicks.push({label:e.currentTarget.getAttribute('aria-label'),trusted:e.isTrusted}));}""")
-                  def info():return page.evaluate("""()=>{const e=document.querySelector('.brand-toggle'),b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {label:e.getAttribute('aria-label'),slide:document.querySelector('.brand-slide.is-active').id,hit:hit?.outerHTML.slice(0,200),clicks:window.__clicks,viewport:innerHeight,rect:b.toJSON()}}""")
-                  a=info();log("before_touch",device=device,state=a);toggle.tap(timeout=5000);page.wait_for_timeout(250);b=info();page.wait_for_timeout(7100);c=info()
-                  toggle.tap(timeout=5000);page.wait_for_timeout(250);d=info();page.wait_for_timeout(7100);e=info()
-                  log("brand_pause",device=device,before=a,after_tap=b,after_wait=c,resumed=d,after_resume=e)
-              except Exception as ex: log("error",device=device,area="brand",message=str(ex))
-              page.close()
-              for name,sel in []:
-                  page=openpage(ctx)
-                  try:
-                      rail=page.locator(sel).first
-                      rail.evaluate("e=>e.scrollIntoView({block:'center'})")
-                      def state():return rail.evaluate("""e=>({left:e.scrollLeft,hover:e.matches(':hover'),hidden:document.hidden,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,rect:e.getBoundingClientRect().toJSON(),width:e.clientWidth,scrollWidth:e.scrollWidth})""")
-                      values=[state()]
-                      for ms in (2300,3300,4000): page.wait_for_timeout(ms);values.append(state())
-                      log("auto_rail",device=device,rail=name,samples=values)
-                  except Exception as ex:log("error",device=device,area=name,message=str(ex))
-                  page.close()
+              page=ctx.new_page()
+              def patch(route):
+                  r=route.fetch(timeout=35000)
+                  body=r.text()
+                  for old,new in REPLACEMENTS:
+                      assert body.count(old)==1, "Unexpected production source; stop without deployment"
+                      body=body.replace(old,new,1)
+                  route.fulfill(response=r,body=body)
+              page.route(BASE,patch)
+              page.route("**/gtag/**",lambda route:route.abort())
+              page.route("**/g/collect?**",lambda route:route.abort())
+              page.route("**/wcs.naver.net/**",lambda route:route.abort())
+              errors=[]
+              page.on("pageerror",lambda e:errors.append(str(e)))
+              r=page.goto(BASE,wait_until="domcontentloaded",timeout=35000)
+              assert r.status==200
+              page.wait_for_timeout(2600)
+              popup=page.locator("#kakao-popup")
+              if popup.is_visible():
+                  page.locator("[data-popup-close]").first.click()
+              toggle=page.locator(".brand-toggle")
+              toggle.evaluate("e=>e.scrollIntoView({block:'center'})")
+              page.wait_for_timeout(400)
+              page.evaluate("""()=>{window.__events=[];for (const type of ['pointerdown','pointerup','pointercancel','click']) document.querySelector('.brand-toggle').addEventListener(type,e=>window.__events.push({type,pointer:e.pointerType,detail:e.detail,label:e.currentTarget.getAttribute('aria-label')}));}""")
+              def slide():return page.locator(".brand-slide.is-active").get_attribute("id")
+              def label():return toggle.get_attribute("aria-label")
+              def wait_label(expected):
+                  page.wait_for_function("(s)=>document.querySelector('.brand-toggle').getAttribute('aria-label')===s",arg=expected,timeout=2000)
+              start=slide();assert label()=="강점 소개 자동 전환 일시정지"
+              toggle.tap();wait_label("강점 소개 자동 재생")
+              paused=slide();page.wait_for_timeout(6900);assert slide()==paused
+              log("first_touch_pause",device=device,initial=start,paused=paused,events=page.evaluate("window.__events"))
+              toggle.tap();wait_label("강점 소개 자동 전환 일시정지")
+              page.wait_for_function("(id)=>document.querySelector('.brand-slide.is-active').id!==id",arg=paused,timeout=8000)
+              log("second_touch_resume",device=device,slide=slide(),label=label(),events=page.evaluate("window.__events"))
+              toggle.tap();wait_label("강점 소개 자동 재생")
+              toggle.focus();toggle.press("Enter");wait_label("강점 소개 자동 전환 일시정지")
+              log("keyboard",device=device,label=label())
+              tab=page.locator(".brand-tab").nth(2)
+              tab.evaluate("e=>e.scrollIntoView({block:'center'})");tab.tap()
+              page.wait_for_function("()=>document.querySelector('.brand-slide.is-active').id==='brand-slide-3'",timeout=2000)
+              log("layout",device=device,viewport=page.evaluate("innerWidth"),width=page.evaluate("document.documentElement.scrollWidth"),title=page.title(),canonical=page.locator("link[rel=canonical]").get_attribute("href"),errors=errors)
+              assert page.evaluate("innerWidth===document.documentElement.scrollWidth")
+              assert not errors
               ctx.close()
           with sync_playwright() as p:
-              for typ in ("webkit",):
-                  try:
-                      if typ=="chromium":
-                          b=p.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
-                          prof={**{k:v for k,v in p.devices["Pixel 7"].items() if k!="default_browser_type"},"viewport":{"width":390,"height":844},"screen":{"width":390,"height":844}}
-                      else:
-                          b=p.webkit.launch(headless=True)
-                          prof={k:v for k,v in p.devices["iPhone 13"].items() if k!="default_browser_type"}
-                      check(b,prof,typ);b.close()
-                  except Exception as ex:log("error",device=typ,message=str(ex))
+              wk=p.webkit.launch(headless=True)
+              run(wk,{k:v for k,v in p.devices["iPhone 13"].items() if k!="default_browser_type"},"webkit-iphone13")
+              wk.close()
+              ch=p.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
+              run(ch,{**{k:v for k,v in p.devices["Pixel 7"].items() if k!="default_browser_type"},"viewport":{"width":390,"height":844},"screen":{"width":390,"height":844}},"chromium-android")
+              ch.close()
+          
           PYQA
           python qa.py
