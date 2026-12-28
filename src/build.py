@@ -1926,7 +1926,7 @@ HOME_BRAND_CSS = """
 .home-brand .brand-tab { position:relative; text-align:left; font:inherit; font-size:clamp(.83rem,1.25vw,1.05rem); font-weight:600; color:#d6e3d9; background:transparent; border:0; border-right:1px solid #ffffff25; padding:20px 12px; cursor:pointer; word-break:keep-all; min-height:58px; }
 .home-brand .brand-tab[aria-pressed="true"] { color:#fff; background:#ffffff0e; }
 .home-brand .brand-tab[aria-pressed="true"]::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:#d3df86; }
-.home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; }
+.home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; touch-action:manipulation; }
 .home-brand :is(a,button):focus-visible { outline:3px solid #d3df86; outline-offset:-3px; }
 .home-brand.is-ready .brand-heading { position:absolute; top:0; left:0; right:0; }
 .home-brand.is-ready .brand-slides { grid-template-columns:minmax(0,1fr); }
@@ -1993,8 +1993,11 @@ HOME_BRAND_JS = """
   }
   function schedule() {
     clearTimeout(timer);
-    toggle.textContent = paused ? '▶' : 'Ⅱ';
-    toggle.setAttribute('aria-label', paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지');
+    // Preserve the tapped button's text node during focus changes (iOS Safari).
+    const symbol = paused ? '▶' : 'Ⅱ';
+    const label = paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지';
+    if (toggle.textContent !== symbol) toggle.textContent = symbol;
+    if (toggle.getAttribute('aria-label') !== label) toggle.setAttribute('aria-label', label);
     if (!paused && inView && !document.hidden && !root.querySelector('.brand-slide:focus-within'))
       timer = setTimeout(() => {show(index+1);schedule();}, 6500);
   }
@@ -2002,7 +2005,35 @@ HOME_BRAND_JS = """
   root.classList.add('is-ready');
   controls.hidden = false;
   tabs.forEach((tab,i) => tab.addEventListener('click', () => {show(i);schedule();}));
-  toggle.addEventListener('click', () => {paused = !paused;schedule();});
+  function togglePlayback() { paused = !paused; schedule(); }
+  // A completed touch activates once, even if WebKit omits its synthesized click.
+  // Keep normal mouse/keyboard clicks and ignore dragged/cancelled gestures.
+  let touchPress = null, touchActivatedAt = -Infinity;
+  toggle.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && event.isPrimary) {
+      touchPress = {id:event.pointerId,x:event.clientX,y:event.clientY};
+    } else {
+      touchPress = null;
+      touchActivatedAt = -Infinity;
+    }
+  });
+  toggle.addEventListener('pointercancel', () => {touchPress = null;});
+  toggle.addEventListener('pointerup', event => {
+    if (!touchPress || event.pointerId !== touchPress.id) return;
+    const press = touchPress;
+    touchPress = null;
+    const rect = toggle.getBoundingClientRect();
+    if (Math.hypot(event.clientX-press.x,event.clientY-press.y) > 12 ||
+        event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) return;
+    touchActivatedAt = performance.now();
+    togglePlayback();
+  });
+  toggle.addEventListener('click', event => {
+    if ((event.pointerType === 'touch' || event.detail > 0) &&
+        performance.now()-touchActivatedAt < 800) return;
+    togglePlayback();
+  });
   root.addEventListener('focusin', schedule);
   root.addEventListener('focusout', () => setTimeout(schedule,0));
   document.addEventListener('visibilitychange', schedule);
