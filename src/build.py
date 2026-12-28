@@ -429,6 +429,36 @@ def bright_cases():
 
 THUMB_BG, THUMB_Y, THUMB_K = "#fffdf3", "#f6c945", "#15211b"
 THUMB_LOG = []
+THUMB_REV = "-r2"  # new image URL for search recrawl; page URLs and previous image URLs remain valid
+
+
+def revised_image(path):
+    stem, ext = os.path.splitext(path)
+    return stem + THUMB_REV + ext
+
+
+def thumb_publish(im, path, **options):
+    """Keep the previous image URL as an alias of the refreshed artwork."""
+    new_path = revised_image(path)
+    dest = os.path.join(DIST, new_path)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    im.save(dest, **options)
+    shutil.copyfile(dest, os.path.join(DIST, path))
+    return new_path
+
+
+def resolve_thumbnail_photo(photo):
+    """Resolve known local photos; never label a single or missing photo as before/after."""
+    if isinstance(photo, str) and not os.path.isabs(photo):
+        local = os.path.join(DIST, photo)
+        if os.path.isfile(local):
+            photo = local
+    pair = case_pair(photo)
+    if pair and all(os.path.isfile(x) for x in pair[:2]):
+        return pair, None
+    if isinstance(photo, str) and os.path.isfile(photo):
+        return None, photo
+    return None, os.path.join(DIST, "images", "logo.png")
 
 
 def _runs(text, size):
@@ -510,7 +540,15 @@ def _draw_card(im, pair, single, l1, kw, ph, text_w, badge_xs):
         _badge(d, (badge_xs[1], 24), labs[1], bs, THUMB_Y, THUMB_K)
         d.polygon([(half - 22, ph // 2 - 36), (half + 26, ph // 2), (half - 22, ph // 2 + 36)], fill=THUMB_Y, outline=THUMB_K, width=4)
     elif single:
-        im.paste(ImageOps.fit(Image.open(single).convert("RGB"), (W, ph), Image.LANCZOS), (0, 0))
+        source = Image.open(single)
+        name = os.path.basename(single)
+        if name.startswith("gangsani-") or name == "logo.png":
+            # Brand illustrations are not evidence of a specific field case.
+            d.rectangle((0, 0, W, ph), fill=("#174b36" if name.startswith("gangsani-") else THUMB_BG))
+            art = ImageOps.contain(source.convert("RGBA"), (int(W * .85), int(ph * .88)), Image.LANCZOS)
+            im.paste(art, ((W - art.width) // 2, (ph - art.height) // 2), art)
+        else:
+            im.paste(ImageOps.fit(source.convert("RGB"), (W, ph), Image.LANCZOS), (0, 0))
     d.rectangle((0, ph, W, ph + 14), fill=THUMB_Y)
     rest = H - ph - 14
     l1_h = int(rest * 0.36)
@@ -527,32 +565,23 @@ def make_og(key, title, sub, photo):
     """1200x630 공유 이미지. 섬네일과 같은 모양(전후 사진 + 전/후 배지 + 노란 박스 키워드).
     네이버 검색 결과는 가운데를 정사각형으로 잘라 보여주므로 배지와 글자는 가운데 630px 안에 둔다."""
     out_rel = f"images/og/{key}.jpg"
-    out = os.path.join(DIST, out_rel)
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    pair = case_pair(photo)
-    single = photo if (not pair and isinstance(photo, str) and os.path.exists(photo)) else None
+    pair, single = resolve_thumbnail_photo(photo)
     W, H = 1200, 630
     im = Image.new("RGB", (W, H), THUMB_BG)
     l1, kw = thumb_lines(key, title)
     _draw_card(im, pair, single, l1, kw, 360, 600, (W // 2 - 300 + 12, W // 2 + 22))
-    im.save(out, quality=86, optimize=True, progressive=True)
-    return out_rel
+    return thumb_publish(im, out_rel, quality=86, optimize=True, progressive=True)
 
 
 def make_thumb(key, title, photo):
-    """정사각형 전후 썸네일(1000x1000). 검색 결과의 사진 카드용으로 본문 첫 사진과 og:image에 함께 쓴다."""
-    pair = case_pair(photo)
-    if not pair:
-        return None
+    """정사각형 대표 썸네일. 한 장짜리 기록은 전후 표시 없는 동일 템플릿으로 생성한다."""
+    pair, single = resolve_thumbnail_photo(photo)
     out_rel = f"images/thumb/{key}.jpg"
-    out = os.path.join(DIST, out_rel)
-    os.makedirs(os.path.dirname(out), exist_ok=True)
     S = 1000
     im = Image.new("RGB", (S, S), THUMB_BG)
     l1, kw = thumb_lines(key, title)
-    _draw_card(im, pair, None, l1, kw, 590, S - 90, (24, S // 2 + 29))
-    im.save(out, quality=86, optimize=True, progressive=True)
-    return out_rel
+    _draw_card(im, pair, single, l1, kw, 590, S - 90, (24, S // 2 + 29))
+    return thumb_publish(im, out_rel, quality=86, optimize=True, progressive=True)
 
 
 def case_photo(cid, side="after"):
@@ -763,6 +792,45 @@ PLACE_CARDS = {
 }
 
 
+# 기존 네이버 플레이스용 홍보 카드 13개: 동일한 제목·캡션·연결 주소를 유지하고
+# 새 대표 썸네일 색상/키워드 박스만 공유한다. 사진 없는 안내는 기존 강산이 원본을 사용한다.
+PLACE_CARD_ART = {
+    "experience": ("30년 경력", "폐기물·철거", "thanks"),
+    "surface-protection": ("바닥과 벽을 살피며", "조심히 수거", "floor"),
+    "kakao": ("사진과 지역을 보내 주세요", "카카오톡 상담", "call"),
+    "photo-quote": ("물건 사진·지역·희망 일정", "사진 무료 견적", "estimate"),
+    "reservation": ("방문 일정 사전 확인", "100% 예약제", "booking"),
+    "weekends": ("희망 날짜와 시간 상담", "주말·공휴일 예약", "call"),
+    "service-area": ("수도권 방문수거", "서울·경기·인천", "map"),
+    "indoor-pickup": ("무거운 짐도 집 안에서", "방문 수거", "lift"),
+    "stairs": ("엘리베이터가 없어도", "계단 수거 상담", "stairs-carry"),
+    "pickup-steps": ("작업 범위 사전 협의", "분해·수거·처리", "tools"),
+    "cleanup": ("수거한 자리의", "마무리 확인", "clean"),
+    "wardrobe": ("실제 작업사례", "대형 장롱 수거", "wardrobe-blue-door-10-panel"),
+    "sofa": ("실제 작업사례", "소파 수거", "apartment-white-leather-corner-sofa"),
+}
+
+
+def make_place_cards():
+    keys = {card[0] for _, cards in PLACE_CARDS.values() for card in cards}
+    if keys != set(PLACE_CARD_ART):
+        raise ValueError("PLACE_CARD_ART mapping must cover every public card")
+    for key, (l1, kw, art) in PLACE_CARD_ART.items():
+        pair = detail_pair(CDT.DETAIL[art]) if key in ("wardrobe", "sofa") else None
+        single = None if pair else os.path.join(DIST, "images", "char", f"gangsani-{art}.png")
+        if single and not os.path.isfile(single):
+            raise ValueError(f"Missing original mascot artwork: {art}")
+        inner = Image.new("RGB", (1080, 1030), THUMB_BG)
+        _draw_card(inner, pair, single, l1, kw, 600, 990, (24, 569))
+        im = Image.new("RGB", (1080, 1080), THUMB_BG)
+        im.paste(inner, (0, 0))
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 1030, 1080, 1080), fill="#174b36")
+        f = ImageFont.truetype(FONT_B, 27)
+        d.text((540, 1054), "강산자원 · " + B["phone"], fill="#ffffff", font=f, anchor="mm")
+        thumb_publish(im, f"images/place-cards/{key}.webp", quality=86, method=4)
+
+
 def place_card_section(path):
     config = PLACE_CARDS.get(path)
     if not config:
@@ -770,7 +838,7 @@ def place_card_section(path):
     title, cards = config
     figures = []
     for key, heading, caption, link in cards:
-        src = f"images/place-cards/{key}.webp"
+        src = revised_image(f"images/place-cards/{key}.webp")
         photo = img(path, src, heading, 1080, 1080)
         if link == "kakao":
             action = f'<div class="btn-row">{btn_kakao()}</div>'
@@ -799,16 +867,19 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         og_photo = case_photo(pool[int(hashlib.md5(path.encode()).hexdigest(), 16) % len(pool)]["id"], "after")
     og_rel = make_og(og_key, title if path != "index.html" else "버리기 힘든 짐,\n한 번에 비워드립니다",
                      og_sub or desc[:70], og_photo or DEFAULT_PHOTO)
-    thumb_rel = None
-    if path.startswith(("services/", "items/", "cases/", "guide/", "column/", "local/")) and not path.endswith("index.html") and (lead_thumb or not path.startswith("column/")):
-        thumb_rel = make_thumb(og_key, title if path != "index.html" else "버리기 힘든 짐, 한 번에", og_photo or DEFAULT_PHOTO)
-    if lead_thumb and thumb_rel and '<article class="prose">' in main and path != "index.html" and "pair-gallery" not in main:
+    # Every generated page receives both sizes; preserve the prior body layout and
+    # only insert a before/after figure on pages where one was already intended.
+    thumb_rel = make_thumb(og_key, title if path != "index.html" else "버리기 힘든 짐, 한 번에", og_photo or DEFAULT_PHOTO)
+    old_lead_eligible = (path.startswith(("services/", "items/", "cases/", "guide/", "column/", "local/"))
+                         and not path.endswith("index.html") and (lead_thumb or not path.startswith("column/")))
+    pair, _ = resolve_thumbnail_photo(og_photo or DEFAULT_PHOTO)
+    if lead_thumb and old_lead_eligible and pair and '<article class="prose">' in main and path != "index.html" and "pair-gallery" not in main:
         fig = (f'<figure class="lead-thumb"><img src="{rel(path, thumb_rel)}" alt="{e(title)} 작업 전후 사진 - 강산자원" width="1000" height="1000" decoding="async">'
                f'<figcaption>{e(title)} 실제 작업 전과 후</figcaption></figure>')
         main = main.replace('<article class="prose">', '<article class="prose">' + fig, 1)
     if path in PLACE_CARDS:
         main += place_card_section(path)
-        images = list(images or []) + [f"images/place-cards/{c[0]}.webp" for c in PLACE_CARDS[path][1]]
+        images = list(images or []) + [revised_image(f"images/place-cards/{c[0]}.webp") for c in PLACE_CARDS[path][1]]
     if path in SI.BLOCKS:
         focus_title, focus_answer, focus_links = SI.BLOCKS[path]
         focus_html = "".join(f'<li><a href="{rel(path, dest)}">{e(label)}</a></li>' for dest, label in focus_links)
@@ -841,6 +912,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     # Article dateModified is added after the content hash. Actual editorial dates are
     # kept in the hash; no global replacement of today's date in real content.
     mod = lastmod_for(path, full_title, desc, main, head_html, canonical_url, str(indexable),
+                      og_rel, thumb_rel,
                       json.dumps([business, *ld], ensure_ascii=False, sort_keys=True))
     for item in ld:
         if item.get("@type") == "Article":
@@ -850,7 +922,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     graph = [business, website_ld(), {
         "@type": "WebPage", "@id": url(path), "url": url(path), "name": full_title,
         "description": desc, "inLanguage": "ko-KR", "dateModified": mod,
-        "primaryImageOfPage": {"@type": "ImageObject", "url": url(og_rel), "width": 1200, "height": 630},
+        "primaryImageOfPage": {"@type": "ImageObject", "url": url(thumb_rel), "width": 1000, "height": 1000},
         "image": [url(og_rel)] + ([url(thumb_rel)] if thumb_rel else []),
         "isPartOf": {"@id": url("index.html") + "#website"},
         "about": {"@id": url("index.html") + "#business"},
@@ -917,7 +989,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <meta name="twitter:title" content="{e(full_title)}">
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{url(og_rel)}">
-<meta name="thumbnail" content="{url(og_rel)}">
+<meta name="thumbnail" content="{url(thumb_rel)}">
 <meta name="theme-color" content="#1c5a3e">
 <meta name="format-detection" content="telephone=no">
 <!-- 네이버 서치어드바이저 / 구글 서치콘솔 소유확인 코드를 받으면 content.py 의 VERIFY 값에 넣으세요 -->
@@ -1070,7 +1142,7 @@ def business_ld():
         "name": B["name"], "legalName": B["name"], "alternateName": B["name_en"],
         "description": "대표 한성근의 강산자원은 서울·경기·인천 수도권 대형폐기물·가구 방문수거 및 실내철거 업체. 회사 운영 30년, 누적 10,000건 이상 현장(자체 집계). 가구·가전·생활짐을 분해해 수거하고 실내철거·부분철거 후 잔재를 수거. 유품정리, 쓰레기집 정리, 사무실·상가 원상복구 철거. 상담 24시간, 작업은 100% 예약제. 토요일·일요일·공휴일·크리스마스·설날·추석, 새벽·오전 7시·8시·저녁 7시 이후에도 출동 예약 가능. 비용은 기본 10만원부터, 1톤 트럭 한 대 분량 기준 30~40만원 정도이며 사진으로 무료 가견적, 현장 확인 후 실견적.",
         "url": url("index.html"), "telephone": B["phone_intl"],
-        "image": url("images/og/home.jpg"), "logo": url("images/logo.png"),
+        "image": url(revised_image("images/og/home.jpg")), "logo": url("images/logo.png"),
         "priceRange": "₩100,000~",
         "openingHoursSpecification": [{
             "@type": "OpeningHoursSpecification",
@@ -3749,7 +3821,7 @@ def build_guides():
 {f'''<section class="section band"><div class="wrap"><div class="section-head"><h2>관련 작업사례</h2></div><div class="cases">{"".join(case_card(p, c) for c in cs)}</div></div></section>''' if cs else ''}"""
         page(p, g["title"], g["desc"], main, head(g["title"], g["desc"], "폐기물 배출 가이드"),
              crumbs=[("guide/index.html", "폐기물 가이드"), (p, g["title"])],
-             ld=[{"@type": "Article", "headline": g["title"], "description": g["desc"], "inLanguage": "ko-KR", "image": url("images/og/" + p.replace("/", "-").replace(".html", "") + ".jpg"),
+             ld=[{"@type": "Article", "headline": g["title"], "description": g["desc"], "inLanguage": "ko-KR", "image": url(revised_image("images/og/" + p.replace("/", "-").replace(".html", "") + ".jpg")),
                   "author": {"@id": url("index.html") + "#business"}, "publisher": {"@id": url("index.html") + "#business"}, "mainEntityOfPage": url(p)}],
              og_photo=case_photo(cs[0]["id"], "before") if cs else None, og_sub="강산자원 폐기물 배출 가이드")
 
@@ -4819,8 +4891,14 @@ def copy_static():
     # 블로그·인스타 이미지는 지금 목록에 있는 것만 복사
     # 2026-11-10: 블로그 글을 홈페이지에 싣지 않으므로 블로그 이미지는 복사하지 않음
     os.makedirs(os.path.join(DIST, "images", "insta"), exist_ok=True)
-    for v in INSTA:
-        shutil.copy(os.path.join(DATA, "insta_img", v["code"] + ".jpg"), os.path.join(DIST, "images", "insta", v["code"] + ".jpg"))
+    # The video list is deduplicated, but every separately published field record
+    # must retain its own actual photograph even if its caption matches another reel.
+    original_codes = {v["code"] for v in INSTA} | {c["code"] for c in IC.INSTA_CASES}
+    for code in sorted(original_codes):
+        src = os.path.join(DATA, "insta_img", code + ".jpg")
+        if not os.path.isfile(src):
+            raise ValueError(f"Missing original Instagram field record image: {code}")
+        shutil.copy(src, os.path.join(DIST, "images", "insta", code + ".jpg"))
 
 
 if __name__ == "__main__":
@@ -4858,6 +4936,7 @@ if __name__ == "__main__":
     add_blog_cases()
     make_pair_images()
     DETAIL_PHOTOS = {d["slug"]: detail_photos(d) for d in CDT.DETAILS}
+    make_place_cards()
     prepare_records()
     RECORD_IDS.update(r["id"] for r in RECORDS)
     REGION_KWS, TOPIC_KWS = CL.assign()
@@ -4898,6 +4977,11 @@ if __name__ == "__main__":
         json.dump(dict(sorted(LASTMOD.items())), f, ensure_ascii=False, indent=0)
     import webp
     webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)
+    # Retain previous WebP URLs for body thumbnails already collected by search engines.
+    for name in os.listdir(os.path.join(DIST, "images", "thumb")):
+        if name.endswith(THUMB_REV + ".webp"):
+            directory = os.path.join(DIST, "images", "thumb")
+            shutil.copyfile(os.path.join(directory, name), os.path.join(directory, name.replace(THUMB_REV + ".webp", ".webp")))
     n_idx = sum(1 for p in PAGES if p[4])
     print(f"{len(PAGES)} pages ({n_idx} indexable, {len(CASES)} cases, {len(BLOG)} blog posts, {len(INSTA)} instagram) -> {DIST}")
 
