@@ -1,89 +1,205 @@
-name: Verify deployed mobile slider
+name: Thumbnail full audit and isolated rebuild
 on:
   push:
     branches: ["qa/mobile-20261228"]
 permissions:
   contents: read
 jobs:
-  mobile-qa:
+  live-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install browser test tools
+      - run: pip install requests
+      - name: Audit all indexed pages and representative image URLs (read only)
         run: |
-          python -m pip install playwright
-          python -m playwright install --with-deps webkit
-      - name: Test the deployed production website (read-only)
-        run: |
-          cat > qa.py <<'PYQA'
-          import json,time
-          from playwright.sync_api import sync_playwright
+          cat > live.py <<'PY'
+          import requests,collections,concurrent.futures,xml.etree.ElementTree as ET,json
+          from html.parser import HTMLParser
           BASE="https://gangsanjawon.com/"
-          REPLACEMENTS=json.loads("[[\".home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; }\",\".home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; touch-action:manipulation; }\"],[\"    toggle.textContent = paused ? '▶' : 'Ⅱ';\\n    toggle.setAttribute('aria-label', paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지');\",\"    // Preserve the tapped button's text node during focus changes (iOS Safari).\\n    const symbol = paused ? '▶' : 'Ⅱ';\\n    const label = paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지';\\n    if (toggle.textContent !== symbol) toggle.textContent = symbol;\\n    if (toggle.getAttribute('aria-label') !== label) toggle.setAttribute('aria-label', label);\"],[\"  toggle.addEventListener('click', () => {paused = !paused;schedule();});\",\"  function togglePlayback() { paused = !paused; schedule(); }\\n  // A completed touch activates once, even if WebKit omits its synthesized click.\\n  // Keep normal mouse/keyboard clicks and ignore dragged/cancelled gestures.\\n  let touchPress = null, touchActivatedAt = -Infinity;\\n  toggle.addEventListener('pointerdown', event => {\\n    if (event.pointerType === 'touch' && event.isPrimary) {\\n      touchPress = {id:event.pointerId,x:event.clientX,y:event.clientY};\\n    } else {\\n      touchPress = null;\\n      touchActivatedAt = -Infinity;\\n    }\\n  });\\n  toggle.addEventListener('pointercancel', () => {touchPress = null;});\\n  toggle.addEventListener('pointerup', event => {\\n    if (!touchPress || event.pointerId !== touchPress.id) return;\\n    const press = touchPress;\\n    touchPress = null;\\n    const rect = toggle.getBoundingClientRect();\\n    if (Math.hypot(event.clientX-press.x,event.clientY-press.y) > 12 ||\\n        event.clientX < rect.left || event.clientX > rect.right ||\\n        event.clientY < rect.top || event.clientY > rect.bottom) return;\\n    touchActivatedAt = performance.now();\\n    togglePlayback();\\n  });\\n  toggle.addEventListener('click', event => {\\n    if ((event.pointerType === 'touch' || event.detail > 0) &&\\n        performance.now()-touchActivatedAt < 800) return;\\n    togglePlayback();\\n  });\"]]")
-          def log(event,**kwargs): print("QA "+json.dumps(dict(event=event,**kwargs),ensure_ascii=False),flush=True)
-          def run(browser,profile,device):
-              ctx=browser.new_context(**profile)
-              page=ctx.new_page()
-              page.route("**/gtag/**",lambda route:route.abort())
-              page.route("**/g/collect?**",lambda route:route.abort())
-              page.route("**/wcs.naver.net/**",lambda route:route.abort())
-              errors=[]
-              page.on("pageerror",lambda e:errors.append(str(e)))
-              r=page.goto(BASE,wait_until="domcontentloaded",timeout=35000)
-              assert r.status==200
-              assert 'touchActivatedAt' in page.content(), 'Unpatched HTML'
-              page.wait_for_timeout(2600)
-              popup=page.locator("#kakao-popup")
-              if popup.is_visible():
-                  page.locator("[data-popup-close]").first.click()
-              toggle=page.locator(".brand-toggle")
-              toggle.evaluate("e=>e.scrollIntoView({block:'center'})")
-              page.wait_for_timeout(400)
-              page.evaluate("""()=>{window.__events=[];for (const type of ['pointerdown','pointerup','pointercancel','click']) document.querySelector('.brand-toggle').addEventListener(type,e=>window.__events.push({type,pointer:e.pointerType,detail:e.detail,label:e.currentTarget.getAttribute('aria-label')}));}""")
-              def slide():return page.locator(".brand-slide.is-active").get_attribute("id")
-              def label():return toggle.get_attribute("aria-label")
-              def wait_label(expected):
-                  page.wait_for_function("(s)=>document.querySelector('.brand-toggle').getAttribute('aria-label')===s",arg=expected,timeout=2000)
-              start=slide();assert label()=="강점 소개 자동 전환 일시정지"
-              toggle.tap();wait_label("강점 소개 자동 재생")
-              paused=slide();page.wait_for_timeout(6900);assert slide()==paused
-              log("first_touch_pause",device=device,initial=start,paused=paused,events=page.evaluate("window.__events"))
-              toggle.tap();wait_label("강점 소개 자동 전환 일시정지")
-              page.wait_for_function("(id)=>document.querySelector('.brand-slide.is-active').id!==id",arg=paused,timeout=8000)
-              log("second_touch_resume",device=device,slide=slide(),label=label(),events=page.evaluate("window.__events"))
-              toggle.tap();wait_label("강점 소개 자동 재생")
-              toggle.focus();toggle.press("Enter");wait_label("강점 소개 자동 전환 일시정지")
-              log("keyboard",device=device,label=label())
-              tab=page.locator(".brand-tab").nth(2)
-              tab.evaluate("e=>e.scrollIntoView({block:'center'})");tab.tap()
-              page.wait_for_function("()=>document.querySelector('.brand-slide.is-active').id==='brand-slide-3'",timeout=2000)
-              log("layout",device=device,viewport=page.evaluate("innerWidth"),width=page.evaluate("document.documentElement.scrollWidth"),title=page.title(),canonical=page.locator("link[rel=canonical]").get_attribute("href"),errors=errors)
-              assert page.evaluate("innerWidth===document.documentElement.scrollWidth")
-              assert not errors
-              ctx.close()
-          with sync_playwright() as p:
-              req=p.request.new_context()
-              for i in range(55):
-                  try:
-                      r=req.get(BASE,headers={'Cache-Control':'no-cache'},timeout=10000)
-                      body=r.text()
-                      if r.status==200 and all(new in body for old,new in REPLACEMENTS):
-                          log('live_version',http=r.status,marker=True);break
-                  except Exception: pass
-                  time.sleep(8)
-              else: raise RuntimeError('New production version not observed within wait window')
-              for endpoint in ('robots.txt','llms.txt','sitemap.xml'):
-                  r=req.get(BASE+endpoint,timeout=20000);assert r.status==200;log('endpoint',path=endpoint,http=r.status)
-              req.dispose()
-              wk=p.webkit.launch(headless=True)
-              run(wk,{k:v for k,v in p.devices["iPhone 13"].items() if k!="default_browser_type"},"webkit-iphone13")
-              wk.close()
-              ch=p.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
-              run(ch,{**{k:v for k,v in p.devices["Pixel 7"].items() if k!="default_browser_type"},"viewport":{"width":390,"height":844},"screen":{"width":390,"height":844}},"chromium-android")
-              ch.close()
+          class Meta(HTMLParser):
+           def __init__(self):super().__init__();self.og=[];self.th=[];self.canon=[]
+           def handle_starttag(self,t,attrs):
+            a=dict(attrs)
+            if t=='meta' and a.get('property')=='og:image':self.og.append(a.get('content',''))
+            if t=='meta' and a.get('name')=='thumbnail':self.th.append(a.get('content',''))
+            if t=='link' and a.get('rel')=='canonical':self.canon.append(a.get('href',''))
+          root=ET.fromstring(requests.get(BASE+'sitemap.xml',timeout=25).content)
+          urls=[x.find('{*}loc').text for x in root.findall('{*}url')]
+          def get(u):
+           try:
+            r=requests.get(u,timeout=25);d=Meta();d.feed(r.text) if r.ok else None
+            return (u,r.status_code,d.og,d.th,d.canon)
+           except Exception as e:return(u,0,[],[],[])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+           rows=list(ex.map(get,urls))
+          imgset={x for u,status,og,th,c in rows for x in og+th if x.startswith(BASE)}
+          imgset.update(x.text for p in root.findall('{*}url') for x in p.findall('{*}image/{*}loc') if '/place-cards/' in (x.text or ''))
+          def head(u):
+           try:
+            r=requests.head(u,timeout=20,allow_redirects=True)
+            if not r.ok or not r.headers.get('Content-Type','').startswith('image/'):
+             r=requests.get(u,timeout=20,stream=True);out=(u,r.status_code,r.headers.get('Content-Type',''));r.close();return out
+            return(u,r.status_code,r.headers.get('Content-Type',''))
+           except Exception as e:return(u,0,'')
+          with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+           assets=list(ex.map(head,sorted(imgset)))
+          bad=[r for r in rows if r[1]!=200 or not r[2] or not r[3] or not r[4]]
+          bad_assets=[r for r in assets if r[1]!=200 or not r[2].startswith('image/')]
+          print("AUDIT "+json.dumps(dict(live_pages=len(rows),http_200=sum(r[1]==200 for r in rows),with_og=sum(bool(r[2]) for r in rows),with_square=sum(len(r[2])>=2 for r in rows),representative_images=len(assets),bad_pages=bad[:20],bad_assets=bad_assets[:20]),ensure_ascii=False),flush=True)
+          open('live-audit.json','w').write(json.dumps({'pages':rows,'assets':assets},ensure_ascii=False))
           
-          PYQA
-          python qa.py
+          PY
+          python live.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-thumbnail-audit
+          path: live-audit.json
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: .webp-cache
+          key: thumb-qa-${{ github.run_id }}
+          restore-keys: webp-
+      - name: Prepare validation and patch
+        run: |
+          cat > patch.py <<'PY'
+          import json,pathlib
+          p=pathlib.Path('src/build.py')
+          s=p.read_text()
+          for old,new in json.loads("[[\"THUMB_BG, THUMB_Y, THUMB_K = \\\"#fffdf3\\\", \\\"#f6c945\\\", \\\"#15211b\\\"\\nTHUMB_LOG = []\",\"THUMB_BG, THUMB_Y, THUMB_K = \\\"#fffdf3\\\", \\\"#f6c945\\\", \\\"#15211b\\\"\\nTHUMB_LOG = []\\nTHUMB_REV = \\\"-r2\\\"  # new image URL for search recrawl; page URLs and previous image URLs remain valid\\n\\n\\ndef revised_image(path):\\n    stem, ext = os.path.splitext(path)\\n    return stem + THUMB_REV + ext\\n\\n\\ndef thumb_publish(im, path, **options):\\n    \\\"\\\"\\\"Keep the previous image URL as an alias of the refreshed artwork.\\\"\\\"\\\"\\n    new_path = revised_image(path)\\n    dest = os.path.join(DIST, new_path)\\n    os.makedirs(os.path.dirname(dest), exist_ok=True)\\n    im.save(dest, **options)\\n    shutil.copyfile(dest, os.path.join(DIST, path))\\n    return new_path\\n\\n\\ndef resolve_thumbnail_photo(photo):\\n    \\\"\\\"\\\"Resolve known local photos; never label a single or missing photo as before/after.\\\"\\\"\\\"\\n    if isinstance(photo, str) and not os.path.isabs(photo):\\n        local = os.path.join(DIST, photo)\\n        if os.path.isfile(local):\\n            photo = local\\n    pair = case_pair(photo)\\n    if pair and all(os.path.isfile(x) for x in pair[:2]):\\n        return pair, None\\n    if isinstance(photo, str) and os.path.isfile(photo):\\n        return None, photo\\n    return None, os.path.join(DIST, \\\"images\\\", \\\"logo.png\\\")\"],[\"    elif single:\\n        im.paste(ImageOps.fit(Image.open(single).convert(\\\"RGB\\\"), (W, ph), Image.LANCZOS), (0, 0))\",\"    elif single:\\n        source = Image.open(single)\\n        name = os.path.basename(single)\\n        if name.startswith(\\\"gangsani-\\\") or name == \\\"logo.png\\\":\\n            # Brand illustrations are not evidence of a specific field case.\\n            d.rectangle((0, 0, W, ph), fill=(\\\"#174b36\\\" if name.startswith(\\\"gangsani-\\\") else THUMB_BG))\\n            art = ImageOps.contain(source.convert(\\\"RGBA\\\"), (int(W * .85), int(ph * .88)), Image.LANCZOS)\\n            im.paste(art, ((W - art.width) // 2, (ph - art.height) // 2), art)\\n        else:\\n            im.paste(ImageOps.fit(source.convert(\\\"RGB\\\"), (W, ph), Image.LANCZOS), (0, 0))\"],[\"    out_rel = f\\\"images/og/{key}.jpg\\\"\\n    out = os.path.join(DIST, out_rel)\\n    os.makedirs(os.path.dirname(out), exist_ok=True)\\n    pair = case_pair(photo)\\n    single = photo if (not pair and isinstance(photo, str) and os.path.exists(photo)) else None\\n    W, H = 1200, 630\\n    im = Image.new(\\\"RGB\\\", (W, H), THUMB_BG)\\n    l1, kw = thumb_lines(key, title)\\n    _draw_card(im, pair, single, l1, kw, 360, 600, (W // 2 - 300 + 12, W // 2 + 22))\\n    im.save(out, quality=86, optimize=True, progressive=True)\\n    return out_rel\",\"    out_rel = f\\\"images/og/{key}.jpg\\\"\\n    pair, single = resolve_thumbnail_photo(photo)\\n    W, H = 1200, 630\\n    im = Image.new(\\\"RGB\\\", (W, H), THUMB_BG)\\n    l1, kw = thumb_lines(key, title)\\n    _draw_card(im, pair, single, l1, kw, 360, 600, (W // 2 - 300 + 12, W // 2 + 22))\\n    return thumb_publish(im, out_rel, quality=86, optimize=True, progressive=True)\"],[\"    \\\"\\\"\\\"정사각형 전후 썸네일(1000x1000). 검색 결과의 사진 카드용으로 본문 첫 사진과 og:image에 함께 쓴다.\\\"\\\"\\\"\\n    pair = case_pair(photo)\\n    if not pair:\\n        return None\\n    out_rel = f\\\"images/thumb/{key}.jpg\\\"\\n    out = os.path.join(DIST, out_rel)\\n    os.makedirs(os.path.dirname(out), exist_ok=True)\\n    S = 1000\\n    im = Image.new(\\\"RGB\\\", (S, S), THUMB_BG)\\n    l1, kw = thumb_lines(key, title)\\n    _draw_card(im, pair, None, l1, kw, 590, S - 90, (24, S // 2 + 29))\\n    im.save(out, quality=86, optimize=True, progressive=True)\\n    return out_rel\",\"    \\\"\\\"\\\"정사각형 대표 썸네일. 한 장짜리 기록은 전후 표시 없는 동일 템플릿으로 생성한다.\\\"\\\"\\\"\\n    pair, single = resolve_thumbnail_photo(photo)\\n    out_rel = f\\\"images/thumb/{key}.jpg\\\"\\n    S = 1000\\n    im = Image.new(\\\"RGB\\\", (S, S), THUMB_BG)\\n    l1, kw = thumb_lines(key, title)\\n    _draw_card(im, pair, single, l1, kw, 590, S - 90, (24, S // 2 + 29))\\n    return thumb_publish(im, out_rel, quality=86, optimize=True, progressive=True)\"],[\"\\n\\ndef place_card_section(path):\",\"\\n\\n# 기존 네이버 플레이스용 홍보 카드 13개: 동일한 제목·캡션·연결 주소를 유지하고\\n# 새 대표 썸네일 색상/키워드 박스만 공유한다. 사진 없는 안내는 기존 강산이 원본을 사용한다.\\nPLACE_CARD_ART = {\\n    \\\"experience\\\": (\\\"30년 경력\\\", \\\"폐기물·철거\\\", \\\"thanks\\\"),\\n    \\\"surface-protection\\\": (\\\"바닥과 벽을 살피며\\\", \\\"조심히 수거\\\", \\\"floor\\\"),\\n    \\\"kakao\\\": (\\\"사진과 지역을 보내 주세요\\\", \\\"카카오톡 상담\\\", \\\"call\\\"),\\n    \\\"photo-quote\\\": (\\\"물건 사진·지역·희망 일정\\\", \\\"사진 무료 견적\\\", \\\"estimate\\\"),\\n    \\\"reservation\\\": (\\\"방문 일정 사전 확인\\\", \\\"100% 예약제\\\", \\\"booking\\\"),\\n    \\\"weekends\\\": (\\\"희망 날짜와 시간 상담\\\", \\\"주말·공휴일 예약\\\", \\\"call\\\"),\\n    \\\"service-area\\\": (\\\"수도권 방문수거\\\", \\\"서울·경기·인천\\\", \\\"map\\\"),\\n    \\\"indoor-pickup\\\": (\\\"무거운 짐도 집 안에서\\\", \\\"방문 수거\\\", \\\"lift\\\"),\\n    \\\"stairs\\\": (\\\"엘리베이터가 없어도\\\", \\\"계단 수거 상담\\\", \\\"stairs-carry\\\"),\\n    \\\"pickup-steps\\\": (\\\"작업 범위 사전 협의\\\", \\\"분해·수거·처리\\\", \\\"tools\\\"),\\n    \\\"cleanup\\\": (\\\"수거한 자리의\\\", \\\"마무리 확인\\\", \\\"clean\\\"),\\n    \\\"wardrobe\\\": (\\\"실제 작업사례\\\", \\\"대형 장롱 수거\\\", \\\"wardrobe-blue-door-10-panel\\\"),\\n    \\\"sofa\\\": (\\\"실제 작업사례\\\", \\\"소파 수거\\\", \\\"apartment-white-leather-corner-sofa\\\"),\\n}\\n\\n\\ndef make_place_cards():\\n    keys = {card[0] for _, cards in PLACE_CARDS.values() for card in cards}\\n    if keys != set(PLACE_CARD_ART):\\n        raise ValueError(\\\"PLACE_CARD_ART mapping must cover every public card\\\")\\n    for key, (l1, kw, art) in PLACE_CARD_ART.items():\\n        pair = detail_pair(CDT.DETAIL[art]) if key in (\\\"wardrobe\\\", \\\"sofa\\\") else None\\n        single = None if pair else os.path.join(DIST, \\\"images\\\", \\\"char\\\", f\\\"gangsani-{art}.png\\\")\\n        if single and not os.path.isfile(single):\\n            raise ValueError(f\\\"Missing original mascot artwork: {art}\\\")\\n        inner = Image.new(\\\"RGB\\\", (1080, 1030), THUMB_BG)\\n        _draw_card(inner, pair, single, l1, kw, 600, 990, (24, 569))\\n        im = Image.new(\\\"RGB\\\", (1080, 1080), THUMB_BG)\\n        im.paste(inner, (0, 0))\\n        d = ImageDraw.Draw(im)\\n        d.rectangle((0, 1030, 1080, 1080), fill=\\\"#174b36\\\")\\n        f = ImageFont.truetype(FONT_B, 27)\\n        d.text((540, 1054), \\\"강산자원 · \\\" + B[\\\"phone\\\"], fill=\\\"#ffffff\\\", font=f, anchor=\\\"mm\\\")\\n        thumb_publish(im, f\\\"images/place-cards/{key}.webp\\\", quality=86, method=4)\\n\\n\\ndef place_card_section(path):\"],[\"        src = f\\\"images/place-cards/{key}.webp\\\"\",\"        src = revised_image(f\\\"images/place-cards/{key}.webp\\\")\"],[\"    thumb_rel = None\\n    if path.startswith((\\\"services/\\\", \\\"items/\\\", \\\"cases/\\\", \\\"guide/\\\", \\\"column/\\\", \\\"local/\\\")) and not path.endswith(\\\"index.html\\\") and (lead_thumb or not path.startswith(\\\"column/\\\")):\\n        thumb_rel = make_thumb(og_key, title if path != \\\"index.html\\\" else \\\"버리기 힘든 짐, 한 번에\\\", og_photo or DEFAULT_PHOTO)\\n    if lead_thumb and thumb_rel and '<article class=\\\"prose\\\">' in main and path != \\\"index.html\\\" and \\\"pair-gallery\\\" not in main:\",\"    # Every generated page receives both sizes; preserve the prior body layout and\\n    # only insert a before/after figure on pages where one was already intended.\\n    thumb_rel = make_thumb(og_key, title if path != \\\"index.html\\\" else \\\"버리기 힘든 짐, 한 번에\\\", og_photo or DEFAULT_PHOTO)\\n    old_lead_eligible = (path.startswith((\\\"services/\\\", \\\"items/\\\", \\\"cases/\\\", \\\"guide/\\\", \\\"column/\\\", \\\"local/\\\"))\\n                         and not path.endswith(\\\"index.html\\\") and (lead_thumb or not path.startswith(\\\"column/\\\")))\\n    pair, _ = resolve_thumbnail_photo(og_photo or DEFAULT_PHOTO)\\n    if lead_thumb and old_lead_eligible and pair and '<article class=\\\"prose\\\">' in main and path != \\\"index.html\\\" and \\\"pair-gallery\\\" not in main:\"],[\"        images = list(images or []) + [f\\\"images/place-cards/{c[0]}.webp\\\" for c in PLACE_CARDS[path][1]]\",\"        images = list(images or []) + [revised_image(f\\\"images/place-cards/{c[0]}.webp\\\") for c in PLACE_CARDS[path][1]]\"],[\"    mod = lastmod_for(path, full_title, desc, main, head_html, canonical_url, str(indexable),\\n                      json.dumps([business, *ld], ensure_ascii=False, sort_keys=True))\",\"    mod = lastmod_for(path, full_title, desc, main, head_html, canonical_url, str(indexable),\\n                      og_rel, thumb_rel,\\n                      json.dumps([business, *ld], ensure_ascii=False, sort_keys=True))\"],[\"\\\"primaryImageOfPage\\\": {\\\"@type\\\": \\\"ImageObject\\\", \\\"url\\\": url(og_rel), \\\"width\\\": 1200, \\\"height\\\": 630},\",\"\\\"primaryImageOfPage\\\": {\\\"@type\\\": \\\"ImageObject\\\", \\\"url\\\": url(thumb_rel), \\\"width\\\": 1000, \\\"height\\\": 1000},\"],[\"<meta name=\\\"thumbnail\\\" content=\\\"{url(og_rel)}\\\">\",\"<meta name=\\\"thumbnail\\\" content=\\\"{url(thumb_rel)}\\\">\"],[\"        \\\"image\\\": url(\\\"images/og/home.jpg\\\"), \\\"logo\\\": url(\\\"images/logo.png\\\"),\",\"        \\\"image\\\": url(revised_image(\\\"images/og/home.jpg\\\")), \\\"logo\\\": url(\\\"images/logo.png\\\"),\"],[\"\\\"image\\\": url(\\\"images/og/\\\" + p.replace(\\\"/\\\", \\\"-\\\").replace(\\\".html\\\", \\\"\\\") + \\\".jpg\\\"),\",\"\\\"image\\\": url(revised_image(\\\"images/og/\\\" + p.replace(\\\"/\\\", \\\"-\\\").replace(\\\".html\\\", \\\"\\\") + \\\".jpg\\\")),\"],[\"    for v in INSTA:\\n        shutil.copy(os.path.join(DATA, \\\"insta_img\\\", v[\\\"code\\\"] + \\\".jpg\\\"), os.path.join(DIST, \\\"images\\\", \\\"insta\\\", v[\\\"code\\\"] + \\\".jpg\\\"))\",\"    # The video list is deduplicated, but every separately published field record\\n    # must retain its own actual photograph even if its caption matches another reel.\\n    original_codes = {v[\\\"code\\\"] for v in INSTA} | {c[\\\"code\\\"] for c in IC.INSTA_CASES}\\n    for code in sorted(original_codes):\\n        src = os.path.join(DATA, \\\"insta_img\\\", code + \\\".jpg\\\")\\n        if not os.path.isfile(src):\\n            raise ValueError(f\\\"Missing original Instagram field record image: {code}\\\")\\n        shutil.copy(src, os.path.join(DIST, \\\"images\\\", \\\"insta\\\", code + \\\".jpg\\\"))\"],[\"    DETAIL_PHOTOS = {d[\\\"slug\\\"]: detail_photos(d) for d in CDT.DETAILS}\\n    prepare_records()\",\"    DETAIL_PHOTOS = {d[\\\"slug\\\"]: detail_photos(d) for d in CDT.DETAILS}\\n    make_place_cards()\\n    prepare_records()\"],[\"    webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)\\n    n_idx\",\"    webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)\\n    # Retain previous WebP URLs for body thumbnails already collected by search engines.\\n    for name in os.listdir(os.path.join(DIST, \\\"images\\\", \\\"thumb\\\")):\\n        if name.endswith(THUMB_REV + \\\".webp\\\"):\\n            directory = os.path.join(DIST, \\\"images\\\", \\\"thumb\\\")\\n            shutil.copyfile(os.path.join(directory, name), os.path.join(directory, name.replace(THUMB_REV + \\\".webp\\\", \\\".webp\\\")))\\n    n_idx\"]]"):
+           assert s.count(old)==1, "Unexpected upstream change: "+old[:100]
+           s=s.replace(old,new,1)
+          p.write_text(s)
+          
+          PY
+          cat > audit.py <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlsplit,unquote
+          from PIL import Image
+          import json,hashlib,collections,xml.etree.ElementTree as ET,re
+          ROOT=Path('dist')
+          HOST='https://gangsanjawon.com/'
+          class Doc(HTMLParser):
+           def __init__(self):
+            super().__init__(convert_charrefs=True);self.meta=collections.defaultdict(list);self.canonical='';self.refs=[];self.links=[];self.text=[];self.skip=0;self.title='';self.in_title=False
+           def handle_starttag(self,t,attrs):
+            a=dict(attrs)
+            if t in ('script','style'):self.skip+=1
+            if t=='title':self.in_title=True
+            if t=='meta':self.meta[a.get('property') or a.get('name') or ''].append(a.get('content',''))
+            if t=='link' and a.get('rel')=='canonical':self.canonical=a.get('href','')
+            if t=='a':self.links.append(a.get('href',''))
+            if t in ('img','source') and a.get('src'):self.refs.append(a['src'])
+            if t=='video' and a.get('poster'):self.refs.append(a['poster'])
+           def handle_endtag(self,t):
+            if t in ('script','style'):self.skip=max(0,self.skip-1)
+            if t=='title':self.in_title=False
+           def handle_data(self,d):
+            if self.in_title:self.title+=d
+            if not self.skip and d.strip():self.text.append(d.strip())
+          def local_ref(base,u):
+           p=urlsplit(urljoin(base,u))
+           if p.netloc!='gangsanjawon.com':return None
+           return unquote(p.path.lstrip('/')) or 'index.html'
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          def main(mode):
+           files=sorted(ROOT.rglob('*.html'));sm=ET.parse(ROOT/'sitemap.xml').getroot();urls=[x.find('{*}loc').text for x in sm.findall('{*}url')]
+           sitemap_imgs=sorted({i.text for x in sm.findall('{*}url') for i in x.findall('{*}image/{*}loc')})
+           info={};missing=set();counts=collections.Counter();marked=[];bad=[]
+           for f in files:
+            key=f.relative_to(ROOT).as_posix();base=HOST+key
+            d=Doc();d.feed(f.read_text())
+            info[key]={'title':d.title,'descriptions':d.meta['description'],'robots':d.meta['robots'],'canonical':d.canonical,'text':hashlib.sha256('\n'.join(d.text).encode()).hexdigest(),'links':hashlib.sha256('\n'.join(d.links).encode()).hexdigest()}
+            for ref in d.refs:
+             x=local_ref(base,ref)
+             if x and not (ROOT/x).is_file():missing.add(x)
+            if d.meta['og:image']:
+             counts['has_og']+=1;counts['has_square']+=len(d.meta['og:image'])>=2
+             for n,ref in enumerate(d.meta['og:image']):
+              x=local_ref(base,ref);q=ROOT/x
+              if not q.is_file():missing.add(x);continue
+              im=Image.open(q).convert('RGB');size=im.size
+              expected=(1200,630) if n==0 else (1000,1000)
+              band=360 if n==0 else 590
+              color=im.getpixel((im.width//3,band+7)) if size==expected else (0,0,0)
+              if size!=expected or max(abs(a-b) for a,b in zip(color,(246,201,69)))>45:bad.append((key,x,size,color))
+              if '-r2.' in x:marked.append(x)
+             if mode=='after':
+              assert len(d.meta['og:image'])==2,(key,d.meta['og:image'])
+              assert all('-r2.' in x for x in d.meta['og:image']),key
+              assert d.meta['thumbnail']==[d.meta['og:image'][1]],key
+           for u in sitemap_imgs:
+            x=local_ref(HOST,u)
+            if x and not (ROOT/x).is_file():missing.add(x)
+           originals={}
+           for sub in ('cases','case-detail','record','insta','char','faqc','pair'):
+            for f in (ROOT/'images'/sub).rglob('*'):
+             if f.is_file() and f.suffix.lower() in ('.jpg','.png','.webp','.mp4'):originals[f.relative_to(ROOT).as_posix()]=sha(f)
+           summary={'mode':mode,'html':len(files),'sitemap_pages':len(urls),'sitemap_images':len(sitemap_imgs),'og':counts['has_og'],'square':counts['has_square'],'new_references':len(marked),'missing':sorted(missing),'template_bad':bad[:20],'originals':len(originals),'dist_mb':round(sum(f.stat().st_size for f in ROOT.rglob('*') if f.is_file())/1024**2,1)}
+           print('AUDIT '+json.dumps(summary,ensure_ascii=False),flush=True)
+           result={'info':info,'urls':urls,'originals':originals,'summary':summary}
+           Path(mode+'.json').write_text(json.dumps(result,ensure_ascii=False))
+           if mode=='after':
+            old=json.loads(Path('before.json').read_text())
+            assert set(old['urls'])==set(urls),('sitemap URL change',set(old['urls'])^set(urls))
+            assert set(old['info'])==set(info),'HTML URL change'
+            changed=[(k,[a for a in info[k] if info[k][a]!=old['info'][k][a]]) for k in info if info[k]!=old['info'][k]]
+            assert not changed,('content/SEO change',changed[:20])
+            changed_originals=[k for k,v in old['originals'].items() if originals.get(k)!=v]
+            assert not changed_originals,('original media changed',changed_originals[:20])
+            assert not missing,('missing image references',sorted(missing)[:30])
+            assert not bad,('inconsistent thumbnail artwork',bad[:10])
+            promos=list((ROOT/'images/place-cards').glob('*-r2.webp'))
+            assert len(promos)==13
+            assert all(sha(f)==sha(f.with_name(f.name.replace('-r2',''))) for f in promos)
+            assert summary['dist_mb']<1000,summary['dist_mb']
+            print('AUDIT '+json.dumps({'content_unchanged':len(info),'original_media_unchanged':len(old['originals']),'replaced_promo':len(promos),'recovered_images':sorted(set(old['summary']['missing'])-missing)},ensure_ascii=False))
+            # Visual evidence: use only the real generated assets, not synthetic field imagery.
+            from PIL import ImageDraw
+            choices=sorted(promos)+[ROOT/'images/og/home-r2.jpg',ROOT/'images/og/services-appliances-r2.jpg',ROOT/'images/thumb/services-appliances-r2.jpg',ROOT/'images/thumb/local-seoul-r2.jpg']
+            cols=4;w=280;h=310
+            sheet=Image.new('RGB',(cols*w,((len(choices)+cols-1)//cols)*h),'#eeeeee')
+            draw=ImageDraw.Draw(sheet)
+            for i,q in enumerate(choices):
+             if not q.exists():continue
+             im=Image.open(q);im.thumbnail((w-8,h-24));x=i%cols*w;y=i//cols*h;sheet.paste(im,(x+(w-im.width)//2,y));draw.text((x+4,y+h-20),q.stem[:42],fill='black')
+            sheet.save('candidate-sheet.jpg',quality=85)
+          if __name__=='__main__':
+           import sys
+           main(sys.argv[1])
+          
+          PY
+      - name: Build baseline without syncing or deploying
+        run: |
+          cd src && python build.py --offline
+          cd ..
+          python audit.py before
+      - name: Build candidate and check all URLs, photos, metadata and designs
+        run: |
+          python patch.py
+          python -m py_compile src/build.py
+          cd src && python build.py --offline
+          cd ..
+          python audit.py after
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: thumbnail-candidate-audit
+          path: |
+            before.json
+            after.json
+            candidate-sheet.jpg
