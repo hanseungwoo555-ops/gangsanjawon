@@ -48,6 +48,27 @@ RFC_DATE = date.fromisoformat(TODAY).strftime("%a, %d %b %Y 00:00:00 +0900")
 B = C.BIZ
 e = html.escape
 HOME_PICKUP_CSS = """
+
+/* Home-only full-width credibility strip and moved pickup panels. */
+.home-credibility-band { background: #174b36; color: #fff; }
+.home-credibility-band .wrap { padding-block: clamp(22px,3vw,38px); }
+.home-credibility-band .ledger { background: transparent; border: 0; border-radius: 0; overflow: visible; grid-template-columns: repeat(5, minmax(0,1fr)); }
+.home-credibility-band .ledger div { border-color: #ffffff38; text-align: center; align-content: center; padding: 18px 12px; }
+.home-credibility-band .ledger div:first-child { padding: 18px 12px; }
+.home-credibility-band .ledger dt { color: #e0eee5; font-weight: 600; font-size: .95rem; }
+.home-credibility-band .ledger dt a { color: inherit; text-underline-offset: 3px; }
+.home-credibility-band .ledger dd { color: #fff; font-weight: 700; font-size: clamp(1.45rem, 2.1vw, 2.15rem); line-height: 1.3; word-break: keep-all; }
+.home-credibility-band .ledger a:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+.home-pickup-stack { background: var(--bg); }
+.home-pickup-stack .hero-grid { display: grid; }
+@media (max-width: 760px) {
+  .home-credibility-band .wrap { padding-block: 14px; }
+  .home-credibility-band .ledger { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .home-credibility-band .ledger div, .home-credibility-band .ledger div:first-child, .home-credibility-band .ledger div:nth-child(3), .home-credibility-band .ledger div:nth-child(5) { padding: 14px 10px; }
+  .home-credibility-band .ledger div:nth-child(n+3) { border-top-color: #ffffff38; }
+  .home-credibility-band .ledger dt { font-size: .82rem; }
+  .home-credibility-band .ledger dd { font-size: clamp(1.35rem,4.5vw,1.8rem); }
+}
 .hero-grid { row-gap: 28px !important; }
 .home-pickup-nav { grid-column: 1 / -1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: clamp(16px, 3vw, 32px); }
 .home-pickup-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 20px; }
@@ -1971,6 +1992,32 @@ def build_home():
       {mascot(p)}
     </div>
     {hero_rotator(p, hero_picks)}
+  </div>
+</section>
+
+<section class="home-credibility-band" aria-label="강산자원 경력과 운영 실적">
+  <div class="wrap">
+    <dl class="ledger">
+      <div><dt>회사 운영</dt><dd>30년</dd></div>
+      <div><dt>누적 현장</dt><dd>10,000건 이상</dd></div>
+      <div><dt>상담</dt><dd>24시간</dd></div>
+      <div><dt>작업</dt><dd>100% 예약제</dd></div>
+      <div><dt><a href="price.html">기본 배차비</a></dt><dd>{e(C.PRICE["base"].replace("만원", "만 원"))}</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head sec-head-split"><h2>작업 전과 후</h2>
+      <p>강산자원이 작업한 현장 사진입니다. <a href="cases/index.html">폐기물·가구 방문수거 공개 기록·사진 카드 {public_record_count()}개</a>을 모아 두었습니다.</p></div>
+    <div class="cases-rail rail auto-rail" aria-label="최근 작업 전후 사례, 자동으로 넘어갑니다">{recent_cards}</div>
+  </div>
+</section>
+
+<section class="home-pickup-stack">
+  <div class="wrap hero-grid">
+    {home_pickup_nav()}
     <section class="home-pickup-nav home-cost-v2" aria-label="폐기물 수거 비용과 일정">
       <div class="home-pickup-head"><h2>비용과 수거 일정부터 확인하세요</h2></div>
       <div class="hc-quote">
@@ -1980,16 +2027,6 @@ def build_home():
       </div>
       <div class="hc-services">{"".join(f'<a class="hc-service" href="{rel(p, l)}"><b>{e(n)}</b><span>{e(d)}</span></a>' for l, n, d in PI.LINKS[1:])}</div>
     </section>
-    {home_pickup_nav()}
-  </div>
-  <div class="wrap">
-    <dl class="ledger">
-      <div><dt>회사 운영</dt><dd>30년</dd></div>
-      <div><dt>누적 현장</dt><dd>10,000건 이상</dd></div>
-      <div><dt>상담</dt><dd>24시간</dd></div>
-      <div><dt>작업</dt><dd>100% 예약제</dd></div>
-      <div><dt><a href="price.html">기본 배차비</a></dt><dd>{e(C.PRICE["base"].replace("만원", "만 원"))}</dd></div>
-    </dl>
   </div>
 </section>
 
@@ -2014,14 +2051,6 @@ def build_home():
       </div>
     </div>
     <p class="hs-regions"><a href="local/seoul.html">서울 대형폐기물 방문수거</a> · <a href="local/gyeonggi.html">경기도 집정리·가구 수거</a> · <a href="local/incheon.html">인천 가정집 방문수거</a> · <a href="price.html">1톤·소량 폐기물 수거 비용</a> · <a href="estimate.html#booking-options">당일·주말·비대면 수거 예약</a></p>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="sec-head sec-head-split"><h2>작업 전과 후</h2>
-      <p>강산자원이 작업한 현장 사진입니다. <a href="cases/index.html">폐기물·가구 방문수거 공개 기록·사진 카드 {public_record_count()}개</a>을 모아 두었습니다.</p></div>
-    <div class="cases-rail rail auto-rail" aria-label="최근 작업 전후 사례, 자동으로 넘어갑니다">{recent_cards}</div>
   </div>
 </section>
 
