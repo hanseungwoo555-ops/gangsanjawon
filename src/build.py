@@ -2894,8 +2894,12 @@ def build_case_details():
         gallery_heading = "사진으로 보는 작업 전·과정·후" if "after" in kinds else ("작업 전·과정 사진" if "process" in kinds else "작업 전 현장 사진")
         photo_gallery = f"""<h2{gallery_id}>{gallery_heading}</h2>
       <div class="dphotos">{figs}</div>"""
+        if d.get("customer_only_meta"):
+            gallery_heading = "사진으로 보는 작업 전후" if "after" in kinds else gallery_heading
+            photo_gallery = f'<h2{gallery_id}>{gallery_heading}</h2><div class="dphotos">{figs}</div>'
+        case_meta = "" if d.get("customer_only_meta") else f"""<p class="muted meta"><span>기록일 {d['date']}</span><span>수정일 {d['updated']}</span><span>출처: {'강산자원 현장 촬영 사진' if not d['source'] else '강산자원 작업 기록'}</span></p>"""
         article = f"""
-      <p class="muted meta"><span>기록일 {d['date']}</span><span>수정일 {d['updated']}</span><span>출처: {'강산자원 현장 촬영 사진' if not d['source'] else '강산자원 작업 기록'}</span></p>
+      {case_meta}
       <p class="note"><strong>요약</strong> {e(d['summary'])}</p>{chr(10) + "      " + photo_gallery if d.get("photos_first") else ""}
       <h2>고객 요청</h2>
       <p>{e(d['request'])}</p>
@@ -4423,7 +4427,7 @@ def build_text_files():
     out.append("\n\n# 비용 기준 (사진 무료 견적)\n" + "\n".join(f"- {t}: {d}" for t, d in C.PRICE_FACTORS))
     out.append("\n\n# 출동 지역\n" + "\n".join(f"- {a['full']}: {', '.join(a['districts'])}" for a in C.AREAS.values()))
     out.append("\n\n# 현장 상세 기록\n" + "\n".join(
-        f"\n## {d['title']}\n{url('cases/detail/' + d['slug'] + '.html')}\n기록일 {d['date']} · {d['place']} " + ("" if any(g in d['source'] for g in GONE_BLOGS) else f" · 출처 {d['source']}") + f"\n요청: {d['request']}\n"
+        f"\n## {d['title']}\n{url('cases/detail/' + d['slug'] + '.html')}\n기록일 {d['date']} · {d['place']} " + ("" if not d["source"] or d.get("customer_only_meta") or any(g in d['source'] for g in GONE_BLOGS) else f" · 출처 {d['source']}") + f"\n요청: {d['request']}\n"
         + "현장 정보: " + " / ".join(f"{k}: {v}" for k, v in public_case_rows(d["site"])) + "\n작업 과정: " + " ".join(d["process"])
         + "\n완료 범위: " + " ".join(d["scope"]) for d in CDT.DETAILS))
     out.append("\n\n# 작업 범위와 다른 작업\n" + "\n".join(f"- {a}: {b} ({c})" for a, b, c in C.SCOPE_TABLE))
