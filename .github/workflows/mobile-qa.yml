@@ -1,4 +1,4 @@
-name: Mobile slider candidate QA
+name: Verify deployed mobile slider
 on:
   push:
     branches: ["qa/mobile-20261228"]
@@ -7,7 +7,7 @@ permissions:
 jobs:
   mobile-qa:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -16,10 +16,10 @@ jobs:
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps webkit
-      - name: Test the candidate in an isolated browser response (read-only)
+      - name: Test the deployed production website (read-only)
         run: |
           cat > qa.py <<'PYQA'
-          import json
+          import json,time
           from playwright.sync_api import sync_playwright
           BASE="https://gangsanjawon.com/"
           REPLACEMENTS=json.loads("[[\".home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; }\",\".home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; touch-action:manipulation; }\"],[\"    toggle.textContent = paused ? '▶' : 'Ⅱ';\\n    toggle.setAttribute('aria-label', paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지');\",\"    // Preserve the tapped button's text node during focus changes (iOS Safari).\\n    const symbol = paused ? '▶' : 'Ⅱ';\\n    const label = paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지';\\n    if (toggle.textContent !== symbol) toggle.textContent = symbol;\\n    if (toggle.getAttribute('aria-label') !== label) toggle.setAttribute('aria-label', label);\"],[\"  toggle.addEventListener('click', () => {paused = !paused;schedule();});\",\"  function togglePlayback() { paused = !paused; schedule(); }\\n  // A completed touch activates once, even if WebKit omits its synthesized click.\\n  // Keep normal mouse/keyboard clicks and ignore dragged/cancelled gestures.\\n  let touchPress = null, touchActivatedAt = -Infinity;\\n  toggle.addEventListener('pointerdown', event => {\\n    if (event.pointerType === 'touch' && event.isPrimary) {\\n      touchPress = {id:event.pointerId,x:event.clientX,y:event.clientY};\\n    } else {\\n      touchPress = null;\\n      touchActivatedAt = -Infinity;\\n    }\\n  });\\n  toggle.addEventListener('pointercancel', () => {touchPress = null;});\\n  toggle.addEventListener('pointerup', event => {\\n    if (!touchPress || event.pointerId !== touchPress.id) return;\\n    const press = touchPress;\\n    touchPress = null;\\n    const rect = toggle.getBoundingClientRect();\\n    if (Math.hypot(event.clientX-press.x,event.clientY-press.y) > 12 ||\\n        event.clientX < rect.left || event.clientX > rect.right ||\\n        event.clientY < rect.top || event.clientY > rect.bottom) return;\\n    touchActivatedAt = performance.now();\\n    togglePlayback();\\n  });\\n  toggle.addEventListener('click', event => {\\n    if ((event.pointerType === 'touch' || event.detail > 0) &&\\n        performance.now()-touchActivatedAt < 800) return;\\n    togglePlayback();\\n  });\"]]")
@@ -27,14 +27,6 @@ jobs:
           def run(browser,profile,device):
               ctx=browser.new_context(**profile)
               page=ctx.new_page()
-              def patch(route):
-                  r=route.fetch(timeout=35000)
-                  body=r.text()
-                  for old,new in REPLACEMENTS:
-                      assert body.count(old)==1, "Unexpected production source; stop without deployment"
-                      body=body.replace(old,new,1)
-                  route.fulfill(response=r,body=body)
-              page.route(BASE,patch)
               page.route("**/gtag/**",lambda route:route.abort())
               page.route("**/g/collect?**",lambda route:route.abort())
               page.route("**/wcs.naver.net/**",lambda route:route.abort())
@@ -42,6 +34,7 @@ jobs:
               page.on("pageerror",lambda e:errors.append(str(e)))
               r=page.goto(BASE,wait_until="domcontentloaded",timeout=35000)
               assert r.status==200
+              assert 'touchActivatedAt' in page.content(), 'Unpatched HTML'
               page.wait_for_timeout(2600)
               popup=page.locator("#kakao-popup")
               if popup.is_visible():
@@ -72,6 +65,19 @@ jobs:
               assert not errors
               ctx.close()
           with sync_playwright() as p:
+              req=p.request.new_context()
+              for i in range(55):
+                  try:
+                      r=req.get(BASE,headers={'Cache-Control':'no-cache'},timeout=10000)
+                      body=r.text()
+                      if r.status==200 and all(new in body for old,new in REPLACEMENTS):
+                          log('live_version',http=r.status,marker=True);break
+                  except Exception: pass
+                  time.sleep(8)
+              else: raise RuntimeError('New production version not observed within wait window')
+              for endpoint in ('robots.txt','llms.txt','sitemap.xml'):
+                  r=req.get(BASE+endpoint,timeout=20000);assert r.status==200;log('endpoint',path=endpoint,http=r.status)
+              req.dispose()
               wk=p.webkit.launch(headless=True)
               run(wk,{k:v for k,v in p.devices["iPhone 13"].items() if k!="default_browser_type"},"webkit-iphone13")
               wk.close()
