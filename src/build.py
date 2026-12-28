@@ -853,6 +853,277 @@ def place_card_section(path):
   </div></section>"""
 
 
+# 2026-12-29: customer-facing quote and field-case navigation refresh.
+# Existing URLs, copy, photos, canonical rules and visual system are retained.
+WAREHOUSE_PATH = "services/warehouse-clearout.html"
+WAREHOUSE_CASES = ("paju-unjeong-warehouse-closure-bulk-waste-clear",
+                   "jongno-office-closure-warehouse-mixed-waste-pickup")
+QUOTE_PLAN = {
+    "wardrobe": ("장롱·붙박이장", "장롱 통수와 문짝 수, 높이·폭, 벽·천장 고정 여부", "이동식 장롱인지 붙박이장인지, 문과 계단에서 돌릴 공간, 남길 벽·바닥",
+                 "장롱 전체·내부·고정 부분과 계단 사진", ("bucheon-villa-5f-no-elevator-whole-house-clear", "yeongdeungpo-dangsan-wardrobe-shelf")),
+    "storage-furniture": ("책장·수납장·서랍장", "가구별 수량과 높이, 유리·거울·벽 고정 여부", "큰 책장은 분해 필요 여부와 문 폭·계단참을 확인",
+                         "각 가구 전체와 벽 고정 부분, 내용물이 남은 상태", ("mapo-seongsan-villa-2f-stair-desk-bookcase-drawers-pickup",)),
+    "bed-mattress": ("침대·매트리스", "싱글·퀸·킹 규격, 매트리스와 프레임 각각의 수량, 수납형·전동형·돌침대 여부", "프레임 해체, 매트리스가 통과할 출입문·계단·엘리베이터",
+                     "침대 전체와 프레임 하단, 매트리스 및 출입문", ("eunpyeong-galhyeon-household-mattress-furniture", "bed-mattress-storage-frame")),
+    "mattress": ("매트리스 한 장", "규격·두께·개수와 프레임을 남기는지 여부", "큰 매트리스가 현관과 계단에 걸리는지 확인",
+                 "매트리스 전체와 옆면, 남길 프레임 표시", ("eunpyeong-galhyeon-household-mattress-furniture",)),
+    "sofa": ("소파·안마의자", "소파의 좌석 수·카우치·코너 구성과 안마의자 모델·무게", "전동부·등받이 분리 가능 여부, 현관·복도·계단의 회전 공간",
+             "전체와 옆면, 연결부·모델명, 가장 좁은 통로", ("eunpyeong-sinsa-massage-chair-disassembly-pickup", "goyang-hwajeong-massage-chair", "apartment-white-leather-corner-sofa")),
+    "fridge": ("냉장고", "용량·모델, 양문형·김치냉장고·업소용 여부, 내부 내용물", "문짝 분리 필요 여부, 통로·엘리베이터 크기 및 빌트인 여부",
+              "정면·모델표·내부와 현관/엘리베이터 사진", ("building-corridor-side-by-side-fridge-disassembly", "gangdong-amsa-fridge-washer-wardrobe-clear")),
+    "aircon": ("에어컨·실외기", "벽걸이·스탠드, 본체·실외기 수량, 설치 상태", "실외기 위치·높이·접근 공간과 안전한 해체 범위",
+               "본체와 실외기, 배관·고정 부분 및 안전한 접근 위치", ("gangnam-sinsa-aircon-outdoor-unit-removal",)),
+    "washer": ("세탁기·건조기", "통돌이·드럼·건조기 규격, 수량과 설치 상태", "배수·급수 연결, 좁은 세탁실·화장실, 적층 여부",
+               "전체와 설치 공간, 배수·급수 연결, 출입문", ("gangdong-amsa-fridge-washer-wardrobe-clear", "gwanak-nakseongdae-fridge-washer-water-purifier-pickup")),
+    "fitness": ("운동기구", "러닝머신·실내 자전거·운동기구 종류, 크기·수량과 전동부", "접이식·분리 가능 여부, 무게, 경사진 계단과 회전 공간",
+                "제품 전체·측면·모델명과 출입 동선 사진", ("yongsan-seobinggo-apartment-emigration-whole-house-clear",)),
+    "office-furniture": ("사무용 가구", "책상·의자·캐비닛·회의 테이블 수량과 규격", "대형 회의 테이블 분해, 화물 엘리베이터 및 건물 반출 가능 시간",
+                        "공간별 전체·대표 집기와 차량 정차 위치", ("yeouido-office-closure-same-day-desk-chair-fridge", "gangnam-station-office-conference-table-removal")),
+    "partition": ("사무실 파티션", "칸 수·너비·높이와 연결·고정 방식", "고정 시설 해체 범위와 반출 동선, 관리실 작업 허용 시간",
+                  "파티션 전체·연결부·바닥 고정 부분", ()),
+    "plants": ("화분·화환", "화분 크기·수량·흙 포함 여부와 화환 받침대", "무거운 흙과 도자기 화분, 엘리베이터 및 출입 시간",
+               "화분·화환 전체와 개별 사진, 놓인 위치", ("mapo-hongdae-office-dead-opening-plants-same-day-pickup", "night-event-wreath-same-day-pickup")),
+    "pallet-wood": ("파렛트·폐목재", "깔판·목재 수량, 길이·재질, 섞인 잔재", "차량 접근·상차 장소와 긴 자재의 반출 가능 여부",
+                    "적재된 전체와 대표 재질·크기, 차량 진입로", WAREHOUSE_CASES),
+    "books": ("책·헌책", "책장 칸 수, 상자·묶음 수량, 책장도 버리는지", "부피 대비 무게, 계단과 승강기, 보관 서류 구분",
+              "책 더미·책장·상자 수량과 통로", ("jongno-gwanghwamun-office-books-boxes-mixed-waste-pickup", "books-stacks-empty-bookcase-clear")),
+    "wreath": ("행사 화환", "화환 수량·크기와 받침대 포함 여부", "행사 종료 시간, 건물 출입 가능 시간·수거 위치",
+               "화환 전체와 받침대, 출입구 사진", ("night-event-wreath-same-day-pickup",)),
+}
+
+# Each case is explicitly linked to a demonstrated condition, not inferred from an SEO keyword.
+SCENARIO_GROUPS = (
+    ("stair", "엘리베이터 없는 빌라·높은 층수", "services/stair-carry.html",
+     ("bucheon-villa-5f-no-elevator-whole-house-clear", "mapo-seongsan-villa-2f-stair-desk-bookcase-drawers-pickup")),
+    ("narrow", "좁은 계단·복도·승강기", "services/stair-carry.html",
+     ("building-corridor-side-by-side-fridge-disassembly", "mangwon-villa-2nd-3rd-floor-whole-house-clear")),
+    ("furniture", "대형 가구 현장 분해", "items/wardrobe.html",
+     ("bucheon-villa-5f-no-elevator-whole-house-clear", "yeongdeungpo-dangsan-wardrobe-shelf")),
+    ("heavy", "안마의자·냉장고 분해 반출", "items/sofa.html#massage-chair",
+     ("eunpyeong-sinsa-massage-chair-disassembly-pickup", "building-corridor-side-by-side-fridge-disassembly")),
+    ("same-day", "당일 요청 후 방문수거", "guide/same-day-pickup.html",
+     ("night-event-wreath-same-day-pickup", "yeouido-office-closure-same-day-desk-chair-fridge")),
+    ("contactless", "비대면 수거", "guide/contactless-pickup.html",
+     ("gangnam-samseong-contactless-moving-waste-2-truckloads",)),
+    ("night", "주말·공휴일·새벽·야간 예약", "guide/night-pickup.html",
+     ("night-event-wreath-same-day-pickup", "mapo-hongdae-office-dead-opening-plants-same-day-pickup", "paju-unjeong-warehouse-closure-bulk-waste-clear")),
+    ("whole-home", "집 전체·대량 폐기물 정리", "services/moving.html",
+     ("gwangjin-gunja-2f-whole-house-clear-6-truckloads", "gangnam-apgujeong-apartment-before-moving-waste-2-truckloads", "yongsan-seobinggo-apartment-emigration-whole-house-clear")),
+    ("warehouse", "사업장·창고 폐업 정리", WAREHOUSE_PATH, WAREHOUSE_CASES),
+)
+
+SERVICE_PLAN = {
+    "moving": ("이사 전과 이사 후, 어디에 남은 짐인가요?",
+        "이사 전에는 가져갈 물건과 버릴 물건을 방마다 구분하고 이사 날짜·집 인도일을 알려 주세요. 이사 후에는 실내 반출인지 이미 1층에 내려놓은 짐인지 구분합니다. 같은 차량 2대 분량이라도 압구정동 실내 수거와 삼성동 1층 비대면 수거처럼 작업 조건·인원·시간이 다를 수 있습니다.",
+        ("gangnam-apgujeong-apartment-before-moving-waste-2-truckloads","gangnam-samseong-contactless-moving-waste-2-truckloads","gwangjin-gunja-2f-whole-house-clear-6-truckloads"),
+        (("price.html#one-ton-cost","차량 분량별 비용"),("guide/contactless-pickup.html","비대면 예약"),("services/emigration.html","이민 전후 정리")),
+        ("1톤 트럭 2대 분량이면 이사 전후 수거 비용이 동일한가요?", "아닙니다. 삼성동 1층 비대면 현장과 압구정동 아파트 2층 실내 작업은 같은 2대 분량이지만 동선과 작업 시간이 달랐습니다. 차량 분량만으로 결제액을 계산하지 않고 사진과 현장에서 작업 범위를 확인합니다.")),
+    "emigration": ("해외 출국 일정에 맞춰 집을 비우는 순서",
+        "해외 운송할 짐, 국내에 보관할 짐, 폐기할 짐을 먼저 나누고 최종 포장일과 집 인도일을 알려 주세요. 이미 출국한 경우 현장 출입 권한이 있는 가족·대리인과 수거 범위를 협의합니다. 가구·가전·책과 생활짐은 함께 사진 견적을 받으세요. 강산자원은 국내 방문수거를 진행하며 해외 운송은 하지 않습니다.",
+        ("yongsan-seobinggo-apartment-emigration-whole-house-clear",),
+        (("items/books.html","대량 도서"),("services/moving.html","일반 이사 정리"),("guide/contactless-pickup.html","비대면 수거")),
+        ("출국일 전에 집 전체를 하루에 비울 수 있나요?", "물량과 층수, 분해 및 반출 조건에 따라 필요한 시간과 차량이 달라집니다. 항공편·포장일·집 인도일보다 여유 있게 사전 예약해 주세요. 하루 작업을 보장하지 않습니다.")),
+    "estate": ("부모님 댁·빈집 전체 정리는 보관 물건부터",
+        "가족이 남길 사진·서류·귀중품과 수거할 가구·가전·생활짐을 먼저 구분해 주세요. 부모님 요양시설 입소나 집 매매·임대, 빈집 인도 전에도 같은 방식으로 상담합니다. 냉장고에 음식물이 남아 있거나 방마다 생활짐이 많으면 내부와 공간별 사진도 필요합니다. 큰 물량은 이틀 이상 걸릴 수 있습니다.",
+        ("nowon-estate-cleanup","house-full-clear-cabinet-bed-hallway","gwangjin-gunja-2f-whole-house-clear-6-truckloads"),
+        (("guide/estate-cleanup-guide.html","유품정리 준비"),("items/fridge.html","냉장고·내용물"),("price.html#one-ton-cost","대량 수거 비용")),
+        ("가족이 현장에 오기 어려운 빈집도 맡길 수 있나요?", "출입 권한이 확인된 가족이나 대리인과 남길 물건, 수거 범위, 방문 시간을 먼저 정합니다. 작업 후 사진 전달을 상담할 수 있습니다. 중요한 일은 가족 확인 후 진행해 주세요.")),
+    "office": ("폐업·이전 시 일반 집기와 철거를 나눠 요청하세요",
+        "책상·의자·회의 테이블·캐비닛·책·박스 등 이동식 집기는 개수와 대표 사진을 보내 주세요. 병원·의원이나 학원에서 사용하는 일반 사무용 집기도 품목별로 상담할 수 있으나 의료폐기물·약품·감염성 물질·특수 의료장비는 일반 집기 수거 대상이라고 안내하지 않습니다. 보관 문서와 임대 장비는 미리 분리하고 관리실 반출 시간을 확인하세요.",
+        ("yeouido-office-closure-same-day-desk-chair-fridge","jongno-gwanghwamun-office-books-boxes-mixed-waste-pickup"),
+        (("items/office-furniture.html","사무용 가구"),("services/academy-clearout.html","학원 폐업"),(WAREHOUSE_PATH,"창고 정리"),("guide/business-invoice.html","사업장 견적·세금계산서")),
+        ("병원 폐업 때 책상·의자 같은 일반 집기도 문의할 수 있나요?", "일반 사무용 가구와 생활 집기의 사진을 보내 수거 가능 범위를 먼저 확인하세요. 의료폐기물·약품·특수 의료장비는 일반 집기에 섞지 말고 별도 적법한 처리 방법을 확인해야 합니다.")),
+    "academy-clearout": ("교실·사무실·창고별 집기 수량을 알려 주세요",
+        "학생 책상·의자·사물함·책장과 교재, 소형 가전은 공간별로 정리 범위를 구분합니다. 남겨 둘 화이트보드나 시설, 임대 장비는 표시해 주세요. 수업 종료 후나 퇴거 직전이면 건물 반출 가능 시간과 엘리베이터를 확인한 뒤 예약을 잡습니다.",
+        ("songpa-jamsil-academy-closure-stair-furniture-pickup","academy-office-locker-shelf-clear"),
+        (("items/office-furniture.html","책상·의자 견적"),("items/books.html","책·교재 정리"),("guide/night-pickup.html","야간 예약")),
+        ("집기만 수거하고 고정 시설은 그대로 둘 수 있나요?", "네. 남길 고정 시설과 가져갈 이동식 집기를 표시해 주세요. 시설 철거가 필요하다면 임대인과 합의한 범위를 확인한 뒤 별도로 상담합니다.")),
+    "store": ("상가·음식점 폐업: 집기 수거와 원상복구 범위",
+        "테이블·의자·진열장 같은 이동식 집기와 냉장고·쇼케이스, 고정된 가벽·간판·바닥은 작업이 다릅니다. 비울 물건과 철거 대상 사진을 구분하고 영업 종료·임대차 인도일을 알려 주세요. 여의도 음식점 사례는 홀 집기 수거이며 전체 원상복구 사례가 아닙니다.",
+        ("yeouido-restaurant-closure-table-chair-removal","yeouido-office-closure-same-day-desk-chair-fridge"),
+        (("services/office.html","사무실 집기 수거"),("services/demolition.html","실내철거"),(WAREHOUSE_PATH,"폐업 창고 정리")),
+        ("영업을 마친 뒤 식탁과 의자만 수거할 수 있나요?", "이동식 집기 수거만 상담할 수 있습니다. 영업 종료 시간과 건물 출입 가능 시간, 집기 수량 및 사진을 보내 주세요. 당일·야간은 배차 및 건물 조건을 확인해야 합니다.")),
+    "business": ("사업장·공사 잔재와 창고의 수거 범위를 구분하세요",
+        "폐가구와 목재·철제 프레임, 포장재, 생활 잔짐이 섞인 경우 적재량뿐 아니라 재질·크기·상차 공간을 확인합니다. 공사 후 이미 분리된 마대·판재와 고정 시설을 철거하는 작업은 견적 범위가 다릅니다. 내용물이나 재질을 알 수 없는 마대, 유해물질 및 별도 처리 대상은 미리 알려 주세요.",
+        ("paju-unjeong-warehouse-closure-bulk-waste-clear","jongno-office-closure-warehouse-mixed-waste-pickup","gangnam-office-interior-waste"),
+        ((WAREHOUSE_PATH,"창고 전체 정리"),("services/demolition.html","실내철거 범위"),("items/pallet-wood.html","파렛트·목재"),("guide/business-invoice.html","사업장 견적")),
+        ("정기적으로 쌓이는 기업 폐기물도 상담 가능한가요?", "일반 수거 대상 물품의 종류·발생량·장소·희망 주기를 알려 주세요. 수거 가능 품목 및 일정은 개별 확인하며, 특정 폐기물 처리나 정기 계약을 보장하는 안내는 아닙니다.")),
+    "outdoor": ("창고·베란다·옥상에 오래 쌓아 둔 짐",
+        "방치한 목재 선반·화분·생활용품과 포장재는 서로 다른 재질과 무게를 고려해 정리합니다. 창고가 가득 차 안쪽이 보이지 않으면 출입구부터 여러 각도로 찍고 큰 물품 위치를 알려 주세요. 대량 폐업 창고는 별도 방문견적을 상담하세요.",
+        ("paju-unjeong-warehouse-closure-bulk-waste-clear","jongno-office-closure-warehouse-mixed-waste-pickup"),
+        ((WAREHOUSE_PATH,"창고 폐업·전체 정리"),("items/plants.html","화분"),("items/pallet-wood.html","폐목재")),
+        ("사진만으로 창고 전체 견적이 어렵다면?", "공간 깊은 곳의 짐까지 확인하기 어려울 때는 무료 사진 가견적 후 필요하면 방문 견적으로 물량과 작업 범위를 확인합니다.")),
+    "stair-carry": ("사다리차를 설치할 수 없는 건물도 계단 반출 상담",
+        "5층 빌라처럼 엘리베이터도 사다리차 설치 공간도 없는 건물에서는 가구를 분해하고 계단으로 안전하게 옮길 수 있는지 확인합니다. 계단 폭과 층수, 가장 좁게 꺾이는 공간, 물건 크기가 인원과 시간에 영향을 미칩니다. 사다리차 사용 여부는 현장 조건으로 결정합니다.",
+        ("bucheon-villa-5f-no-elevator-whole-house-clear","mapo-seongsan-villa-2f-stair-desk-bookcase-drawers-pickup","gwangjin-gunja-2f-whole-house-clear-6-truckloads"),
+        (("items/wardrobe.html","장롱 분해"),("items/sofa.html#massage-chair","안마의자"),("items/fridge.html","냉장고 반출")),
+        ("엘리베이터 없는 5층도 무조건 방문수거할 수 있나요?", "모든 현장의 반출을 보장하지 않습니다. 물건·계단참·현관과 차량 접근 사진을 보내 주시면 분해·계단 반출이 가능한지, 필요한 인원과 일정을 확인합니다.")),
+    "appliances": ("대형 냉장고·세탁기가 문이나 복도에 걸릴 때",
+        "제품 용량과 모델, 냉장고 문짝이나 세탁기 설치 상태를 보여 주세요. 엘리베이터 문 및 내부 크기가 제품보다 작거나 세탁기가 좁은 공간에 놓이면 분리 가능 범위와 반출 동선을 먼저 확인합니다. 고객이 무리해서 분해할 필요는 없습니다.",
+        ("building-corridor-side-by-side-fridge-disassembly","gangdong-amsa-fridge-washer-wardrobe-clear"),
+        (("items/fridge.html","냉장고"),("items/washer.html","세탁기"),("services/stair-carry.html","계단 반출")),
+        ("엘리베이터에 냉장고가 안 들어가면 추가 작업이 필요한가요?", "제품 구조와 문·복도 폭을 확인해 분리가 필요한지 안내합니다. 분해와 반출 조건에 따라 견적이 달라질 수 있습니다. 사진과 실제 조건이 다르면 작업 전 변경 내용을 안내합니다.")),
+}
+
+REGION_PLAN = {
+    "eunpyeong": ("안마의자 한 대부터 생활가구까지", "신사동에서는 무거운 안마의자 한 대를 실내 분해했고, 갈현동에서는 매트리스·책상·유아용품을 한 번에 수거했습니다. 큰 물건의 모델과 크기, 집 안에서 출입구까지 통과할 공간을 보여 주세요.",
+                 ("eunpyeong-sinsa-massage-chair-disassembly-pickup","eunpyeong-galhyeon-household-mattress-furniture"),
+                 (("items/sofa.html#massage-chair","안마의자"),("items/mattress.html","매트리스"),("services/small.html","소량 방문수거"))),
+    "gangdong": ("암사동 가전·가구를 한 번에 정리한 현장", "암사동에서 대형 냉장고, 좁은 화장실 안 통돌이 세탁기와 장롱·서랍장을 4명이 3시간 작업했습니다. 냉장고뿐 아니라 세탁실 문 폭과 함께 버릴 가구를 사진으로 보내 주세요.",
+                 ("gangdong-amsa-fridge-washer-wardrobe-clear",),
+                 (("items/fridge.html","냉장고"),("items/washer.html","세탁기"),("items/wardrobe.html","장롱"))),
+    "seongbuk": ("장위동 행사 뒤 야간 방문과 실내 가구 정리", "장위동에서는 당일 요청으로 밤 9시에 화환 3개를 수거했습니다. 행사 종료 시간과 건물 출입 마감, 짐이 놓인 층을 알려 주세요. 희망 일정이 이미 예약되면 다른 날짜를 조율합니다.",
+                ("night-event-wreath-same-day-pickup","seongbuk-anam-bed-frame"),
+                (("items/wreath.html","화환"),("guide/night-pickup.html","야간 예약"),("items/bed-mattress.html","침대"))),
+    "incheon": ("인천에서 큰 가전 반출 동선을 확인할 때", "부평구에서는 양문형 냉장고가 엘리베이터에 들어가지 않아 문짝과 부품을 분리해 수거했습니다. 승강기 문뿐 아니라 내부 깊이, 복도 회전 공간과 주차 조건을 함께 알려 주세요.",
+                ("building-corridor-side-by-side-fridge-disassembly",),
+                (("local/bupyeong.html","부평구 안내"),("items/fridge.html","냉장고"),("services/stair-carry.html","반출 조건"))),
+    "paju": ("운정 창고 전체 정리와 대량 견적", "운정 폐업 창고에서는 사전 방문견적 후 오전 7시부터 6명이 약 8시간 작업했습니다. 창고 입구부터 내부 깊은 곳까지 보여 주고 폐가전·목재·포장재·생활짐을 구분해 주세요.",
+             ("paju-unjeong-warehouse-closure-bulk-waste-clear",),
+             ((WAREHOUSE_PATH,"창고 전체 정리"),("services/business.html","사업장 폐기물"),("price.html#one-ton-cost","차량 분량 비용"))),
+    "goyang": ("화정1동 대형 안마의자 수거", "고양시 덕양구 화정1동 아파트 거실에서 대형 안마의자를 수거했습니다. 고양시에서 안마의자나 크고 무거운 가구를 맡기실 때 제품 사진과 현관·엘리베이터 크기를 함께 보여 주세요.",
+               ("goyang-hwajeong-massage-chair",),
+               (("items/sofa.html#massage-chair","안마의자"),("items/wardrobe.html","장롱"),("services/household.html","가정집 방문수거"))),
+}
+
+def gs_link(path, target, label):
+    return f'<a href="{e(rel(path,target))}">{e(label)}</a>'
+
+def gs_links(path, links):
+    return " · ".join(gs_link(path, target, label) for target, label in links)
+
+def gs_case_list(path, slugs):
+    rows = []
+    for slug in dict.fromkeys(slugs):
+        d = CDT.DETAIL[slug]
+        # Exact published title and summary only; no fabricated time, price or location.
+        rows.append(f'<li>{gs_link(path, "cases/detail/" + slug + ".html", d["title"])}</li>')
+    return '<ul class="checklist">' + "".join(rows) + '</ul>' if rows else ""
+
+def gs_cta():
+    return f'<div class="btn-row">{btn_kakao("사진으로 무료 견적", "정보 안내")}{btn_call(loc="정보 안내")}</div>'
+
+def gs_add_faq(ld, pair):
+    if not pair:
+        return
+    node = next((x for x in ld if x.get("@type") == "FAQPage"), None)
+    if node is None:
+        ld.append(faq_ld([pair]))
+    elif pair[0] not in {q.get("name") for q in node["mainEntity"]}:
+        node["mainEntity"] = list(node["mainEntity"]) + faq_ld([pair])["mainEntity"]
+
+def gs_insert_summary(main, chunk):
+    m = re.search(r'<p class="note"><strong>요약</strong>.*?</p>', main, re.S)
+    if m:
+        return main[:m.end()] + chunk + main[m.end():]
+    marker = '<article class="prose">'
+    if marker in main:
+        return main.replace(marker, marker + chunk, 1)
+    return chunk + main
+
+def gs_price_table(path):
+    rows = []
+    for slug,label,anchor in [
+        ("sofa","소파","#sofa-pickup"), ("sofa","안마의자","#massage-chair"), ("wardrobe","장롱·붙박이장","#wardrobe-built-in"),
+        ("mattress","매트리스 한 장","#gs-quote-plan"), ("fridge","냉장고","#oversized-fridge"), ("fitness","운동기구","#gs-quote-plan")]:
+        _, quantity, access, _, _ = QUOTE_PLAN[slug]
+        if label == "안마의자":
+            quantity = "모델·크기·무게, 등받이와 전동부 분리 여부"
+            access = "현장 분해, 계단 폭과 회전 공간, 엘리베이터 규격"
+        elif label == "소파":
+            quantity = "좌석 수, 코너형·카우치·리클라이너 구성"
+            access = "연결부 분리, 현관·복도·계단과 엘리베이터"
+        cost = MASSAGE_CHAIR_MIN if label == "안마의자" else "기본 배차비 " + C.PRICE["base"] + " · 개별 견적"
+        rows.append(f'<tr><th scope="row">{gs_link(path,"items/"+slug+".html"+anchor,label)}</th><td>{e(cost)}</td><td>{e(quantity)}. {e(access)}.</td></tr>')
+    rows.append(f'<tr><th scope="row">{gs_link(path,"price.html#one-ton-cost","1톤 트럭 한 대 분량")}</th><td>{e(C.PRICE["ton1"])} (참고 기준)</td><td>차량 적재량·인원·분해·층수·반출 동선</td></tr>')
+    return '<section id="gs-cost-comparison"><h2>품목별 비용 한눈에 비교</h2><p>실제 방문수거 비용은 아래 조건으로 달라집니다. 출동 기본 기준과 차량 분량 참고 비용은 품목별 확정 가격이 아닙니다.</p><div class="table-wrap"><table><thead><tr><th scope="col">품목</th><th scope="col">비용 안내</th><th scope="col">견적 확인 조건</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table></div>' + gs_cta() + '</section>'
+
+def gs_enhance_page(path, main, ld):
+    """Only the listed content routes change; no alteration of home, old photos or interface."""
+    slug = path.rsplit("/", 1)[-1].removesuffix(".html")
+    if path.startswith("items/") and slug in QUOTE_PLAN:
+        label, quantity, access, photos, slugs = QUOTE_PLAN[slug]
+        cost = "기본 배차비 " + C.PRICE["base"] + "이며 " + label + "의 정액 비용은 아닙니다."
+        if slug == "sofa":
+            cost = "일반 소파는 기본 배차비 " + C.PRICE["base"] + " 기준으로 개별 견적, 안마의자는 방문수거·처리 " + MASSAGE_CHAIR_MIN + "입니다."
+        if not slugs:
+            slugs = tuple(d["slug"] for d in item_photo_matches(slug)[0][:2])
+        faq = (f"{label} 사진 견적과 현장 조건이 달라지면 어떻게 하나요?",
+               "사진과 같은 물량·현장 조건이면 안내한 견적대로 진행합니다. 사진에 없던 짐, 다른 층수나 승강기 조건, 추가 분해·반출 작업이 필요하면 작업 전에 달라지는 범위와 금액을 알려 드리고 동의받은 뒤 진행합니다.")
+        block = f"""<section class="note" id="gs-quote-plan"><h2>{e(label)} 수거 비용과 사진 견적 체크</h2>
+          <p><strong>{e(cost)}</strong> 수거하기로 한 물건의 운반비와 폐기물 처리비가 확정 견적에 포함됩니다.</p>
+          <dl class="facts"><dt>규격·수량</dt><dd>{e(quantity)}</dd><dt>분해·반출</dt><dd>{e(access)}</dd>
+          <dt>층수·엘리베이터</dt><dd>건물 층수, 계단 폭·회전 공간, 엘리베이터 유무와 차량 정차 위치를 확인합니다. 실내에서 분해·계단 반출이 가능한지 사진으로 상담하세요.</dd>
+          <dt>보내실 사진</dt><dd>{e(photos)}. 동네(동까지), 희망 날짜·층수도 알려 주세요.</dd></dl>
+          {faq_html([faq])}{('<p><strong>관련 현장 사진</strong></p>' + gs_case_list(path, slugs)) if slugs else ''}
+          <p>{gs_links(path, [("price.html#gs-cost-comparison","품목별 비용 비교"),("services/stair-carry.html","계단 반출"),("estimate.html","무료견적·예약 절차")])}</p>{gs_cta()}</section>"""
+        main = gs_insert_summary(main,block); gs_add_faq(ld,faq)
+    elif path == "price.html":
+        main = main.replace('<h2 id="one-ton-cost">', gs_price_table(path) + '<h2 id="one-ton-cost">',1)
+        block = f'<div class="note" id="gs-volume-comparison"><h3>같은 2대 분량도 작업 조건이 다릅니다</h3><p>압구정동 아파트 실내와 삼성동 주상복합 1층은 각각 1톤 트럭 2대 분량이었지만, 실제 작업 시간은 압구정동 5명 3시간, 삼성동 5명 약 1시간 40분이었습니다. 군자동 주택 전체 정리는 6대 분량을 5명이 이틀간 작업했습니다. 분량만으로 개별 결제액을 추정하지 않습니다.</p>{gs_case_list(path,("gangnam-apgujeong-apartment-before-moving-waste-2-truckloads","gangnam-samseong-contactless-moving-waste-2-truckloads","gwangjin-gunja-2f-whole-house-clear-6-truckloads"))}</div>'
+        main = main.replace('<h2 id="quote-included">',block+'<h2 id="quote-included">',1)
+    elif path.startswith("services/") and slug in SERVICE_PLAN:
+        title,answer,slugs,links,faq = SERVICE_PLAN[slug]
+        block = f'<section class="note" id="gs-service-plan"><h2>{e(title)}</h2><p>{e(answer)}</p><p>기본 배차비 {e(C.PRICE["base"])}는 방문수거 기준이며, 대량 물량·분해·반출과 별도 철거 조건에 따라 개별 견적을 안내합니다. 합의한 수거 물품의 운반비와 폐기물 처리비가 포함됩니다.</p>{gs_case_list(path,slugs)}{faq_html([faq])}<p>{gs_links(path,links)}</p>{gs_cta()}</section>'
+        main = gs_insert_summary(main,block); gs_add_faq(ld,faq)
+    elif path.startswith("local/") and slug in REGION_PLAN:
+        title,answer,slugs,links = REGION_PLAN[slug]
+        block = f'<section class="note" id="gs-local-examples"><h2>{e(title)}</h2><p>{e(answer)}</p>{gs_case_list(path,slugs)}<p>{gs_links(path,links)}</p>{gs_cta()}</section>'
+        main = gs_insert_summary(main,block)
+    elif path == "cases/index.html":
+        parts = []
+        for key,title,target,slugs in SCENARIO_GROUPS:
+            parts.append(f'<details id="gs-case-{key}" class="more-list"><summary>{e(title)}</summary>{gs_case_list(path,slugs)}<p>{gs_link(path,target,"관련 수거·예약 안내")}</p></details>')
+        main = '<section class="section" id="gs-scenarios"><div class="wrap"><div class="prose"><h2>내 상황과 비슷한 작업 사례 찾기</h2><p>반출 조건과 방문 일정, 정리 범위별로 실제 작업 전후 사진을 확인하세요. 당일·야간은 예약 가능 여부에 따라 안내합니다.</p>' + "".join(parts) + '</div></div></section>' + main
+    elif path.startswith("cases/detail/"):
+        groups = [(f"cases/index.html#gs-case-{key}", title) for key,title,_,slugs in SCENARIO_GROUPS if slug in slugs]
+        if groups:
+            block = '<p id="gs-scenario-links"><strong>비슷한 현장 더 보기:</strong> ' + gs_links(path,groups) + '</p>'
+            if slug in WAREHOUSE_CASES: block += '<p>' + gs_link(path,WAREHOUSE_PATH,"창고 폐업·전체 정리와 비용 기준") + '</p>'
+            main = main.replace('<h2>관련 서비스·품목·지역</h2>', '<h2>관련 서비스·품목·지역</h2>'+block, 1)
+    elif path == "services/index.html":
+        main += '<section class="section"><div class="wrap"><h2>창고·사업장 전체 정리</h2>' + link_cards(path,[(WAREHOUSE_PATH,"창고 폐업·대량 폐기물 방문수거","운정·종로 창고 작업 사례와 비용 및 준비사항")]) + '</div></section>'
+    elif path == "items/index.html":
+        main += '<section class="section"><div class="wrap prose">' + gs_price_table(path) + '</div></section>'
+    elif path == "local/index.html":
+        main += '<section class="section"><div class="wrap prose"><h2>지역별 작업 사례와 견적</h2><p>서울 25개 자치구별 안내와 경기·인천의 방문 가능 지역은 기존 지역 목록에서 확인하세요. 지역의 실제 현장 사진은 각 지역별 페이지에서 확인할 수 있습니다.</p><p>' + gs_links(path, [(f"local/{slug}.html#gs-local-examples",CL.REGION[slug]["name"]) for slug in REGION_PLAN]) + '</p></div></section>'
+    if any(t in main for t in ('id="gs-quote-plan"', 'id="gs-service-plan"', 'id="gs-local-examples"')) or path == WAREHOUSE_PATH:
+        for node in ld:
+            if node.get("@type") == "Service":
+                node.setdefault("availableChannel", {"@type":"ServiceChannel","serviceUrl":B["kakao_chat"],"servicePhone":{"@type":"ContactPoint","telephone":B["phone_intl"],"contactType":"customer service"}})
+    return main,ld
+
+def build_warehouse_clearout():
+    path = WAREHOUSE_PATH
+    title = "창고 폐업·대량 폐기물 방문수거"
+    desc = "서울·경기·인천 창고 폐업·이전 전 폐가구·폐가전·폐목재·포장재·생활짐 정리. 운정·종로 실제 현장과 견적 조건, 사진 무료 상담."
+    cases = [CDT.DETAIL[slug] for slug in WAREHOUSE_CASES]
+    faqs = [
+      ("창고 안의 가구·가전·생활짐을 한 번에 수거할 수 있나요?", "목재 선반과 가구, 폐가전, 포장재와 생활용품 등 수거 대상 물품을 함께 상담합니다. 재질, 설치 상태와 수거 가능 여부를 확인하며 별도 처리 기준이 필요한 물질은 먼저 알려 주세요."),
+      ("창고가 가득 차 있어 사진으로 견적을 알기 어렵다면?", "출입구부터 내부까지 여러 각도의 사진과 큰 물품·재질을 보내 주세요. 물량 확인이 어려우면 무료 방문 견적으로 수거 대상과 반출 방법을 확인합니다."),
+      ("창고 폐기물 수거 비용은 어떻게 정하나요?", f"기본 배차비 {C.PRICE['base']}, 1톤 트럭 한 대 분량 {C.PRICE['ton1']}는 참고 기준입니다. 물량·차량 대수·작업 인원·재질·상차 및 반출 조건에 따라 현장 확인 후 실견적을 확정합니다."),
+      ("사무실도 함께 폐업하면 집기와 창고 짐을 같이 정리할 수 있나요?", "사무실 책상·의자·캐비닛과 창고의 폐가구·박스·재질별 짐을 각각 사진으로 보내 주세요. 남길 물품, 반납할 임대품과 별도 철거 대상은 구분해 범위를 협의합니다."),
+      ("당일이나 이른 아침에도 방문할 수 있나요?", "상담은 24시간이며 작업은 100% 예약제입니다. 희망 방문 시간과 건물 출입·차량 진입 조건을 보내 주세요. 예약이 이미 차 있으면 다른 일정으로 조율합니다."),
+    ]
+    main = f"""<section class="section"><div class="wrap split"><article class="prose">
+    <p class="note"><strong>요약</strong> {e(desc)}. 창고 전체에 쌓인 물건은 방문 전 사진과 현장 조건을 바탕으로 수거 범위 및 일정을 정합니다.</p>{gs_cta()}
+    <h2>폐업·이전·장기 보관 창고에서 맡길 수 있는 물건</h2><ul class="checklist"><li>목재 선반·폐가구, 철제 프레임·플라스틱 깔판</li><li>선풍기·분리된 폐가전, 의류·이불·생활용품</li><li>상자·비닐·포장재와 여러 재질의 잔짐</li></ul>
+    <p>수거 가능 품목과 재질을 먼저 확인합니다. 내용물을 모르는 통·마대, 유해물질, 의료폐기물 등 별도 처리 기준이 있는 품목은 일반 폐기물에 섞지 말고 별도로 알려 주세요. 고정 시설 해체나 원상복구는 수거와 구분해 협의합니다.</p>
+    <h2>창고 수거 견적 조건</h2><p>기본 배차비 {e(C.PRICE["base"])} · 1톤 트럭 한 대 분량 {e(C.PRICE["ton1"])}는 참고 기준입니다. 수거 물량, 재질과 길이, 차량 대수, 필요한 인원, 분해·반출 동선, 층수·엘리베이터, 상차 공간에 따라 견적을 안내합니다. 확정한 물품의 운반비와 폐기물 처리비가 포함됩니다. 사진과 다른 조건이면 작업 전에 달라지는 범위와 금액을 안내하고 동의를 받습니다.</p>
+    <h2>예약부터 작업까지</h2><ol class="plain-steps"><li>창고 입구와 내부를 여러 각도로 촬영하고 큰 물건과 보관할 물품을 구분합니다.</li><li>무료 사진 가견적을 받습니다. 물량 확인이 어려우면 방문 무료 견적을 상담합니다.</li><li>차량 정차 위치, 출입 가능 시간, 퇴거일과 작업 범위를 확인해 예약합니다.</li><li>확정한 수거 대상 물품을 반출하고 전후 사진을 확인합니다.</li></ol>
+    <h2>실제 창고 폐업 현장 비교</h2><p>파주 운정은 폐업 창고 전체 물량을 사전 방문견적으로 확인한 뒤 6명이 오전 7시부터 약 8시간 작업했습니다. 종로구 사무실 폐업 창고에서는 폐목재·철제 프레임·상자와 잔짐을 2명이 1시간 30분에 수거했습니다. 동일한 소요 시간이나 비용을 보장하지 않습니다.</p>
+    {gs_case_list(path,WAREHOUSE_CASES)}
+    <h2>사진 무료견적을 위해 준비해 주세요</h2><ul class="checklist"><li>창고 전체와 출입구·적재된 짐의 깊이, 큰 가구와 자재 사진</li><li>동네(동까지), 층수, 화물 엘리베이터 또는 계단, 주차·상차 가능 위치</li><li>희망 날짜, 열쇠·관리실 출입 및 남겨야 할 물건</li></ul>{gs_cta()}
+    <h2>자주 묻는 질문</h2>{faq_html(faqs,open_first=True)}
+    <h2>함께 확인할 안내</h2><p>{gs_links(path,[("services/business.html","사업장·공사 잔재"),("services/office.html","사무실 폐업"),("services/outdoor.html","옥상·베란다·창고"),("items/pallet-wood.html","파렛트·폐목재"),("local/paju.html","파주 방문수거"),("price.html","비용 안내"),("estimate.html","견적·예약"),("cases/index.html#gs-case-warehouse","창고 작업 사례")])}</p>
+    </article><aside class="aside">{cta_card()}</aside></div></section>
+    <section class="section band"><div class="wrap"><h2>창고 작업 전후 사진</h2><div class="cases">{"".join(detail_card(path,d) for d in cases)}</div></div></section>"""
+    page(path,title,desc,main,head(title,"창고 전체 물량과 상차 조건을 확인해 예약 · 사진 무료견적"),
+         crumbs=[("services/index.html","서비스"),("services/business.html","사업장 폐기물"),(path,title)],
+         ld=[{"@type":"Service","name":title,"description":desc,"serviceType":"창고 폐업·대량 폐기물 방문수거"},faq_ld(faqs)],
+         og_photo=detail_pair(cases[0]),og_sub="운정·종로 실제 창고 정리 사례",images=[x["src"] for d in cases for x in DETAIL_PHOTOS[d["slug"]]],lead_thumb=False)
+
+
 def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title=None,
          og_photo=None, og_sub=None, indexable=True, canonical=None, images=None, lead_thumb=True):
     full_title = PS.meta_title(path, title, head_title)
@@ -890,6 +1161,8 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         context_title, context_answer, context_links = PI.CONTEXT[path]
         main += priority_context(path, context_title, context_answer, context_links)
     ld = [dict(item) for item in (ld or [])]
+    if indexable:
+        main, ld = gs_enhance_page(path, main, ld)
     business = business_ld()
     for item in ld:
         kind = item.get("@type")
@@ -4796,6 +5069,9 @@ def build_text_files():
 - [책 대량 수거]({url('items/books.html')}) · [화환 수거]({url('items/wreath.html')})
 - [장롱 수거]({url('items/wardrobe.html')}) · [소파 수거]({url('items/sofa.html')}) · [매트리스 한 장]({url('items/mattress.html')})
 - [인테리어 후 잔재 수거]({url('services/business.html')}#interior-leftovers) · [사무실 폐업 책상·의자 수거]({url('services/office.html')}#office-closure)
+- [창고 폐업·대량 폐기물 방문수거]({url(WAREHOUSE_PATH)}): 운정·종로 실제 창고 사례, 품목 및 수거 범위, 물량·차량·반출 조건에 따른 무료견적.
+- [품목별 비용 비교]({url('price.html')}#gs-cost-comparison): 소파·안마의자·장롱·매트리스·냉장고·운동기구. 안마의자 방문수거·처리는 {MASSAGE_CHAIR_MIN}, 다른 품목은 기본 배차비와 개별 견적 기준.
+- [현장 조건별 실제 사례]({url('cases/index.html')}#gs-scenarios): 계단·좁은 통로·현장 분해·당일·비대면·주말·공휴일·야간·집 전체·창고 정리.
 
 ## 비용·급한 일정·사업장 증빙별 안내
 {chr(10).join(f"- [{label}]({url(target)}): {summary}" for target, label, summary in PI.LINKS)}
@@ -4942,6 +5218,7 @@ if __name__ == "__main__":
     REGION_KWS, TOPIC_KWS = CL.assign()
     build_home()
     build_services()
+    build_warehouse_clearout()
     build_items()
     build_cases()
     build_case_details()
