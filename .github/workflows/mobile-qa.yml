@@ -16,161 +16,55 @@ jobs:
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps webkit || true
-      - name: Check production mobile viewports (read-only)
+      - name: Recheck mobile slide controls (read-only)
         run: |
-          cat > mobile_qa.py <<'PYQA'
-          import json, time, pathlib, traceback
-          from urllib.parse import urljoin
+          cat > mobile_recheck.py <<'PYQA'
+          import json, traceback
           from playwright.sync_api import sync_playwright
           BASE="https://gangsanjawon.com/"
-          OUT=pathlib.Path("qa-results"); OUT.mkdir(exist_ok=True)
-          results=[]
-          def report(kind, **kw):
-              row={"kind":kind,**kw}
-              results.append(row)
-              print("QA "+json.dumps(row,ensure_ascii=False),flush=True)
-          def measure(page):
-              return page.evaluate("""() => {
-                 const w=document.documentElement.clientWidth, boxes=[];
-                 const skip=e=>e.closest('.rail,.faqc-track,.review-track,.menu-panel,.mega,.popup,.ba-rot,.mascot,.m-stage,.brand-photo');
-                 for (const el of document.querySelectorAll('main section > .wrap,main h1,main h2,main h3,main .ledger dd,main .pickup-card,main .hc-service,main .hc-price,main .brand-tab,main .brand-copy-inner,main .brand-point p,main .review-toolbar,.actionbar,.site-header>.wrap,.site-footer>.wrap,main .table-wrap,main .facts,main .btn')) {
-                   const b=el.getBoundingClientRect(),s=getComputedStyle(el);
-                   if(!b.width||!b.height||s.visibility==='hidden'||skip(el))continue;
-                   if(b.left < -2||b.right>w+2||el.scrollWidth>el.clientWidth+3 && /hidden|clip/.test(s.overflowX))boxes.push({tag:el.tagName,cls:el.className,text:el.textContent.trim().slice(0,65),left:Math.round(b.left),right:Math.round(b.right),width:el.clientWidth,scroll:el.scrollWidth});
-                 }
-                 const title=document.querySelector('h1');
-                 return {width:w,innerWidth:innerWidth,docWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,overflows:boxes.slice(0,20),h1:title?.textContent.trim(),title:document.title,canonical:document.querySelector('link[rel=canonical]')?.href,desc:!!document.querySelector('meta[name=description]')?.content};
-              }""")
-          def reveal(page, selector):
-              loc=page.locator(selector).first
-              loc.scroll_into_view_if_needed(timeout=10000)
-              b=loc.bounding_box()
-              if b: page.evaluate("(y)=>window.scrollBy(0,y)", max(-500,min(500,b["y"]-100)))
-              page.wait_for_timeout(250)
-              return loc
-          def save(page,name):
-              page.screenshot(path=str(OUT / (name+".png")),animations="allow",timeout=10000)
-          def close_popup(page):
-              pop=page.locator("#kakao-popup")
-              if pop.is_visible():
-                  page.locator("[data-popup-close]").click()
-                  return True
-              return False
-          def menu_check(page,dev):
-              loc=page.locator("details.menu > summary")
-              if not loc.is_visible():report("menu",device=dev,status="not_visible");return
-              loc.tap(); page.wait_for_timeout(200)
-              data=page.evaluate("""()=>({open:document.querySelector('details.menu').open,links:[...document.querySelectorAll('.menu-panel a')].filter(a=>a.getBoundingClientRect().height>0).length,panel:document.querySelector('.menu-panel').getBoundingClientRect().toJSON()})""")
-              loc.tap();report("menu",device=dev,**data)
-          def cta(page,dev):
-              report("cta",device=dev,buttons=page.locator(".actionbar a").evaluate_all("""els=>els.map(x=>{const b=x.getBoundingClientRect();const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2); return{text:x.textContent.trim(),href:x.getAttribute('href'),width:b.width,height:b.height,inside:!!hit&&(x.contains(hit)||x===hit),top:b.top,bottom:b.bottom,viewport:innerHeight}})"""))
-          def main(browser,profile,device,full=False):
-              context=browser.new_context(**profile)
-              page=context.new_page(); errors=[]; bad=[]
-              page.on("pageerror",lambda e:errors.append(str(e)))
-              page.on("response",lambda x: bad.append({"status":x.status,"url":x.url}) if x.status>=400 and x.url.startswith(BASE) else None)
+          def log(kind,**kw): print("RECHECK "+json.dumps(dict(kind=kind,**kw),ensure_ascii=False),flush=True)
+          def openpage(ctx):
+              page=ctx.new_page()
+              page.goto(BASE,wait_until="domcontentloaded",timeout=35000)
+              page.wait_for_timeout(650)
+              if page.locator("#kakao-popup").is_visible(): page.locator("[data-popup-close]").click()
+              return page
+          def check(browser,profile,device):
+              ctx=browser.new_context(**profile)
+              page=openpage(ctx)
               try:
-                  response=page.goto(BASE,wait_until="domcontentloaded",timeout=35000)
-                  page.wait_for_timeout(1250)
-                  close_popup(page)
-                  report("main_layout",device=device,http=response.status if response else None,**measure(page))
-                  save(page,device+"-top")
-                  menu_check(page,device);cta(page,device)
-                  # Hero comparator: change range with a real pointer/tap then choose another site example.
-                  rr=reveal(page,".ba-rot input[type=range]")
-                  hero_before=rr.input_value()
-                  rr.press("ArrowRight")
-                  page.wait_for_timeout(100)
-                  hero_after=rr.input_value()
-                  dots=page.locator(".ba-dots button")
-                  dots.nth(1).tap();page.wait_for_timeout(350)
-                  report("hero_compare",device=device,before=hero_before,after=hero_after,active_caption=page.locator(".ba-cap-t").inner_text(),dots=dots.count())
-                  # Counter is seen for the first time during scroll. Capture intermediate and final values.
-                  band=reveal(page,".home-credibility-band")
-                  initial=band.locator("dd").all_text_contents()
-                  page.wait_for_timeout(1650)
-                  final=band.locator("dd").all_text_contents()
-                  report("counters",device=device,initial=initial,final=final,animated=band.locator("[data-count]").count(),columns=band.locator(".ledger").evaluate("e=>getComputedStyle(e).gridTemplateColumns"))
-                  save(page,device+"-stats")
-                  # Existing case/FAQ/video rails, photos after bringing each section into view.
-                  for name,sel in [("cases",".cases-rail"),("faq_cards",".faqc-track"),("videos",".videos.rail"),("reviews",".review-track")]:
-                      rail=reveal(page,sel)
-                      first=rail.evaluate("e=>({left:e.scrollLeft,client:e.clientWidth,scroll:e.scrollWidth})")
-                      page.wait_for_timeout(4300 if full else 400)
-                      second=rail.evaluate("e=>({left:e.scrollLeft,client:e.clientWidth,scroll:e.scrollWidth})")
-                      # use horizontal scroll through browser directly (user swiping equivalent)
-                      rail.evaluate("e=>e.scrollLeft += Math.max(100,e.clientWidth*0.8)")
-                      page.wait_for_timeout(500)
-                      third=rail.evaluate("e=>e.scrollLeft")
-                      report("rail",device=device,rail=name,before=first,after_wait=second,after_scroll=third,images=rail.locator("img").evaluate_all("els=>({loaded:els.filter(i=>i.complete&&i.naturalWidth>0).length,broken:els.filter(i=>i.complete&&i.naturalWidth===0&&i.currentSrc).map(i=>i.currentSrc)})"))
-                      if name=="reviews": 
-                          btn=page.locator("[data-review-next]");btn.scroll_into_view_if_needed();a=rail.evaluate("e=>e.scrollLeft");btn.tap();page.wait_for_timeout(750);b=rail.evaluate("e=>e.scrollLeft");report("review_next",device=device,before=a,after=b)
-                          save(page,device+"-reviews")
-                      if name=="faq_cards":
-                          # Image-based FAQ slides are legitimate; video files only if present.
-                          page.locator(".faqc-next").first.tap();page.wait_for_timeout(450)
-                          report("faq_next",device=device,left=rail.evaluate("e=>e.scrollLeft"),videos=page.locator(".faqc video").count())
-                  # Brand area: controls and actual photos, auto and pause.
-                  brand=reveal(page,".home-brand")
-                  initial=brand.locator(".brand-slide.is-active").get_attribute("id")
-                  page.wait_for_timeout(6900 if full else 500)
-                  next_id=brand.locator(".brand-slide.is-active").get_attribute("id")
-                  inputs=[]
-                  for i in range(4):
-                      tab=brand.locator(".brand-tab").nth(i);tab.scroll_into_view_if_needed();tab.tap();page.wait_for_timeout(730)
-                      panel=brand.locator(".brand-slide.is-active")
-                      inputs.append({"index":i,"active":panel.get_attribute("id"),"photo":panel.locator("img").evaluate("e=>({loaded:e.complete&&e.naturalWidth>0,w:e.naturalWidth})"),"tabTarget":tab.get_attribute("aria-controls"),"textWidth":panel.locator(".brand-copy-inner").evaluate("e=>({w:e.clientWidth,scroll:e.scrollWidth})")})
-                      if i==1:save(page,device+"-brand")
-                  toggle=brand.locator(".brand-toggle");toggle.tap(); paused=toggle.get_attribute("aria-label");page.wait_for_timeout(6600 if full else 200)
-                  paused_id=brand.locator(".brand-slide.is-active").get_attribute("id")
-                  toggle.tap()
-                  report("brand_slider",device=device,before=initial,after_wait=next_id,manual=inputs,pauseLabel=paused,paused_id=paused_id,grid=brand.locator(".brand-tabs").evaluate("e=>getComputedStyle(e).gridTemplateColumns"))
-                  # FAQ expansion and footer.
-                  q=page.locator("summary").filter(has_text="피아노도 수거해 주시나요?").first
-                  if q.count():
-                      q.scroll_into_view_if_needed();q.tap();report("faq_expand",device=device,open=q.evaluate("e=>e.parentElement.open"),text=q.evaluate("e=>e.parentElement.textContent.trim().slice(0,250)"))
-                  reveal(page,".site-footer");cta(page,device)
-                  report("final_layout",device=device,**measure(page),pageErrors=errors,failedRequests=bad)
-              except Exception as ex:
-                  report("exception",device=device,message=str(ex)[:1000],trace=traceback.format_exc(limit=1),pageErrors=errors,failedRequests=bad)
-              finally:context.close()
-          def sample(browser,profile,device):
-              paths=["cases/index.html","cases/detail/gwangjin-gunja-2f-whole-house-clear-6-truckloads.html","cases/detail/gangnam-apgujeong-apartment-before-moving-waste-2-truckloads.html","items/wardrobe.html","services/estate.html","local/seoul.html","price.html","estimate.html","faq.html","videos.html","reviews.html"]
-              context=browser.new_context(**profile);page=context.new_page()
-              for path in paths:
-                  errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+                  toggle=page.locator(".brand-toggle")
+                  toggle.evaluate("e=>e.scrollIntoView({block:'center'})")
+                  page.wait_for_timeout(300)
+                  page.evaluate("""()=> {window.__clicks=[]; document.querySelector('.brand-toggle').addEventListener('click',e=>window.__clicks.push({label:e.currentTarget.getAttribute('aria-label'),trusted:e.isTrusted}));}""")
+                  def info():return page.evaluate("""()=>{const e=document.querySelector('.brand-toggle'),b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {label:e.getAttribute('aria-label'),slide:document.querySelector('.brand-slide.is-active').id,hit:hit?.outerHTML.slice(0,200),clicks:window.__clicks,viewport:innerHeight,rect:b.toJSON()}}""")
+                  a=info();toggle.tap();page.wait_for_timeout(250);b=info();page.wait_for_timeout(7100);c=info()
+                  toggle.tap();page.wait_for_timeout(250);d=info();page.wait_for_timeout(7100);e=info()
+                  log("brand_pause",device=device,before=a,after_tap=b,after_wait=c,resumed=d,after_resume=e)
+              except Exception as ex: log("error",device=device,area="brand",message=str(ex))
+              page.close()
+              for name,sel in [("case",".cases-rail"),("video",".videos.rail")]:
+                  page=openpage(ctx)
                   try:
-                      resp=page.goto(urljoin(BASE,path),wait_until="domcontentloaded",timeout=25000)
-                      page.wait_for_timeout(500); close_popup(page)
-                      report("subpage",device=device,path=path,http=resp.status if resp else None,**measure(page),imageCount=page.locator("main img").count(),error=errors[:3])
-                  except Exception as ex:report("subpage_error",device=device,path=path,message=str(ex)[:500])
-              context.close()
+                      rail=page.locator(sel).first
+                      rail.evaluate("e=>e.scrollIntoView({block:'center'})")
+                      def state():return rail.evaluate("""e=>({left:e.scrollLeft,hover:e.matches(':hover'),hidden:document.hidden,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,rect:e.getBoundingClientRect().toJSON(),width:e.clientWidth,scrollWidth:e.scrollWidth})""")
+                      values=[state()]
+                      for ms in (2300,3300,4000): page.wait_for_timeout(ms);values.append(state())
+                      log("auto_rail",device=device,rail=name,samples=values)
+                  except Exception as ex:log("error",device=device,area=name,message=str(ex))
+                  page.close()
+              ctx.close()
           with sync_playwright() as p:
-              chrome=p.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
-              for width in [360,390,430]:
-                  profile={**{k:v for k,v in p.devices["Pixel 7"].items() if k!="default_browser_type"},"viewport":{"width":width,"height":844},"screen":{"width":width,"height":844},"device_scale_factor":2.5}
-                  main(chrome,profile,"chromium-"+str(width),full=width==390)
-                  if width==390:sample(chrome,profile,"chromium-390")
-              chrome.close()
-              try:
-                  wk=p.webkit.launch(headless=True)
-                  main(wk,{k:v for k,v in p.devices["iPhone 13"].items() if k!="default_browser_type"},"webkit-iphone13",full=True)
-                  wk.close()
-              except Exception as ex:report("webkit_blocked",message=str(ex)[:800])
-              # SEO endpoint status; ordinary HTTP only.
-              req=p.request.new_context()
-              for path in ["sitemap.xml","robots.txt","llms.txt"]:
+              for typ in ("chromium","webkit"):
                   try:
-                      r=req.get(urljoin(BASE,path),timeout=20000);report("endpoint",path=path,http=r.status,bytes=len(r.body()))
-                  except Exception as ex:report("endpoint_error",path=path,message=str(ex)[:300])
-              req.dispose()
-          (OUT/"report.json").write_text(json.dumps(results,ensure_ascii=False,indent=2))
+                      if typ=="chromium":
+                          b=p.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
+                          prof={**{k:v for k,v in p.devices["Pixel 7"].items() if k!="default_browser_type"},"viewport":{"width":390,"height":844},"screen":{"width":390,"height":844}}
+                      else:
+                          b=p.webkit.launch(headless=True)
+                          prof={k:v for k,v in p.devices["iPhone 13"].items() if k!="default_browser_type"}
+                      check(b,prof,typ);b.close()
+                  except Exception as ex:log("error",device=typ,message=str(ex))
           PYQA
-          python mobile_qa.py
-      - name: Upload test evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobile-qa-results
-          path: qa-results/
-          retention-days: 7
+          python mobile_recheck.py
