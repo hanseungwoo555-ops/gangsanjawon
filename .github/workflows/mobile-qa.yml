@@ -16,9 +16,9 @@ jobs:
         run: |
           python -m pip install playwright
           python -m playwright install --with-deps webkit || true
-      - name: Recheck mobile slide controls (read-only)
+      - name: Confirm WebKit pause with popup dismissed
         run: |
-          cat > mobile_recheck.py <<'PYQA'
+          cat > qa.py <<'PYQA'
           import json, traceback
           from playwright.sync_api import sync_playwright
           BASE="https://gangsanjawon.com/"
@@ -26,8 +26,8 @@ jobs:
           def openpage(ctx):
               page=ctx.new_page()
               page.goto(BASE,wait_until="domcontentloaded",timeout=35000)
-              page.wait_for_timeout(650)
-              if page.locator("#kakao-popup").is_visible(): page.locator("[data-popup-close]").click()
+              page.wait_for_timeout(2400)
+              if page.locator("#kakao-popup").is_visible(): page.locator("[data-popup-close]").first.tap(); page.wait_for_timeout(350)
               return page
           def check(browser,profile,device):
               ctx=browser.new_context(**profile)
@@ -38,12 +38,12 @@ jobs:
                   page.wait_for_timeout(300)
                   page.evaluate("""()=> {window.__clicks=[]; document.querySelector('.brand-toggle').addEventListener('click',e=>window.__clicks.push({label:e.currentTarget.getAttribute('aria-label'),trusted:e.isTrusted}));}""")
                   def info():return page.evaluate("""()=>{const e=document.querySelector('.brand-toggle'),b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {label:e.getAttribute('aria-label'),slide:document.querySelector('.brand-slide.is-active').id,hit:hit?.outerHTML.slice(0,200),clicks:window.__clicks,viewport:innerHeight,rect:b.toJSON()}}""")
-                  a=info();toggle.tap();page.wait_for_timeout(250);b=info();page.wait_for_timeout(7100);c=info()
-                  toggle.tap();page.wait_for_timeout(250);d=info();page.wait_for_timeout(7100);e=info()
+                  a=info();log("before_touch",device=device,state=a);toggle.tap(timeout=5000);page.wait_for_timeout(250);b=info();page.wait_for_timeout(7100);c=info()
+                  toggle.tap(timeout=5000);page.wait_for_timeout(250);d=info();page.wait_for_timeout(7100);e=info()
                   log("brand_pause",device=device,before=a,after_tap=b,after_wait=c,resumed=d,after_resume=e)
               except Exception as ex: log("error",device=device,area="brand",message=str(ex))
               page.close()
-              for name,sel in [("case",".cases-rail"),("video",".videos.rail")]:
+              for name,sel in []:
                   page=openpage(ctx)
                   try:
                       rail=page.locator(sel).first
@@ -56,7 +56,7 @@ jobs:
                   page.close()
               ctx.close()
           with sync_playwright() as p:
-              for typ in ("chromium","webkit"):
+              for typ in ("webkit",):
                   try:
                       if typ=="chromium":
                           b=p.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
@@ -67,4 +67,4 @@ jobs:
                       check(b,prof,typ);b.close()
                   except Exception as ex:log("error",device=typ,message=str(ex))
           PYQA
-          python mobile_recheck.py
+          python qa.py
