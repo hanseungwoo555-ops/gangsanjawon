@@ -94,6 +94,67 @@ HOME_PICKUP_CSS = """
   .home-pickup-nav .pickup-list .pickup-arrow { width: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-pickup-nav .pickup-card { transition: none; } }
+
+/* Home-only styles for the two approved sections. Existing media and shared CSS are unchanged. */
+.hero-grid .home-pickup-nav.home-cost-v2 { padding: clamp(20px, 3vw, 32px) !important; border-radius: 12px !important; background: var(--surface) !important; border: 1px solid var(--line); }
+.home-cost-v2 .home-pickup-head { margin-bottom: 20px; }
+.home-cost-v2 .home-pickup-head h2 { font-size: clamp(1.5rem, 1.18rem + 1.3vw, 2.15rem); }
+.home-cost-v2 .hc-quote { display: grid; grid-template-columns: minmax(0,.95fr) minmax(0,1.2fr) minmax(0,1fr); align-items: center; gap: 20px; padding: 26px 28px; background: #174b36; color: #fff; border-radius: 6px; overflow: hidden; }
+.home-cost-v2 .hc-price { display: block; color: #fff; text-decoration: none; min-width: 0; padding-right: 18px; border-right: 1px solid #ffffff38; }
+.home-cost-v2 .hc-price:hover .hc-number { text-decoration: underline; text-underline-offset: 4px; }
+.home-cost-v2 .hc-label { display: block; font-size: .875rem; font-weight: 600; color: #dbede1; margin-bottom: 6px; }
+.home-cost-v2 .hc-number { display: block; font-size: clamp(1.55rem,1.25rem + 1vw,2.05rem); font-weight: 700; line-height: 1.25; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.home-cost-v2 .hc-price small { display: block; color: #e0eee5; font-size: .84rem; line-height: 1.6; margin-top: 7px; word-break: keep-all; }
+.home-cost-v2 .hc-contact { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.home-cost-v2 .hc-contact .char { width: clamp(56px,6vw,90px); flex: 0 0 auto; }
+.home-cost-v2 .hc-contact .btn { min-height: 48px; padding: 10px 14px; font-size: .94rem; white-space: normal; text-align: center; line-height: 1.35; min-width: 0; }
+.home-cost-v2 .hc-contact .btn svg { flex: 0 0 auto; }
+.home-cost-v2 .hc-services { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 26px; margin-top: 18px; }
+.home-cost-v2 .hc-service { display: block; min-width: 0; padding: 17px 5px 17px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; word-break: keep-all; overflow-wrap: anywhere; }
+.home-cost-v2 .hc-service b { display: block; line-height: 1.45; font-size: 1rem; font-weight: 700; margin-bottom: 5px; }
+.home-cost-v2 .hc-service span { color: var(--muted); display: block; font-size: .875rem; line-height: 1.6; }
+.home-cost-v2 .hc-service:hover b { color: var(--brand); text-decoration: underline; text-underline-offset: 4px; }
+.home-cost-v2 a:focus-visible, .home-summary-v2 a:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+.home-summary-v2 { background: var(--surface); padding-block: clamp(34px,5vw,66px); }
+.home-summary-v2 .hs-layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); gap: clamp(28px,5vw,64px); align-items: start; }
+.home-summary-v2 .hs-main, .home-summary-v2 .hs-schedule { min-width: 0; }
+.home-summary-v2 .hs-kicker { color: var(--brand); font-weight: 700; font-size: .95rem; margin: 0 0 12px; }
+.home-summary-v2 .hs-title { color: var(--ink); font-size: clamp(1.85rem,1.4rem + 1.9vw,2.8rem); line-height: 1.28; letter-spacing: -.05em; font-weight: 700; margin: 0 0 20px; word-break: keep-all; }
+.home-summary-v2 .hs-copy p { margin: 0 0 12px; color: var(--muted); font-size: 1rem; line-height: 1.9; word-break: keep-all; }
+.home-summary-v2 .hs-copy p:last-child { margin-bottom: 0; }
+.home-summary-v2 .hs-copy strong, .home-summary-v2 .hs-schedule strong { color: var(--ink); font-weight: 700; }
+.home-summary-v2 .hs-schedule { border-left: 1px solid var(--line); padding-left: clamp(20px,3vw,38px); }
+.home-summary-v2 .hs-schedule-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.home-summary-v2 .hs-schedule-head h3 { margin: 0; font-size: clamp(1.15rem,1rem + .6vw,1.5rem); line-height: 1.4; letter-spacing: -.04em; word-break: keep-all; }
+.home-summary-v2 .hs-schedule-head .char { width: clamp(76px,8vw,108px); flex: none; }
+.home-summary-v2 .hs-schedule > p { font-size: .96rem; line-height: 1.85; margin: 0 0 18px; color: var(--muted); word-break: keep-all; }
+.home-summary-v2 .hs-cases { border-top: 1px solid var(--line); padding-top: 14px; font-size: .9rem; line-height: 1.9; color: var(--muted); margin: 0; }
+.home-summary-v2 .hs-cases b { display: block; color: var(--ink); margin-bottom: 4px; }
+.home-summary-v2 .hs-regions { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; line-height: 1.9; }
+.home-summary-v2 .hs-cases a, .home-summary-v2 .hs-regions a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 960px) {
+  .home-cost-v2 .hc-quote { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px; padding: 22px; }
+  .home-cost-v2 .hc-price:nth-child(2) { border-right: none; padding-right: 0; }
+  .home-cost-v2 .hc-contact { grid-column: 1 / -1; border-top: 1px solid #ffffff38; padding-top: 12px; justify-content: flex-end; }
+  .home-cost-v2 .hc-contact .char { width: 64px; }
+  .home-cost-v2 .hc-services { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 22px; }
+}
+@media (max-width: 680px) {
+  .hero-grid .home-pickup-nav.home-cost-v2 { padding: 18px 15px !important; }
+  .home-cost-v2 .home-pickup-head { margin-bottom: 15px; }
+  .home-cost-v2 .hc-quote { padding: 17px 15px; gap: 12px; }
+  .home-cost-v2 .hc-price { padding-right: 10px; }
+  .home-cost-v2 .hc-number { font-size: clamp(1.18rem,.92rem + 1.1vw,1.6rem); }
+  .home-cost-v2 .hc-price small { font-size: .81rem; }
+  .home-cost-v2 .hc-contact { justify-content: space-between; }
+  .home-cost-v2 .hc-contact .btn { flex: 1; }
+  .home-cost-v2 .hc-services { grid-template-columns: minmax(0,1fr); margin-top: 10px; }
+  .home-cost-v2 .hc-service { padding: 14px 0; }
+  .home-summary-v2 .hs-layout { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .home-summary-v2 .hs-schedule { border-left: 0; border-top: 1px solid var(--line); padding: 18px 0 0; }
+  .home-summary-v2 .hs-schedule-head .char { width: 84px; }
+  .home-summary-v2 .hs-copy p { font-size: .98rem; }
+}
 """
 MASSAGE_CHAIR_MIN = "20만 원부터"
 MASSAGE_CHAIR_PRICE = f"안마의자 방문수거·처리 비용은 {MASSAGE_CHAIR_MIN}입니다. 분해 범위, 층수와 엘리베이터 유무, 반출 동선에 따라 달라지며 현장 확인 후 최종 견적을 안내합니다."
@@ -1762,9 +1823,14 @@ def build_home():
       {mascot(p)}
     </div>
     {hero_rotator(p, hero_picks)}
-    <section class="home-pickup-nav" aria-label="폐기물 수거 비용과 일정">
+    <section class="home-pickup-nav home-cost-v2" aria-label="폐기물 수거 비용과 일정">
       <div class="home-pickup-head"><h2>비용과 수거 일정부터 확인하세요</h2></div>
-      {link_cards(p, PI.LINKS)}
+      <div class="hc-quote">
+        <a class="hc-price" href="price.html"><span class="hc-label">기본 배차비</span><strong class="hc-number">{e(C.PRICE["base"].replace("만원", "만 원"))}</strong><small>물량과 작업 조건에 따라 최종 견적은 달라집니다.</small></a>
+        <a class="hc-price" href="{rel(p, PI.LINKS[0][0])}"><span class="hc-label">{e(PI.LINKS[0][1])}</span><strong class="hc-number">{e(C.PRICE["ton1"].replace("만원", "만 원"))}</strong><small>{e(PI.LINKS[0][2])}</small></a>
+        <div class="hc-contact">{char_img(p, "phone")}{btn_kakao(loc="메인 비용·일정")}</div>
+      </div>
+      <div class="hc-services">{"".join(f'<a class="hc-service" href="{rel(p, l)}"><b>{e(n)}</b><span>{e(d)}</span></a>' for l, n, d in PI.LINKS[1:])}</div>
     </section>
     {home_pickup_nav()}
   </div>
@@ -1779,17 +1845,27 @@ def build_home():
   </div>
 </section>
 
-<section class="summary section" aria-label="강산자원 핵심 요약">
-  <div class="wrap prose">
-    <h2>한눈에 보기</h2>
-    <p>강산자원은 서울·경기·인천 수도권에서 가구·가전·생활짐을 집 안에서 필요한 경우 분해해 방문수거하는
-    30년 경력 폐기물 수거·실내철거 업체입니다. 기본 배차비는 10만 원부터, 1톤 트럭 한 대 분량 기준
-    30~40만 원 정도이며, 물량과 작업 조건에 따라 최종 견적은 달라집니다. 상담은 24시간·연중무휴, 실제 작업은 100% 예약제입니다.
-    사진과 동네(동까지), 층수, 엘리베이터 유무를 카카오톡 채널 ‘강산자원’ 또는 문자 010-6338-4016으로 보내면 무료로 가견적을 안내합니다.</p>
-    <h3>365일, 고객님 일정에 맞춰 폐기물 수거 예약</h3>
-    <p><strong>토요일, 일요일, 크리스마스, 설날, 추석 등 명절과 공휴일에도 출동 가능합니다.</strong> 오전 7시·8시 이른 아침, 새벽 출동, 저녁 7시 이후 야간 수거도 예약할 수 있습니다. 희망 날짜와 시간을 알려주시면 함께 조율해 드립니다.</p>
-    <p>실제 작업사례: <a href="cases/detail/paju-unjeong-warehouse-closure-bulk-waste-clear.html">파주 운정 창고 정리 오전 7시 출동</a> · <a href="cases/detail/night-event-wreath-same-day-pickup.html">성북구 장위동 저녁 9시 화환 수거</a> · <a href="estimate.html#booking-options">희망 시간 예약 안내</a></p>
-    <p><a href="local/seoul.html">서울 대형폐기물 방문수거</a> · <a href="local/gyeonggi.html">경기도 집정리·가구 수거</a> · <a href="local/incheon.html">인천 가정집 방문수거</a> · <a href="price.html">1톤·소량 폐기물 수거 비용</a> · <a href="estimate.html#booking-options">당일·주말·비대면 수거 예약</a></p>
+<section class="summary section home-summary-v2" aria-label="강산자원 핵심 요약">
+  <div class="wrap">
+    <div class="hs-layout">
+      <div class="hs-main">
+        <h2 class="hs-kicker">한눈에 보기</h2>
+        <p class="hs-title">서울·경기·인천<br>폐기물 방문수거</p>
+        <div class="hs-copy">
+          <p>강산자원은 서울·경기·인천 수도권에서 가구·가전·생활짐을 집 안에서 필요한 경우 분해해 방문수거하는
+          <strong>30년 경력 폐기물 수거·실내철거 업체</strong>입니다.</p>
+          <p>기본 배차비는 10만 원부터, 1톤 트럭 한 대 분량 기준
+          30~40만 원 정도이며, 물량과 작업 조건에 따라 최종 견적은 달라집니다. 상담은 24시간·연중무휴, 실제 작업은 100% 예약제입니다.</p>
+          <p>사진과 동네(동까지), 층수, 엘리베이터 유무를 카카오톡 채널 ‘강산자원’ 또는 문자 010-6338-4016으로 보내면 무료로 가견적을 안내합니다.</p>
+        </div>
+      </div>
+      <div class="hs-schedule">
+        <div class="hs-schedule-head"><h3>365일, 고객님 일정에 맞춰 폐기물 수거 예약</h3>{char_img(p, "wave")}</div>
+        <p><strong>토요일, 일요일, 크리스마스, 설날, 추석 등 명절과 공휴일에도 출동 가능합니다.</strong> 오전 7시·8시 이른 아침, 새벽 출동, 저녁 7시 이후 야간 수거도 예약할 수 있습니다. 희망 날짜와 시간을 알려주시면 함께 조율해 드립니다.</p>
+        <p class="hs-cases"><b>실제 작업사례:</b> <a href="cases/detail/paju-unjeong-warehouse-closure-bulk-waste-clear.html">파주 운정 창고 정리 오전 7시 출동</a> · <a href="cases/detail/night-event-wreath-same-day-pickup.html">성북구 장위동 저녁 9시 화환 수거</a> · <a href="estimate.html#booking-options">희망 시간 예약 안내</a></p>
+      </div>
+    </div>
+    <p class="hs-regions"><a href="local/seoul.html">서울 대형폐기물 방문수거</a> · <a href="local/gyeonggi.html">경기도 집정리·가구 수거</a> · <a href="local/incheon.html">인천 가정집 방문수거</a> · <a href="price.html">1톤·소량 폐기물 수거 비용</a> · <a href="estimate.html#booking-options">당일·주말·비대면 수거 예약</a></p>
   </div>
 </section>
 
