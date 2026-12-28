@@ -1807,45 +1807,73 @@ HOME_REVIEW_JS = """
   const toggle = actions.querySelector('[data-review-toggle]');
   if (cards.length < 2) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let userPaused = reduced.matches, pointerOver = false, focusInside = false;
-  let touching = false, visible = false, timer;
+  let userPaused = reduced.matches, interacting = false, visible = true, timer;
+  let resumeTimer, wrapTimer;
+  // Runtime-only copies make the last-to-first transition seamless; originals stay
+  // in the HTML and copies are excluded from the accessibility tree.
+  const clones = cards.slice(0, 3).map(card => {
+    const clone = card.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    clone.setAttribute('data-review-copy', '');
+    track.appendChild(clone);
+    return clone;
+  });
   const getStep = () => cards[1].offsetLeft - cards[0].offsetLeft;
-  const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
+  const cycle = () => clones[0].offsetLeft - cards[0].offsetLeft;
+  function normalize() {
+    const span = cycle();
+    if (span > 0 && track.scrollLeft >= span - 2) {
+      track.scrollTo({left:Math.max(0,track.scrollLeft-span),behavior:'instant'});
+    }
+  }
   function slide(dir) {
-    const step = getStep(), max = maxScroll();
-    if (step <= 0 || max <= 0) return;
-    const pos = track.scrollLeft;
-    let destination = dir > 0 ? Math.min(max, (Math.floor((pos+2)/step)+1)*step) : Math.max(0,(Math.ceil((pos-2)/step)-1)*step);
-    if (dir > 0 && pos >= max-3) destination = 0;
-    if (dir < 0 && pos <= 3) destination = max;
-    track.scrollTo({left:destination, behavior:reduced.matches || Math.abs(destination-pos)>step*2 ? 'instant':'smooth'});
+    const step = getStep(), span = cycle();
+    if (step <= 0 || span <= 0 || track.scrollWidth <= track.clientWidth) return;
+    normalize();
+    const index = Math.round(track.scrollLeft/step);
+    const destination = dir > 0 ? Math.min(span,(index+1)*step) :
+      (index === 0 ? span-step : Math.max(0,(index-1)*step));
+    track.scrollTo({left:destination, behavior:reduced.matches || Math.abs(destination-track.scrollLeft)>step*2 ? 'instant':'smooth'});
+    clearTimeout(wrapTimer);
+    if (dir > 0 && destination >= span-2) wrapTimer = setTimeout(normalize, 850);
   }
   function update() {
     clearInterval(timer);
     toggle.textContent = userPaused ? '▶' : 'Ⅱ';
     toggle.setAttribute('aria-label', userPaused ? '후기 자동 재생' : '후기 자동 이동 일시정지');
     toggle.setAttribute('aria-pressed', String(userPaused));
-    if (!userPaused && !pointerOver && !focusInside && !touching && visible && !document.hidden) {
-      timer = setInterval(() => slide(1), 5500);
+    // Mouse hover and focus on controls no longer stop autoplay indefinitely.
+    if (!userPaused && !interacting && visible && !document.hidden) {
+      timer = setInterval(() => slide(1), 4000);
     }
   }
   actions.hidden = false;
   prev.addEventListener('click', () => { slide(-1); update(); });
   next.addEventListener('click', () => { slide(1); update(); });
   toggle.addEventListener('click', () => { userPaused = !userPaused; update(); });
-  root.addEventListener('mouseenter', () => { pointerOver = true; update(); });
-  root.addEventListener('mouseleave', () => { pointerOver = false; update(); });
-  root.addEventListener('focusin', () => { focusInside = true; update(); });
-  root.addEventListener('focusout', () => { setTimeout(() => { focusInside = root.contains(document.activeElement); update(); },0); });
-  track.addEventListener('touchstart', () => { touching = true; update(); }, {passive:true});
-  const touchEnd = () => { touching = false; update(); };
-  track.addEventListener('touchend', touchEnd, {passive:true});
-  track.addEventListener('touchcancel', touchEnd, {passive:true});
+  track.addEventListener('pointerdown', () => {
+    clearTimeout(resumeTimer);
+    interacting = true;
+    update();
+  });
+  const finishInteraction = () => {
+    if (!interacting) return;
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => { interacting = false; normalize(); update(); }, 900);
+  };
+  window.addEventListener('pointerup', finishInteraction);
+  window.addEventListener('pointercancel', finishInteraction);
+  track.addEventListener('scroll', () => {
+    if (!interacting) normalize();
+  }, {passive:true});
   document.addEventListener('visibilitychange', update);
   if (reduced.addEventListener) reduced.addEventListener('change', () => { userPaused = reduced.matches; update(); });
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }, {threshold:0.15}).observe(track);
-  } else { visible = true; }
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }, {threshold:0.05}).observe(track);
+  }
   update();
 })();
 """
