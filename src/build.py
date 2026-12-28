@@ -932,7 +932,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="{r("assets/site.css")}">
-{("<style>" + HOME_PICKUP_CSS + HOME_REVIEW_CSS + "</style>") if path == "index.html" else ""}
+{("<style>" + HOME_PICKUP_CSS + HOME_REVIEW_CSS + HOME_BRAND_CSS + "</style>") if path == "index.html" else ""}
 <script type="application/ld+json">{ld_json}</script>
 {analytics_html()}
 </head>
@@ -1900,6 +1900,148 @@ HOME_REVIEW_JS = """
 """
 
 
+
+HOME_BRAND_CSS = """
+/* Home-only motion: credible figures and actual work photos. */
+.home-credibility-band dd[data-count] { font-variant-numeric: tabular-nums; }
+.home-brand { position:relative; isolation:isolate; background:#153728; color:#fff; margin-block:clamp(30px,5vw,70px); }
+.home-brand .brand-heading { position:relative; z-index:2; padding-block:clamp(28px,5vw,60px) 0; }
+.home-brand .brand-heading h2 { color:#fff; font:700 clamp(1.45rem,2.5vw,2.15rem)/1.3 var(--f-body,inherit); letter-spacing:-.04em; margin:0; }
+.home-brand .brand-slides { display:grid; gap:1px; }
+.home-brand .brand-slide { position:relative; isolation:isolate; min-width:0; overflow:hidden; display:grid; align-content:center; }
+.home-brand .brand-photo { position:absolute; z-index:-2; inset:0 0 0 auto; width:72%; height:100%; object-fit:cover; object-position:center; }
+.home-brand .brand-slide::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(9,28,20,1) 0%,rgba(9,28,20,.98) 27%,rgba(9,28,20,.87) 38%,rgba(9,28,20,.42) 68%,rgba(9,28,20,.16) 100%); }
+.home-brand .brand-copy { width:100%; max-width:var(--wrap); padding-block:clamp(46px,6.4vw,105px); }
+.home-brand .brand-copy-inner { max-width:610px; display:grid; gap:18px; }
+.home-brand .brand-point { display:grid; gap:8px; }
+.home-brand .brand-point h3 { font-size:clamp(1.65rem,3.2vw,3.2rem); line-height:1.18; letter-spacing:-.045em; color:#fff; font-weight:700; margin:0; word-break:keep-all; }
+.home-brand .brand-point + .brand-point h3 { font-size:clamp(1.15rem,1.75vw,1.65rem); }
+.home-brand .brand-point p { color:#f1f5ef; max-width:56ch; font-size:clamp(1rem,1.25vw,1.12rem); line-height:1.7; margin:0; word-break:keep-all; overflow-wrap:anywhere; }
+.home-brand .brand-caption { color:#eef4f1; margin:8px 0 0; font-size:.8rem; }
+.home-brand .brand-caption a { color:inherit; text-decoration:underline; text-underline-offset:4px; }
+.home-brand .brand-controls[hidden] { display:none; }
+.home-brand .brand-controls { position:relative; z-index:2; background:#102c21; border-top:1px solid #ffffff30; }
+.home-brand .brand-control-inner { display:flex; gap:16px; align-items:stretch; }
+.home-brand .brand-tabs { flex:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); min-width:0; }
+.home-brand .brand-tab { position:relative; text-align:left; font:inherit; font-size:clamp(.83rem,1.25vw,1.05rem); font-weight:600; color:#d6e3d9; background:transparent; border:0; border-right:1px solid #ffffff25; padding:20px 12px; cursor:pointer; word-break:keep-all; min-height:58px; }
+.home-brand .brand-tab[aria-pressed="true"] { color:#fff; background:#ffffff0e; }
+.home-brand .brand-tab[aria-pressed="true"]::before { content:""; position:absolute; top:0; left:0; right:0; height:3px; background:#d3df86; }
+.home-brand .brand-toggle { flex:none; align-self:center; border:1px solid #ffffff66; border-radius:50%; background:transparent; color:white; font:inherit; width:44px; height:44px; cursor:pointer; }
+.home-brand :is(a,button):focus-visible { outline:3px solid #d3df86; outline-offset:-3px; }
+.home-brand.is-ready .brand-heading { position:absolute; top:0; left:0; right:0; }
+.home-brand.is-ready .brand-slides { grid-template-columns:minmax(0,1fr); }
+.home-brand.is-ready .brand-slide { grid-area:1 / 1; opacity:0; visibility:hidden; transition:opacity .65s ease, visibility .65s; min-height:clamp(510px,41vw,680px); }
+.home-brand.is-ready .brand-slide.is-active { opacity:1; visibility:visible; z-index:1; }
+.home-brand.is-ready .brand-copy { padding-block:clamp(120px,12vw,180px) clamp(48px,7vw,100px); }
+@media (max-width:760px) {
+ .home-brand .brand-photo { width:100%; }
+ .home-brand .brand-slide::before { background:linear-gradient(90deg,rgba(9,28,20,.92),rgba(9,28,20,.69)); }
+ .home-brand .brand-control-inner { gap:8px; align-items:center; }
+ .home-brand .brand-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .home-brand .brand-tab { min-height:48px; padding:12px 8px; border-bottom:1px solid #ffffff25; }
+ .home-brand .brand-toggle { width:42px;height:42px; }
+ .home-brand.is-ready .brand-slide { min-height:490px; }
+ .home-brand.is-ready .brand-copy { padding-block:100px 36px; }
+ .home-brand .brand-copy-inner { gap:15px; }
+}
+@media (prefers-reduced-motion:reduce) { .home-brand.is-ready .brand-slide { transition:none; } }
+"""
+
+HOME_BRAND_JS = """
+(() => {
+  const figures = [...document.querySelectorAll('.home-credibility-band [data-count]')];
+  const band = document.querySelector('.home-credibility-band');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let counted = false;
+  function count() {
+    if (counted) return;
+    counted = true;
+    if (reduced.matches) return;
+    const start = performance.now(), duration = 1450;
+    const items = figures.map(el => ({ el, target:Number(el.dataset.count), suffix:el.dataset.suffix, final:el.textContent }));
+    const format = new Intl.NumberFormat('ko-KR');
+    function step(now) {
+      const progress = Math.min(1, (now-start)/duration);
+      const ease = 1 - Math.pow(1-progress,3);
+      for (const item of items) item.el.textContent = progress >= 1 || reduced.matches
+        ? item.final : format.format(Math.max(1, Math.floor(item.target*ease))) + item.suffix;
+      if (progress < 1 && !reduced.matches) requestAnimationFrame(step);
+    }
+    for (const item of items) item.el.textContent = '1' + item.suffix;
+    requestAnimationFrame(step);
+  }
+  if (band && figures.length && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { observer.disconnect(); count(); }
+    }, {threshold:.25});
+    observer.observe(band);
+  }
+  const root = document.querySelector('.home-brand');
+  if (!root) return;
+  const panels = [...root.querySelectorAll('.brand-slide')], tabs = [...root.querySelectorAll('.brand-tab')];
+  const controls = root.querySelector('.brand-controls'), toggle = root.querySelector('.brand-toggle');
+  if (panels.length < 2 || panels.length !== tabs.length || !controls || !toggle) return;
+  let index = 0, paused = reduced.matches, inView = !('IntersectionObserver' in window), timer;
+  function show(next) {
+    index = (next + panels.length) % panels.length;
+    panels.forEach((panel,i) => {
+      panel.classList.toggle('is-active', i === index);
+      panel.setAttribute('aria-hidden', String(i !== index));
+      panel.inert = i !== index;
+      tabs[i].setAttribute('aria-pressed', String(i === index));
+    });
+  }
+  function schedule() {
+    clearTimeout(timer);
+    toggle.textContent = paused ? '▶' : 'Ⅱ';
+    toggle.setAttribute('aria-label', paused ? '강점 소개 자동 재생' : '강점 소개 자동 전환 일시정지');
+    if (!paused && inView && !document.hidden && !root.querySelector('.brand-slide:focus-within'))
+      timer = setTimeout(() => {show(index+1);schedule();}, 6500);
+  }
+  show(0);
+  root.classList.add('is-ready');
+  controls.hidden = false;
+  tabs.forEach((tab,i) => tab.addEventListener('click', () => {show(i);schedule();}));
+  toggle.addEventListener('click', () => {paused = !paused;schedule();});
+  root.addEventListener('focusin', schedule);
+  root.addEventListener('focusout', () => setTimeout(schedule,0));
+  document.addEventListener('visibilitychange', schedule);
+  if (reduced.addEventListener) reduced.addEventListener('change', () => {paused = reduced.matches;schedule();});
+  if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;schedule();
+  },{threshold:.20}).observe(root);
+  schedule();
+})();
+"""
+
+def home_brand_showcase(p):
+    # Keep the existing six WHY headings and descriptions intact, using existing public case photos.
+    groups = [
+        ("30년 현장 경험", (0,), "paju-unjeong-warehouse-closure-bulk-waste-clear", 1, "파주 운정 창고 정리"),
+        ("현장 분해·수거", (1, 2), "bucheon-villa-5f-no-elevator-whole-house-clear", 1, "부천 5층 빌라 계단 수거"),
+        ("예약·무료 견적", (3, 4), "night-event-wreath-same-day-pickup", 0, "성북구 장위동 야간 화환 수거"),
+        ("실제 작업 기록", (5,), "gwangjin-gunja-2f-whole-house-clear-6-truckloads", 12, "광진구 군자동 집정리"),
+    ]
+    if len(C.WHY) != 6 or any(slug not in DETAIL_PHOTOS or len(DETAIL_PHOTOS[slug]) <= photo_i for _, _, slug, photo_i, _ in groups):
+        # Preserve all original information even if future content changes.
+        why = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in C.WHY)
+        return f'<section class="section"><div class="wrap"><div class="sec-head"><h2>강산자원에 맡기는 이유</h2></div><div class="why why-rows">{why}</div></div></section>'
+    panels, tabs = [], []
+    for i, (label, indices, slug, photo_i, caption) in enumerate(groups):
+        photo = DETAIL_PHOTOS[slug][photo_i]
+        points = "".join(f'<div class="brand-point"><h3>{e(C.WHY[n][0])}</h3><p>{e(C.WHY[n][1])}</p></div>' for n in indices)
+        panels.append(f'<article class="brand-slide" id="brand-slide-{i+1}">{img(p, photo["src"], photo["cap"], photo["w"], photo["h"], cls="brand-photo")}<div class="wrap brand-copy"><div class="brand-copy-inner">{points}<p class="brand-caption"><a href="{rel(p, "cases/detail/" + slug + ".html")}">{e(caption)} 실제 사례 보기 →</a></p></div></div></article>')
+        tabs.append(f'<button type="button" class="brand-tab" aria-controls="brand-slide-{i+1}" aria-pressed="false">{e(label)}</button>')
+    return f"""<section class="home-brand" aria-labelledby="home-brand-title">
+    <div class="wrap brand-heading"><h2 id="home-brand-title">강산자원에 맡기는 이유</h2></div>
+    <div class="brand-slides">{"".join(panels)}</div>
+    <div class="brand-controls" hidden><div class="wrap brand-control-inner">
+      <div class="brand-tabs" role="group" aria-label="강산자원 소개 항목 선택">{"".join(tabs)}</div>
+      <button type="button" class="brand-toggle" aria-label="강점 소개 자동 전환 일시정지">Ⅱ</button>
+    </div></div>
+</section>"""
+
+
 def home_review_carousel(p):
     # 기존 후기 원문·기존 등록 출처를 그대로 사용한다. 날짜·별점·추가 플랫폼은 추정하지 않는다.
     selected = []
@@ -1969,7 +2111,6 @@ def build_home():
     details = "".join(
         f'<article class="feat"><a href="{l}" tabindex="-1" aria-hidden="true"><img src="{th}" alt="{e(t)}" width="1000" height="1000" decoding="async"{" loading=\"lazy\"" if i > 3 else ""}></a>'
         f'<h3><a href="{l}">{e(t)}</a></h3><p>{e(sub)}</p></article>' for i, (l, t, sub, th) in enumerate(feats))
-    why = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in C.WHY)
     vehicles = "".join(f'<div class="vehicle"><b>{e(v["name"])}</b><p><strong>주요 작업</strong> {e(v["use"])}</p><p>{e(v["note"])}</p></div>' for v in C.VEHICLES)
     area_rows = "".join(f'<tr><th scope="row"><a href="areas/{k}.html">{e(a["full"])}</a></th><td>{e(", ".join(a["districts"]))}</td></tr>' for k, a in C.AREAS.items())
     item_chips = "".join(f'<li><a href="items/{i["slug"]}.html">{e(i["name"])}</a></li>' for i in ITEMS)
@@ -1998,8 +2139,8 @@ def build_home():
 <section class="home-credibility-band" aria-label="강산자원 경력과 운영 실적">
   <div class="wrap">
     <dl class="ledger">
-      <div><dt>회사 운영</dt><dd>30년</dd></div>
-      <div><dt>누적 현장</dt><dd>10,000건 이상</dd></div>
+      <div><dt>회사 운영</dt><dd data-count="30" data-suffix="년" aria-label="30년">30년</dd></div>
+      <div><dt>누적 현장</dt><dd data-count="10000" data-suffix="건 이상" aria-label="10,000건 이상">10,000건 이상</dd></div>
       <div><dt>상담</dt><dd>24시간</dd></div>
       <div><dt>작업</dt><dd>100% 예약제</dd></div>
       <div><dt><a href="price.html">기본 배차비</a></dt><dd>{e(C.PRICE["base"].replace("만원", "만 원"))}</dd></div>
@@ -2084,12 +2225,7 @@ def build_home():
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap">
-    <div class="sec-head"><h2>강산자원에 맡기는 이유</h2></div>
-    <div class="why why-rows">{why}</div>
-  </div>
-</section>
+{home_brand_showcase(p)}
 
 <section class="section">
   <div class="wrap split">
@@ -2133,6 +2269,7 @@ def build_home():
     {sheet(C.FACTS)}
   </div>
 </section>
+<script>{HOME_BRAND_JS}</script>
 """
     page(p, "강산자원", "서울·경기·인천 가정집 폐기물·가구 방문수거, 이사 폐기물, 유품정리·실내철거 30년 강산자원. 집 안에서 꺼내 분해해 수거, 사진 무료 견적 010-6338-4016",
          main, head_title=PS.PAGE_TITLE["index.html"],
