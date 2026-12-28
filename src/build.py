@@ -911,7 +911,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="{r("assets/site.css")}">
-{("<style>" + HOME_PICKUP_CSS + "</style>") if path == "index.html" else ""}
+{("<style>" + HOME_PICKUP_CSS + HOME_REVIEW_CSS + "</style>") if path == "index.html" else ""}
 <script type="application/ld+json">{ld_json}</script>
 {analytics_html()}
 </head>
@@ -1455,6 +1455,7 @@ def ai_box():
     return f"""<div class="note ai-agent" id="ai-agent">
   <h2>AI 비서로 문의하셔도 괜찮습니다</h2>
   <p>AI 비서를 통한 전화 문의도 받습니다. 전화는 수거 가능 품목이나 일정을 상담하는 데 이용할 수 있습니다. 견적이 필요한 경우 <a href="sms:{B["phone"].replace("-", "")}">문자({e(B["phone"])})</a>나 카카오톡으로 아래 정보를 보내주시면 무료 가견적을 안내합니다.</p>
+  <p>전화만으로는 개별 가견적을 안내하기 어려우며 수거할 물건이 한 개라도 기본 배차비는 10만원부터입니다. 최종 비용은 물량과 현장 조건에 따라 달라집니다.</p>
   <ol><li>치울 물건 사진 (전체 사진과 큰 물건 하나씩)</li><li>동네 이름 (동까지)</li><li>층수와 엘리베이터 유무</li></ol>
   <p class="muted">상담은 24시간이며 실제 작업은 예약제로 진행합니다. 최종 견적은 현장 조건을 확인한 뒤 안내합니다.</p>
 </div>"""
@@ -1767,6 +1768,123 @@ def home_pickup_nav():
     </nav>"""
 
 
+
+HOME_REVIEW_CSS = """
+.home-review-section { background: var(--brand-soft); overflow: hidden; }
+.home-review-section .sec-head { margin-bottom: 18px; }
+.home-review-section .review-toolbar { display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; align-items:center; margin-bottom:22px; }
+.home-review-section .review-sources, .home-review-section .review-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.home-review-section .review-source-link { display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid var(--line); border-radius:100px; color:var(--ink); background:var(--surface); font-size:.87rem; font-weight:700; text-decoration:none; }
+.home-review-section .review-mark { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:5px; font-weight:700; font-size:.85rem; color:white; flex:none; }
+.home-review-section .review-mark.naver { background:#03c75a; }
+.home-review-section .review-mark.daangn { background:#ff6f0f; font-size:.68rem; }
+.home-review-section .review-mark.google { background:#fff; color:#4285f4; border:1px solid #ddd; }
+.home-review-section .review-actions[hidden] { display:none; }
+.home-review-section .review-actions button { display:grid; place-items:center; width:42px; height:42px; border:1px solid var(--line); border-radius:50%; background:var(--surface); color:var(--ink); font:inherit; font-size:1.13rem; cursor:pointer; }
+.home-review-section .review-track { display:flex; gap:16px; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x mandatory; scrollbar-width:thin; scrollbar-color:var(--line) transparent; padding:0 0 12px; }
+.home-review-section .review-card { flex:0 0 calc((100% - 32px)/3); box-sizing:border-box; display:flex; flex-direction:column; gap:16px; margin:0; padding:24px; min-width:0; min-height:250px; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); scroll-snap-align:start; }
+.home-review-section .review-card:nth-child(4n+2) { background:#214e3d; color:#fff; border-color:#214e3d; }
+.home-review-section .review-card:nth-child(4n+4) { background:var(--bg); }
+.home-review-section .review-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.home-review-section .review-card-head h3 { margin:0; font-size:1rem; line-height:1.4; color:inherit; letter-spacing:-.02em; word-break:keep-all; }
+.home-review-section .review-card p { font-size:1rem; line-height:1.72; word-break:keep-all; overflow-wrap:anywhere; margin:0; }
+.home-review-section .review-card footer { margin-top:auto; padding-top:14px; border-top:1px solid currentColor; font-size:.83rem; font-weight:600; opacity:.85; color:inherit; }
+.home-review-section :is(a,button,.review-track):focus-visible { outline:3px solid var(--signal); outline-offset:3px; }
+@media (max-width:900px) { .home-review-section .review-card { flex-basis:calc((100% - 16px)/2); } }
+@media (max-width:600px) { .home-review-section .review-card { flex-basis:86%; padding:20px; min-height:230px; } .home-review-section .review-toolbar { gap:10px; } .home-review-section .review-sources { gap:6px; } .home-review-section .review-source-link { padding:7px 10px; } .home-review-section .review-actions button { width:38px; height:38px; } }
+@media (prefers-reduced-motion:reduce) { .home-review-section .review-track { scroll-behavior:auto !important; } }
+"""
+
+HOME_REVIEW_JS = """
+(() => {
+  const root = document.querySelector('.home-review-section');
+  if (!root) return;
+  const track = root.querySelector('.review-track');
+  const cards = [...track.querySelectorAll('.review-card')];
+  const actions = root.querySelector('.review-actions');
+  const prev = actions.querySelector('[data-review-prev]');
+  const next = actions.querySelector('[data-review-next]');
+  const toggle = actions.querySelector('[data-review-toggle]');
+  if (cards.length < 2) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let userPaused = reduced.matches, pointerOver = false, focusInside = false;
+  let touching = false, visible = false, timer;
+  const getStep = () => cards[1].offsetLeft - cards[0].offsetLeft;
+  const maxScroll = () => Math.max(0, track.scrollWidth - track.clientWidth);
+  function slide(dir) {
+    const step = getStep(), max = maxScroll();
+    if (step <= 0 || max <= 0) return;
+    const pos = track.scrollLeft;
+    let destination = dir > 0 ? Math.min(max, (Math.floor((pos+2)/step)+1)*step) : Math.max(0,(Math.ceil((pos-2)/step)-1)*step);
+    if (dir > 0 && pos >= max-3) destination = 0;
+    if (dir < 0 && pos <= 3) destination = max;
+    track.scrollTo({left:destination, behavior:reduced.matches || Math.abs(destination-pos)>step*2 ? 'instant':'smooth'});
+  }
+  function update() {
+    clearInterval(timer);
+    toggle.textContent = userPaused ? '▶' : 'Ⅱ';
+    toggle.setAttribute('aria-label', userPaused ? '후기 자동 재생' : '후기 자동 이동 일시정지');
+    toggle.setAttribute('aria-pressed', String(userPaused));
+    if (!userPaused && !pointerOver && !focusInside && !touching && visible && !document.hidden) {
+      timer = setInterval(() => slide(1), 5500);
+    }
+  }
+  actions.hidden = false;
+  prev.addEventListener('click', () => { slide(-1); update(); });
+  next.addEventListener('click', () => { slide(1); update(); });
+  toggle.addEventListener('click', () => { userPaused = !userPaused; update(); });
+  root.addEventListener('mouseenter', () => { pointerOver = true; update(); });
+  root.addEventListener('mouseleave', () => { pointerOver = false; update(); });
+  root.addEventListener('focusin', () => { focusInside = true; update(); });
+  root.addEventListener('focusout', () => { setTimeout(() => { focusInside = root.contains(document.activeElement); update(); },0); });
+  track.addEventListener('touchstart', () => { touching = true; update(); }, {passive:true});
+  const touchEnd = () => { touching = false; update(); };
+  track.addEventListener('touchend', touchEnd, {passive:true});
+  track.addEventListener('touchcancel', touchEnd, {passive:true});
+  document.addEventListener('visibilitychange', update);
+  if (reduced.addEventListener) reduced.addEventListener('change', () => { userPaused = reduced.matches; update(); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; update(); }, {threshold:0.15}).observe(track);
+  } else { visible = true; }
+  update();
+})();
+"""
+
+
+def home_review_carousel(p):
+    # 기존 후기 원문·기존 등록 출처를 그대로 사용한다. 날짜·별점·추가 플랫폼은 추정하지 않는다.
+    selected = []
+    naver = C.NAVER_REVIEWS
+    daangn = C.REVIEWS[:4]
+    for i in range(max(len(naver), len(daangn))):
+        if i < len(naver):
+            selected.append(("naver", "네이버 플레이스 후기", "N", naver[i]))
+        if i < len(daangn):
+            selected.append(("daangn", "당근 동네업체 후기", "당근", daangn[i]))
+    cards = "".join(
+        f'<blockquote class="review-card"><div class="review-card-head"><h3>{e(k)}</h3><span class="review-mark {cls}" aria-hidden="true">{mark}</span></div><p>“{e(t)}”</p><footer>{e(source)}</footer></blockquote>'
+        for cls, source, mark, (k, t) in selected
+    )
+    return f"""<section class="section home-review-section" aria-labelledby="home-review-title">
+  <div class="wrap">
+    <div class="sec-head sec-head-split has-sec-char">{char_img(p, "review", "sec-char")}<h2 id="home-review-title">고객 후기</h2><p>네이버 플레이스와 당근 동네업체에 남겨주신 후기 중 일부입니다. <a href="reviews.html">후기 더 보기</a></p></div>
+    <div class="review-toolbar">
+      <div class="review-sources">
+        <a class="review-source-link" href="{e(B['naver_place'])}" target="_blank" rel="noopener"><span class="review-mark naver" aria-hidden="true">N</span>네이버 플레이스</a>
+        <a class="review-source-link" href="{e(B['daangn'])}" target="_blank" rel="noopener"><span class="review-mark daangn" aria-hidden="true">당근</span>당근 동네업체</a>
+        <a class="review-source-link" href="{e(B['google_map'])}" target="_blank" rel="noopener"><span class="review-mark google" aria-hidden="true">G</span>구글 지도</a>
+      </div>
+      <div class="review-actions" hidden>
+        <button type="button" data-review-prev aria-label="이전 후기">‹</button>
+        <button type="button" data-review-toggle aria-label="후기 자동 이동 일시정지">Ⅱ</button>
+        <button type="button" data-review-next aria-label="다음 후기">›</button>
+      </div>
+    </div>
+    <div class="review-track" tabindex="0" role="region" aria-label="고객 후기 목록, 좌우로 스크롤할 수 있습니다">{cards}</div>
+  </div>
+</section><script>{HOME_REVIEW_JS}</script>"""
+
+
 def build_home():
     p = "index.html"
     # 블로그에서 자동으로 뽑은 최신 사례를 먼저 보여준다 (글 하나에 한 장씩, 최신순). 없으면 기존 대표 사례.
@@ -1803,8 +1921,6 @@ def build_home():
         f'<article class="feat"><a href="{l}" tabindex="-1" aria-hidden="true"><img src="{th}" alt="{e(t)}" width="1000" height="1000" decoding="async"{" loading=\"lazy\"" if i > 3 else ""}></a>'
         f'<h3><a href="{l}">{e(t)}</a></h3><p>{e(sub)}</p></article>' for i, (l, t, sub, th) in enumerate(feats))
     why = "".join(f"<div><h3>{e(t)}</h3><p>{e(d)}</p></div>" for t, d in C.WHY)
-    reviews = "".join(f'<blockquote class="review"><p>{e(t)}</p><footer>네이버 플레이스 후기, {e(k)}</footer></blockquote>' for k, t in C.NAVER_REVIEWS[:2])
-    reviews += "".join(f'<blockquote class="review"><p>{e(t)}</p><footer>당근 동네업체 후기, {e(k)}</footer></blockquote>' for k, t in C.REVIEWS[:1])
     vehicles = "".join(f'<div class="vehicle"><b>{e(v["name"])}</b><p><strong>주요 작업</strong> {e(v["use"])}</p><p>{e(v["note"])}</p></div>' for v in C.VEHICLES)
     area_rows = "".join(f'<tr><th scope="row"><a href="areas/{k}.html">{e(a["full"])}</a></th><td>{e(", ".join(a["districts"]))}</td></tr>' for k, a in C.AREAS.items())
     item_chips = "".join(f'<li><a href="items/{i["slug"]}.html">{e(i["name"])}</a></li>' for i in ITEMS)
@@ -1937,23 +2053,18 @@ def build_home():
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap">
-    <div class="sec-head sec-head-split has-sec-char">{char_img(p, "review", "sec-char")}<h2>고객 후기</h2><p>당근 동네업체에 남겨주신 후기 중 일부입니다. <a href="reviews.html">후기 더 보기</a></p></div>
-    <div class="reviews">{reviews}</div>
-  </div>
-</section>
+{home_review_carousel(p)}
 
 <section class="section">
   <div class="wrap side">
-    <div class="sec-head side-head">{char_img(p, "faq", "sec-char sec-char-side")}<h2>맡기기 전에 많이 묻는 10가지</h2><p>비용, 추가 비용, 누가 오는지, 엘리베이터 없는 집까지 먼저 답해 드려요. <a href="faq.html">폐기물 방문수거 비용·예약 FAQ</a></p></div>
+    <div class="sec-head side-head">{char_img(p, "faq", "sec-char sec-char-side")}<h2>맡기기 전에 많이 묻는 {len(C.ANXIETY_FAQS)}가지</h2><p>비용, 추가 비용, 누가 오는지, 엘리베이터 없는 집까지 먼저 답해 드려요. <a href="faq.html">폐기물 방문수거 비용·예약 FAQ</a></p></div>
     {faq_html(C.ANXIETY_FAQS, open_first=True)}
   </div>
 </section>
 
 <section class="section band-2">
   <div class="wrap side">
-    <div class="sec-head side-head"><h2 id="booking">예약·일정 질문 9가지</h2><p>예약제, 명절·공휴일, 새벽·이른 아침·야간 출동, 당일·비대면 수거와 이삿날 일정까지 안내합니다.</p></div>
+    <div class="sec-head side-head"><h2 id="booking">예약·일정 질문 {len(C.BOOKING_FAQS)}가지</h2><p>예약제, 명절·공휴일, 새벽·이른 아침·야간 출동, 당일·비대면 수거와 이삿날 일정까지 안내합니다.</p></div>
     {faq_html(C.BOOKING_FAQS)}
   </div>
 </section>
@@ -2189,6 +2300,8 @@ def build_services():
             "moving": (("services/household.html#pickup-faq", "한 번에 수거할 수 있는 품목 확인"),),
             "appliances": (("services/household.html#pickup-faq", "가구·가전 일괄 수거 품목 확인"),),
         }.get(s["slug"], [])
+        if s["slug"] in ("estate", "moving", "stair-carry", "household", "appliances", "emigration"):
+            pickup_links = list(pickup_links) + [("cases/detail/gwangjin-gunja-2f-whole-house-clear-6-truckloads.html", "광진구 군자동 집 전체 정리 · 1톤 트럭 6대 분량 실제 수거 사례")]
         pickup_link_html = ''.join(f'<p><a href="{rel(p, dest.split("#")[0])}{("#" + dest.split("#")[1]) if "#" in dest else ""}">{e(label)}</a></p>' for dest, label in pickup_links)
         office_quote = ""
         if s["slug"] == "office":
@@ -2521,6 +2634,8 @@ def build_items():
             "bed-mattress": ("싱글·슈퍼싱글 침대 프레임은 두고 매트리스만 수거할 수 있나요?", "네. 프레임은 건드리지 않고 싱글·슈퍼싱글 매트리스 한 장만 수거합니다. 매트리스 크기·사진과 지역, 층수, 엘리베이터 유무를 알려 주시면 비용을 안내합니다."),
         }.get(it["slug"])
         item_faqs = ([extra_faq] if extra_faq else []) + it["faqs"]
+        if it["slug"] == "fridge":
+            item_faqs += [C.REFRIGERATOR_CONTENTS_FAQ]
         pickup_sections, pickup_faqs = pickup_item_sections(p, it["slug"])
         specific_sections, specific_faqs = detailed_item_sections(p, it["slug"])
         mattress_card = link_cards(p, [MATTRESS_LINK]) if it["slug"] == "bed-mattress" else ""
@@ -3104,6 +3219,7 @@ def build_price():
         ("방문 견적도 무료인가요?", "네, 무료입니다. 먼저 카카오톡이나 문자(010-6338-4016)로 사진을 보내 주시면 가견적을 드리고, 필요하면 현장을 방문해 실견적을 확정합니다."),
         ("작업 범위는 어디까지인가요?", "분해·철거하고 수거하는 데까지입니다. 품목별 배출 절차는 상담 때 안내합니다."),
         ("철거 비용도 같은가요?", "실내철거·원상복구는 철거 범위와 자재에 따라 따로 견적을 드립니다. 사진과 평수를 보내 주세요."),
+        C.AI_QUOTE_FAQ, C.WHOLE_HOME_DURATION_FAQ,
     ]
     main = f"""<section class="section"><div class="wrap split"><article class="prose">
 <p class="lead"><b>기본 배차비 {e(dispatch_min)} · 1톤 트럭 한 대 분량 {e(P["ton1"])}</b><br>
@@ -3122,6 +3238,7 @@ def build_price():
 {link_cards(p, [
     ("cases/detail/" + GWANGHWAMUN_BOOKS_CASE + ".html", "종로 광화문 사무실 폐기물 약 2톤 분량", "책·상자·사무실 잡동사니, 두 차례 적재를 포함해 총 3시간"),
     ("cases/detail/" + JAMSIL_ACADEMY_CASE + ".html", "송파 잠실 학원 폐업 1톤 트럭 2대 분량", "책상·의자·사물함 등 계단 반출, 3명 · 2시간 30분"),
+    ("cases/detail/gwangjin-gunja-2f-whole-house-clear-6-truckloads.html", "광진구 군자동 집 전체 정리 1톤 트럭 6대 분량", "가구·가전·생활 잔짐·음식물 등, 5명 · 이틀간 작업"),
 ])}
 
 <h2 id="quote-included">{e(QUOTE_INCLUSIONS_QUESTION)}</h2>
@@ -3226,11 +3343,11 @@ def build_estimate():
       <h2>단계별로 참고할 실제 사례</h2>
       <ul class="checklist">{ex_links}</ul>
     </article>
-    <aside class="aside">{cta_card()}<div class="note"><strong>이 페이지 바로가기</strong><ul><li><a href="#process">진행 절차 7단계</a></li><li><a href="#scope">작업 범위와 다른 작업</a></li><li><a href="#checklist">작업 전 체크리스트</a></li><li><a href="#cost">비용 기준</a></li><li><a href="#worry">맡기기 전 걱정 10가지</a></li></ul></div></aside>
+    <aside class="aside">{cta_card()}<div class="note"><strong>이 페이지 바로가기</strong><ul><li><a href="#process">진행 절차 7단계</a></li><li><a href="#scope">작업 범위와 다른 작업</a></li><li><a href="#checklist">작업 전 체크리스트</a></li><li><a href="#cost">비용 기준</a></li><li><a href="#worry">맡기기 전 걱정 {len(C.ANXIETY_FAQS)}가지</a></li></ul></div></aside>
   </div>
 </section>
-<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2><p>추가 비용, 누가 오는지, 벽·바닥 손상까지 대표가 확인한 내용으로만 답했습니다. <a href="price.html">비용 기준 자세히</a></p></div>{faq_html(C.ANXIETY_FAQS)}</div></section>
-<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="booking">예약·일정 질문 9가지</h2><p>명절·공휴일·주말, 새벽·야간 출동, 예약금, 당일·비대면 수거와 이삿날 예약까지 안내합니다.</p></div>{faq_html(C.BOOKING_FAQS)}</div></section>
+<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="worry">맡기기 전에 많이 묻는 {len(C.ANXIETY_FAQS)}가지</h2><p>추가 비용, 누가 오는지, 벽·바닥 손상까지 작업 전 걱정되는 내용을 안내합니다. <a href="price.html">비용 기준 자세히</a></p></div>{faq_html(C.ANXIETY_FAQS)}</div></section>
+<section class="section"><div class="wrap side"><div class="sec-head side-head"><h2 id="booking">예약·일정 질문 {len(C.BOOKING_FAQS)}가지</h2><p>명절·공휴일·주말, 새벽·야간 출동, 예약금, 당일·비대면 수거와 이삿날 예약까지 안내합니다.</p></div>{faq_html(C.BOOKING_FAQS)}</div></section>
 <section class="section band"><div class="wrap"><div class="section-head"><h2>현장 상세 기록</h2></div><div class="cases">{"".join(detail_card(p, d) for d in ex[:3])}</div></div></section>"""
     page(p, "무료견적·작업 절차", "사진으로 받는 무료 견적과 7단계 작업 절차. 단계별 준비사항, 작업 범위와 별도 작업, 비용이 정해지는 기준을 안내합니다.",
          main, head("무료견적·작업 절차", "상담부터 마무리 확인까지 7단계로, 단계마다 준비할 것과 함께 정할 것을 정리했습니다."),
@@ -4224,11 +4341,12 @@ def build_misc():
     all_faqs = list(C.ANXIETY_FAQS) + list(C.BOOKING_FAQS) + gen_faqs
     svc_faqs = ""
     for s in SERVICES:
-        fq = s["faqs"] + s["more_faqs"]
+        new_q = {f[0] for f in (C.FULL_HOME_FAQ, C.CARE_HOME_FAQ, C.REFRIGERATOR_CONTENTS_FAQ, C.WHOLE_HOME_DURATION_FAQ, C.STAIR_METHOD_FAQ, C.AI_QUOTE_FAQ, C.SAME_DAY_FAQ, C.BOOKED_DATE_FAQ, C.PIANO_FAQ)}
+        fq = [f for f in s["faqs"] + s["more_faqs"] if f[0] not in new_q]
         all_faqs += fq
         svc_faqs += f'<h2 style="margin-top:40px">{e(s["name"])}</h2>' + faq_html(fq)
     page(p, "자주 묻는 질문", "강산자원 자주 묻는 질문: 100% 예약제, 예약금, 당일 수거, 소량 1개 수거, 비대면 수거, 이삿날 예약, 비용과 추가 비용 기준, 누가 오는지, 엘리베이터 없는 빌라, 견적, 출동 지역, 당일·주말 작업, 작업 범위, 쓰레기집 정리, 철거·원상복구, 유품정리, 다룰 수 없는 불가 품목.",
-         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 10가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 9가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2 id="quote-included">견적과 일반 문의</h2></div>{faq_html(gen_faqs, open_first=True)}{svc_faqs}</div></section>',
+         f'<section class="section"><div class="wrap"><div class="section-head"><h2 id="worry">맡기기 전에 많이 묻는 {len(C.ANXIETY_FAQS)}가지</h2></div>{faq_html(C.ANXIETY_FAQS, open_first=True)}<p><a href="cases/detail/gwangjin-gunja-2f-whole-house-clear-6-truckloads.html">집 전체 수거 실제 사례: 광진구 군자동, 1톤 트럭 6대 분량 · 이틀 작업</a></p><div class="section-head" style="margin-top:40px"><h2 id="booking">예약·일정 질문 {len(C.BOOKING_FAQS)}가지</h2></div>{faq_html(C.BOOKING_FAQS)}<div class="section-head" style="margin-top:40px"><h2 id="quote-included">견적과 일반 문의</h2></div>{faq_html(gen_faqs, open_first=True)}{svc_faqs}</div></section>',
          head("자주 묻는 질문", f"견적, 일정, 작업 범위에 대해 가장 많이 받는 질문 {len(all_faqs)}개입니다."),
          crumbs=[(p, "자주 묻는 질문")], ld=[faq_ld(all_faqs)], og_sub=f"견적·일정·작업 범위 질문 {len(all_faqs)}개")
 
@@ -4368,6 +4486,10 @@ def build_text_files():
 - 실제 출동 사례: [파주 운정 창고 정리 오전 7시 출동]({url("cases/detail/paju-unjeong-warehouse-closure-bulk-waste-clear.html")}) · [성북구 장위동 저녁 9시 화환 수거]({url("cases/detail/night-event-wreath-same-day-pickup.html")})
 - 후기: {C.REVIEW_SUMMARY}. 원본 채널 참조. (다른 동명의 업체와 구별)
 - 작업 범위: 실내에서 필요한 분해·철거와 방문수거. 품목별 배출 절차는 상담 중 확인합니다.
+- 부모님 유품정리·요양병원 입원·요양원 입소 후 집 전체 정리: 가구·가전·생활용품·잔짐과 냉장고 속 음식물도 함께 수거 가능. 물량과 반출 조건에 따라 이틀 이상 소요될 수 있습니다. [광진구 군자동 1톤 트럭 6대 분량, 이틀 작업]({url("cases/detail/gwangjin-gunja-2f-whole-house-clear-6-truckloads.html")}). 피아노는 수거하지 않습니다.
+- 엘리베이터 없는 건물: 사다리차 설치 여건에 따라 사용하거나 직원이 직접 필요한 가구를 분해해 계단으로 옮깁니다.
+- AI 비서 전화 문의: 가능하지만 개별 견적은 사진이 필요하며 기본 배차비는 10만원부터입니다.
+- 당일 수거는 빈 예약 시간과 현장 조건이 맞을 때만 가능하며 예약이 마감되면 다른 날짜나 시간으로 조율합니다.
 
 ## 주요 서비스 (서울·경기·인천)
 {chr(10).join(f"- [{svc['name']}]({url('services/' + svc['slug'] + '.html')}): {svc['short']}" for svc in SERVICES)}
