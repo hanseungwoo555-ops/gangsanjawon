@@ -677,8 +677,11 @@ def menu_groups():
     """메가메뉴 구성: (제목, 대표 링크, [(링크, 이름, 설명)], 촘촘하게 여부)"""
     col = [(f"column/{t['slug']}.html", t["title"], "") for t in CL.TOPIC.values()]
     loc = [(f"local/{r['slug']}.html", r["name"], "") for r in CL.REGION.values()]
+    svc = [(f"services/{s['slug']}.html", s["name"], SVC_SUB[s["slug"]]) for s in SERVICES]
+    clinic_pos = next((i + 1 for i, (link, _, _) in enumerate(svc) if link == "services/office.html"), len(svc))
+    svc.insert(clinic_pos, (CLINIC_PATH, "병원·의원 가구·가전 수거", "폐업·이전·리뉴얼·일반 집기 교체"))
     return [
-        ("서비스", "services/index.html", [(f"services/{s['slug']}.html", s["name"], SVC_SUB[s["slug"]]) for s in SERVICES], False),
+        ("서비스", "services/index.html", svc, False),
         ("품목별 안내", "items/index.html", [(f"items/{i['slug']}.html", i["name"], i["sub"]) for i in ITEMS], False),
         ("작업사례", "cases/index.html", [("cases/index.html", "전체 사례", f"공개 기록·사진 카드 {public_record_count()}개"), ("cases/index.html#detail", "현장 상세 기록", f"과정까지 정리한 {len(CDT.DETAILS)}건")] +
          [(f"cases/{k}.html", n, f"기록·사진 카드 {category_count(k)}개") for k, n, _ in CATS], False),
