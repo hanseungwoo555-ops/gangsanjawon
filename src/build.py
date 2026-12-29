@@ -739,6 +739,7 @@ PAGE_CHAR = [  # (경로 앞부분, 캐릭터, 말풍선) 위에서부터 먼저
     ("items/pallet-wood", "lift", "무거운 짐도 직접 들어요"), ("items/index", "lift", "버리실 물건을 골라 보세요"),
     ("services/household", "lift", "가정집 짐, 수거해요"), ("services/appliances", "fridge", "큰 가전도 조심조심"),
     ("services/moving", "wardrobe", "이사 전 가구, 한 번에 정리해요"), ("services/estate", "thanks", "소중한 물건은 먼저 챙겨 드려요"),
+    ("services/clinic-clearout", "desk", "병원 가구·가전도 상담해요"),
     ("services/office", "desk", "사무실 책상·집기도 정리해요"), ("services/store", "tools", "폐업 정리, 해체부터 함께해요"),
     ("services/demolition", "tools", "철거는 공구 챙겨서 출동"), ("services/business", "lift", "사업장 짐도 맡겨 주세요"),
     ("services/small", "done", "한 점만 있어도 괜찮아요"), ("services/outdoor", "clean", "작업한 자리까지 확인해요"),
@@ -856,6 +857,7 @@ def place_card_section(path):
 # 2026-12-29: customer-facing quote and field-case navigation refresh.
 # Existing URLs, copy, photos, canonical rules and visual system are retained.
 WAREHOUSE_PATH = "services/warehouse-clearout.html"
+CLINIC_PATH = "services/clinic-clearout.html"
 WAREHOUSE_CASES = ("paju-unjeong-warehouse-closure-bulk-waste-clear",
                    "jongno-office-closure-warehouse-mixed-waste-pickup")
 QUOTE_PLAN = {
@@ -1056,7 +1058,7 @@ def gs_enhance_page(path, main, ld):
           <dt>층수·엘리베이터</dt><dd>건물 층수, 계단 폭·회전 공간, 엘리베이터 유무와 차량 정차 위치를 확인합니다. 실내에서 분해·계단 반출이 가능한지 사진으로 상담하세요.</dd>
           <dt>보내실 사진</dt><dd>{e(photos)}. 동네(동까지), 희망 날짜·층수도 알려 주세요.</dd></dl>
           {faq_html([faq])}{('<p><strong>관련 현장 사진</strong></p>' + gs_case_list(path, slugs)) if slugs else ''}
-          <p>{gs_links(path, [("price.html#gs-cost-comparison","품목별 비용 비교"),("services/stair-carry.html","계단 반출"),("estimate.html","무료견적·예약 절차")])}</p>{gs_cta()}</section>"""
+          <p>{gs_links(path, [("price.html#gs-cost-comparison","품목별 비용 비교"),("services/stair-carry.html","계단 반출"),("estimate.html","무료견적·예약 절차")] + ([(CLINIC_PATH,"병원·의원 가구·가전 정리")] if slug == "office-furniture" else []))}</p>{gs_cta()}</section>"""
         main = gs_insert_summary(main,block); gs_add_faq(ld,faq)
     elif path == "price.html":
         main = main.replace('<h2 id="one-ton-cost">', gs_price_table(path) + '<h2 id="one-ton-cost">',1)
@@ -1064,6 +1066,8 @@ def gs_enhance_page(path, main, ld):
         main = main.replace('<h2 id="quote-included">',block+'<h2 id="quote-included">',1)
     elif path.startswith("services/") and slug in SERVICE_PLAN:
         title,answer,slugs,links,faq = SERVICE_PLAN[slug]
+        if slug in ("office", "business", "appliances", "store"):
+            links = links + ((CLINIC_PATH, "병원·의원 폐업·이전 가구·가전 수거"),)
         block = f'<section class="note" id="gs-service-plan"><h2>{e(title)}</h2><p>{e(answer)}</p><p>기본 배차비 {e(C.PRICE["base"])}는 방문수거 기준이며, 대량 물량·분해·반출과 별도 철거 조건에 따라 개별 견적을 안내합니다. 합의한 수거 물품의 운반비와 폐기물 처리비가 포함됩니다.</p>{gs_case_list(path,slugs)}{faq_html([faq])}<p>{gs_links(path,links)}</p>{gs_cta()}</section>'
         main = gs_insert_summary(main,block); gs_add_faq(ld,faq)
     elif path.startswith("local/") and slug in REGION_PLAN:
@@ -1082,12 +1086,12 @@ def gs_enhance_page(path, main, ld):
             if slug in WAREHOUSE_CASES: block += '<p>' + gs_link(path,WAREHOUSE_PATH,"창고 폐업·전체 정리와 비용 기준") + '</p>'
             main = main.replace('<h2>관련 서비스·품목·지역</h2>', '<h2>관련 서비스·품목·지역</h2>'+block, 1)
     elif path == "services/index.html":
-        main += '<section class="section"><div class="wrap"><h2>창고·사업장 전체 정리</h2>' + link_cards(path,[(WAREHOUSE_PATH,"창고 폐업·대량 폐기물 방문수거","운정·종로 창고 작업 사례와 비용 및 준비사항")]) + '</div></section>'
+        main += '<section class="section"><div class="wrap"><h2>창고·사업장 전체 정리</h2>' + link_cards(path,[(WAREHOUSE_PATH,"창고 폐업·대량 폐기물 방문수거","운정·종로 창고 작업 사례와 비용 및 준비사항"),(CLINIC_PATH,"병원·의원 폐업 가구·가전 수거","피부과·정형외과·치과·한의원·내과 폐업, 이전, 일반 집기 정리")]) + '</div></section>'
     elif path == "items/index.html":
         main += '<section class="section"><div class="wrap prose">' + gs_price_table(path) + '</div></section>'
     elif path == "local/index.html":
         main += '<section class="section"><div class="wrap prose"><h2>지역별 작업 사례와 견적</h2><p>서울 25개 자치구별 안내와 경기·인천의 방문 가능 지역은 기존 지역 목록에서 확인하세요. 지역의 실제 현장 사진은 각 지역별 페이지에서 확인할 수 있습니다.</p><p>' + gs_links(path, [(f"local/{slug}.html#gs-local-examples",CL.REGION[slug]["name"]) for slug in REGION_PLAN]) + '</p></div></section>'
-    if any(t in main for t in ('id="gs-quote-plan"', 'id="gs-service-plan"', 'id="gs-local-examples"')) or path == WAREHOUSE_PATH:
+    if any(t in main for t in ('id="gs-quote-plan"', 'id="gs-service-plan"', 'id="gs-local-examples"')) or path in (WAREHOUSE_PATH, CLINIC_PATH):
         for node in ld:
             if node.get("@type") == "Service":
                 node.setdefault("availableChannel", {"@type":"ServiceChannel","serviceUrl":B["kakao_chat"],"servicePhone":{"@type":"ContactPoint","telephone":B["phone_intl"],"contactType":"customer service"}})
@@ -1122,6 +1126,71 @@ def build_warehouse_clearout():
          crumbs=[("services/index.html","서비스"),("services/business.html","사업장 폐기물"),(path,title)],
          ld=[{"@type":"Service","name":title,"description":desc,"serviceType":"창고 폐업·대량 폐기물 방문수거"},faq_ld(faqs)],
          og_photo=detail_pair(cases[0]),og_sub="운정·종로 실제 창고 정리 사례",images=[x["src"] for d in cases for x in DETAIL_PHOTOS[d["slug"]]],lead_thumb=False)
+
+
+def clinic_faqs():
+    return [
+      ("피부과 폐업 폐기물 중 가구와 가전도 수거 상담이 가능한가요?", "네. 대기실 소파·의자, 상담실 책상·수납장, 직원 휴게실의 일반 냉장고·전자레인지 등 오염되지 않은 일반 집기의 사진과 수량을 보내 주시면 수거 범위를 확인합니다. 시술 장비나 의료폐기물은 별도 대상입니다."),
+      ("정형외과 폐업 시 접수대나 대기실 의자를 한꺼번에 정리할 수 있나요?", "일반 가구의 고정 여부와 수량, 통로를 확인해 견적을 안내합니다. 고정 시설 철거는 별도 상담이며 치료기기·의료용 침대 등은 일반 집기 수거로 안내하지 않습니다."),
+      ("치과·한의원·내과에서 쓰던 일반 가구와 가전도 정리할 수 있나요?", "네. 접수·대기실 의자와 소파, 상담실 책상·수납장, 직원 공간의 일반 생활가전 등 오염되지 않은 집기 사진을 보내 주세요. 의료용 장비, 약품 및 의료폐기물은 이 수거 안내에 포함되지 않습니다."),
+      ("폐업하지 않고 병원에서 쓰던 냉장고와 소파만 버릴 수도 있나요?", "네. 폐업뿐 아니라 이전, 리뉴얼, 노후 가구·가전 교체 등 소량 수거도 상담할 수 있습니다. 일반 사용 제품인지, 임대품인지와 상태를 확인합니다. 기본 배차비는 10만원부터입니다."),
+      ("병원 의료폐기물도 함께 수거해 주시나요?", "아니요. 강산자원의 이 안내는 오염되지 않은 일반 가구·가전 등 수거 가능 품목에 한합니다. 주사침·혈액이나 체액에 오염된 물품·의료폐기물·약품·의료용 냉장고와 특수 의료장비 등은 일반 짐에 섞지 말고 적절한 별도 처리 방법을 확인해 주세요."),
+      ("병원 폐업 가구·가전 수거 비용은 얼마인가요?", f"기본 배차비는 {C.PRICE['base']}이며 1톤 트럭 한 대 분량 {C.PRICE['ton1']}는 참고 기준입니다. 수량·크기·분해·층수·엘리베이터·차량 접근 조건에 따라 견적이 달라집니다. 확정한 일반 물품의 운반비와 처리비를 포함해 안내합니다."),
+      ("병원 영업 종료 후나 휴진일에 수거할 수 있나요?", "상담은 24시간이며 작업은 100% 예약제입니다. 진료 종료 후 야간이나 휴진일·주말·공휴일도 일정과 건물 출입·배차 조건이 맞으면 예약할 수 있습니다. 당일은 예약 여유 여부에 따라 조율합니다."),
+      ("진료기록이 있는 서류나 컴퓨터도 수거 대상인가요?", "환자정보가 있는 서류·저장장치 및 임대 물품은 먼저 분리해 안전하게 처리해 주세요. 정보 삭제나 의료기록 폐기는 이 서비스의 범위가 아닙니다. 사진에 환자 이름이나 진료기록이 나오지 않도록 유의해 주세요."),
+    ]
+
+
+def build_clinic_clearout():
+    path = CLINIC_PATH
+    title = "병원 폐업 가구·가전 폐기물 수거"
+    desc = "서울·경기·인천 피부과·정형외과·치과·한의원·내과 폐업·이전·교체 시 일반 가구·가전 방문수거. 의료폐기물·의료장비 제외."
+    faqs = clinic_faqs()
+    case_slugs = ("yeouido-office-closure-same-day-desk-chair-fridge", "gangnam-station-office-conference-table-removal")
+    main = f"""<section class="section" id="gs-clinic"><div class="wrap split"><article class="prose">
+    <div class="note"><h2>병원에서 버리기 힘든 일반 가구와 가전</h2>
+      <p>피부과·정형외과·치과·한의원·내과 등 병원과 의원에서 폐업·이전 또는 내부 리뉴얼로 일반 가구와 가전 폐기물 수거를 문의하실 수 있습니다. <strong>의료폐기물이 아닌, 오염되지 않은 수거 가능 일반 집기에 한합니다.</strong></p>
+      <ul class="checklist"><li>대기실 소파·대기 의자·테이블</li><li>접수·상담실 책상, 의자, 이동식 수납장·캐비닛</li><li>직원 휴게실의 일반 냉장고·전자레인지·생활가전</li><li>오염되지 않은 일반 사무용 집기 및 포장재</li></ul>{gs_cta()}</div>
+    <p>{gs_links(path,[(CLINIC_PATH+"#dermatology","피부과 폐업 폐기물"),(CLINIC_PATH+"#orthopedic","정형외과 폐업 폐기물"),(CLINIC_PATH+"#dental","치과 폐업 폐기물"),(CLINIC_PATH+"#korean-medicine","한의원 폐업 폐기물"),(CLINIC_PATH+"#internal-medicine","내과 폐업 폐기물"),(CLINIC_PATH+"#clinic-replacement","병원 가구·가전 교체"),(CLINIC_PATH+"#clinic-scope","수거 가능 범위"),(CLINIC_PATH+"#clinic-quote","비용·예약")])}</p>
+    <h2 id="dermatology">피부과 폐업 폐기물 수거</h2>
+    <p>폐업이나 인테리어 변경으로 대기실·상담실·직원 공간을 비울 때는 소파, 안내 테이블, 사무용 책상, 수납장, 일반 생활가전을 공간별로 구분해 주세요. 시술실 집기는 의료용 여부와 오염 여부를 먼저 확인해야 하며 레이저·시술 장비 등 의료기기는 일반 가구 수거 대상이 아닙니다.</p>
+    <h2 id="orthopedic">정형외과 폐업 폐기물 수거</h2>
+    <p>접수·대기 공간의 대형 소파와 의자, 일반 책상·캐비닛, 직원 휴게 공간의 가전을 정리할 때 수량과 고정 여부를 알려 주세요. 대형 일반 가구는 출입문과 엘리베이터 크기에 따라 분해·반출을 상담합니다. 치료기기, 의료용 침대 등은 별도 전문 처리 범위를 확인해 주세요.</p>
+    <h2 id="dental">치과 폐업 폐기물 수거</h2>
+    <p>치과 대기실 소파·의자, 상담 공간의 책상·수납장, 직원 공간의 일반 냉장고와 생활가전 등 이동식 일반 집기를 정리할 때 사진을 보내 주세요. 치과 유닛체어, 엑스레이 장비, 진료용 기구와 오염된 물품은 일반 가구와 구분하고 별도 처리 방법을 확인해 주세요.</p>
+    <h2 id="korean-medicine">한의원 폐업 폐기물 수거</h2>
+    <p>한의원 이전이나 내부 리뉴얼 시 대기 의자, 상담실 일반 책상, 이동식 수납장과 직원 휴게실 가전을 정리할 수 있습니다. 침, 약품·한약재 및 의료용 치료 장비는 일반 집기로 안내하지 않습니다. 고정 선반은 해체 조건을 별도로 협의합니다.</p>
+    <h2 id="internal-medicine">내과 폐업 폐기물 수거</h2>
+    <p>내과 대기실 의자와 소파, 접수·사무 공간의 일반 캐비닛과 책상, 직원용 전자레인지·냉장고 등을 교체하거나 정리할 때 수거 가능 여부를 상담합니다. 검체 보관 냉장고, 주사침·검사 장비와 의료폐기물은 일반 생활가전과 별도로 구분해 주세요.</p>
+    <h2 id="clinic-replacement">병원 폐업이 아니어도 가구·가전 교체 수거 상담</h2>
+    <ul class="checklist"><li>의원 이전 또는 확장으로 더 이상 사용하지 않는 가구 정리</li><li>대기실·접수 공간 리뉴얼 전에 기존 가구 수거</li><li>휴게실 냉장고, 전자레인지, 일반 생활가전 교체</li><li>업무 공간 정리로 남은 책상·의자·수납장 수거</li></ul>
+    <h2 id="clinic-scope">일반 집기와 의료폐기물은 구분해 주세요</h2>
+    <div class="table-wrap"><table><thead><tr><th scope="col">구분</th><th scope="col">품목·조건</th></tr></thead><tbody>
+      <tr><th scope="row">수거 상담 대상</th><td>오염되지 않은 일반 가구, 대기실·상담실 집기, 생활용 가전과 일반 포장재. 수량·재질·설치 상태 확인 후 안내합니다.</td></tr>
+      <tr><th scope="row">별도 처리 대상</th><td>주사침, 혈액·체액에 오염된 물품, 의료폐기물, 약품, 검체, 의료용 냉장고, 치료·시술·검사 등 특수 의료장비.</td></tr>
+      <tr><th scope="row">사전에 분리할 것</th><td>환자정보가 담긴 진료기록과 저장 장치, 임대·렌탈 장비, 의료용 여부가 불분명한 물품, 고정 시설. 관련 별도 처리 및 계약 범위를 먼저 확인해 주세요.</td></tr>
+    </tbody></table></div>
+    <p>강산자원은 이 페이지에서 의료폐기물 자체의 처리나 의료기기 폐기를 안내하지 않습니다. <a href="https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1031022121" target="_blank" rel="noopener">폐기물관리법상 의료폐기물의 구분</a>을 확인하고 별도 대상은 적절한 처리 방법을 알아보세요.</p>
+    <h2 id="clinic-quote">병원 가구·가전 수거 비용과 예약</h2>
+    <p><strong>기본 배차비 {e(C.PRICE['base'])}</strong> · 1톤 트럭 한 대 분량 {e(C.PRICE['ton1'])}는 참고 기준입니다. 개별 품목의 고정 단가가 아닙니다.</p>
+    <dl class="facts"><dt>수량·크기</dt><dd>공간별 물품 수량, 큰 가구와 가전의 크기, 여러 층에 있는지 여부</dd>
+    <dt>분해·반출</dt><dd>고정 여부, 엘리베이터 크기, 계단 폭과 건물의 출입 가능 시간</dd>
+    <dt>비용 범위</dt><dd>합의한 일반 물품의 운반비와 폐기물 처리비 포함. 추가 물량·다른 현장 조건 등 비용이 달라지는 사항은 작업 전 협의합니다.</dd>
+    <dt>예약</dt><dd>상담 24시간, 100% 예약제. 진료 종료 후·휴진일·주말·야간은 예약 및 현장 조건 확인.</dd></dl>
+    <h2>사진으로 견적받기</h2><ol class="plain-steps"><li>수거할 일반 물품의 전체 사진과 각 대형 물품의 사진을 준비합니다. 환자 개인정보는 사진에서 제외해 주세요.</li><li>동네(동까지), 층수, 엘리베이터 유무, 희망 일정과 차량 상차 위치를 알려 주세요.</li><li>수거 가능한 물품과 작업 범위를 확인하고 무료 견적을 받습니다. 필요하면 방문 견적을 상담합니다.</li><li>건물의 반출 가능 시간을 확인해 예약한 날짜에 작업합니다.</li></ol>
+    {gs_cta()}
+    <h2>일반 가구·가전 반출 관련 실제 작업 사례</h2>
+    <p>병원 현장 사진이 아니라, 일반 책상·의자·냉장고 및 대형 가구 수거 방식과 반출 조건을 참고할 수 있는 실제 사무실 작업 사례입니다.</p>
+    {gs_case_list(path,case_slugs)}
+    <h2 id="clinic-faq">병원·의원 수거 자주 묻는 질문</h2>{faq_html(faqs,open_first=True)}
+    <h2>관련 수거 안내</h2>{link_cards(path,[("services/office.html","사무실 집기 수거","일반 업무 공간과 책상·의자"),("services/appliances.html","폐가전 방문수거","일반 냉장고·생활가전"),("items/office-furniture.html","책상·의자·캐비닛 비용","품목별 수량·반출 조건"),("items/sofa.html","소파 방문수거","대기실 소파의 크기와 반출 동선"),("price.html","수거 비용 안내","기본 배차비와 차량 분량별 안내"),("guide/business-invoice.html","사업장 비용 증빙","세금계산서 발행 상담"),("local/index.html","서울·경기·인천 지역별 안내","지역별 방문수거 사례")])}
+    </article><aside class="aside">{cta_card()}</aside></div></section>"""
+    page(path,title,desc,main,head(title,"피부과·정형외과·치과·한의원·내과 이전, 폐업, 일반 가구·가전 교체 · 사진 무료견적"),
+         crumbs=[("services/index.html","서비스"),("services/office.html","사무실 집기 수거"),(path,title)],
+         ld=[{"@type":"Service","name":title,"description":desc,"serviceType":"병원·의원 일반 가구와 생활가전 방문수거"},faq_ld(faqs)],
+         head_title="병원 폐기물 수거·피부과·정형외과 폐업 가구·가전",
+         og_photo=os.path.join(DIST,"images","char","gangsani-desk.png"),og_sub="병원 일반 집기·가전 수거 상담",lead_thumb=False)
+
 
 
 def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title=None,
@@ -5070,6 +5139,7 @@ def build_text_files():
 - [장롱 수거]({url('items/wardrobe.html')}) · [소파 수거]({url('items/sofa.html')}) · [매트리스 한 장]({url('items/mattress.html')})
 - [인테리어 후 잔재 수거]({url('services/business.html')}#interior-leftovers) · [사무실 폐업 책상·의자 수거]({url('services/office.html')}#office-closure)
 - [창고 폐업·대량 폐기물 방문수거]({url(WAREHOUSE_PATH)}): 운정·종로 실제 창고 사례, 품목 및 수거 범위, 물량·차량·반출 조건에 따른 무료견적.
+- [병원·의원 폐업 가구·가전 수거]({url(CLINIC_PATH)}): 피부과·정형외과·치과·한의원·내과 폐업·이전·리뉴얼 및 일반 가구·가전 교체, 오염되지 않은 일반 집기만 수거 상담. 의료폐기물·약품·특수 의료장비 제외.
 - [품목별 비용 비교]({url('price.html')}#gs-cost-comparison): 소파·안마의자·장롱·매트리스·냉장고·운동기구. 안마의자 방문수거·처리는 {MASSAGE_CHAIR_MIN}, 다른 품목은 기본 배차비와 개별 견적 기준.
 - [현장 조건별 실제 사례]({url('cases/index.html')}#gs-scenarios): 계단·좁은 통로·현장 분해·당일·비대면·주말·공휴일·야간·집 전체·창고 정리.
 
@@ -5109,6 +5179,7 @@ def build_text_files():
         out.append("\n" + "\n".join(f"Q. {q}\nA. {a}" for q, a in g["faqs"]))
         out.append("\n" + "\n".join(url(t) for t in g["cases"]))
     out.append("\n---\n# 서비스 상세\n")
+    out.append("\n## 병원·의원 폐업 가구·가전 수거\n" + url(CLINIC_PATH) + "\n" + "\n".join(f"Q. {q}\nA. {a}" for q,a in clinic_faqs()) + "\n")
     for s in SERVICES:
         out.append(f"\n## {s['name']}\n{s['short']}\n\n" + "\n\n".join(s["intro"]) + "\n\n처리 품목: " + ", ".join(s["items"]) + "\n이럴 때: " + " / ".join(s["situations"]))
         out.append("\n" + "\n".join(f"- {t}: {d}" for t, d in s["notes"]))
@@ -5219,6 +5290,7 @@ if __name__ == "__main__":
     build_home()
     build_services()
     build_warehouse_clearout()
+    build_clinic_clearout()
     build_items()
     build_cases()
     build_case_details()
