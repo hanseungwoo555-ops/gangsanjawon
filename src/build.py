@@ -429,12 +429,16 @@ def bright_cases():
 
 THUMB_BG, THUMB_Y, THUMB_K = "#fffdf3", "#f6c945", "#15211b"
 THUMB_LOG = []
-THUMB_REV = "-r2"  # new image URL for search recrawl; page URLs and previous image URLs remain valid
+THUMB_REV = "-r2"  # stable image URLs for unchanged artwork
+# Only changed service artwork gets a new URL. Keep both older spellings valid.
+SERVICE_PAIR_REFRESH = {"emigration", "stair-carry", "studio-moveout", "academy-clearout"}
+THUMB_ASSETS = {}
 
 
 def revised_image(path):
     stem, ext = os.path.splitext(path)
-    return stem + THUMB_REV + ext
+    rev = "-r3" if os.path.basename(stem) in {"services-" + k for k in SERVICE_PAIR_REFRESH} else THUMB_REV
+    return stem + rev + ext
 
 
 def thumb_publish(im, path, **options):
@@ -443,7 +447,13 @@ def thumb_publish(im, path, **options):
     dest = os.path.join(DIST, new_path)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     im.save(dest, **options)
-    shutil.copyfile(dest, os.path.join(DIST, path))
+    aliases = [path]
+    if new_path != os.path.splitext(path)[0] + THUMB_REV + os.path.splitext(path)[1]:
+        stem, ext = os.path.splitext(path)
+        aliases.append(stem + THUMB_REV + ext)
+    for alias in aliases:
+        shutil.copyfile(dest, os.path.join(DIST, alias))
+    THUMB_ASSETS[new_path] = (im.size, aliases)
     return new_path
 
 
@@ -2989,9 +2999,16 @@ def build_services():
 {f'<section class="section"><div class="wrap"><div class="section-head"><h2>함께 읽으면 좋은 글</h2></div>{link_cards(p, [(f"guide/{g['slug']}.html", g["title"], g["desc"]) for g in guides])}</div></section>' if guides else ''}
 """
         featured_photo = None
+        featured_pair = None
         if featured:
             lead = featured[0]
             featured_photo = DETAIL_PHOTOS[lead["slug"]][lead.get("cover", (0, 0))[0]]["src"]
+            if s["slug"] in SERVICE_PAIR_REFRESH:
+                candidate = detail_pair(lead)
+                if candidate[2] == ("작업 전", "작업 후") and all(os.path.isfile(x) for x in candidate[:2]):
+                    featured_pair = candidate
+        if s["slug"] in SERVICE_PAIR_REFRESH and not featured_pair:
+            raise ValueError(f"Missing verified service before/after pair: {s['slug']}")
         photos = case_imgs(cs) or ([featured_photo] if featured_photo else [])
         desc = f"{s['name']}, 30년 경력 강산자원. {SVC_SUB[s['slug']]}. 서울·경기·인천 출동, 사진 무료 견적 010-6338-4016"
         ld = [{"@type": "Service", "name": s["name"], "serviceType": s["name"], "description": s["short"] + " " + " ".join(s["intro"]),
@@ -3001,7 +3018,7 @@ def build_services():
                "offers": {"@type": "Offer", "description": "현장 사진을 보고 견적 안내 (견적은 무료, 작업 비용은 견적으로 안내)"}}, faq_ld(faqs)]
         page(p, s["name"], desc, main, head(s["name"], s["short"], "서비스"),
              crumbs=[("services/index.html", "서비스"), (p, s["name"])], ld=ld,
-             og_photo=case_photo(cs[0]["id"]) if cs else featured_photo, og_sub=SVC_SUB[s["slug"]] + " · 사진 무료 견적",
+             og_photo=featured_pair or (case_photo(cs[0]["id"]) if cs else featured_photo), og_sub=SVC_SUB[s["slug"]] + " · 사진 무료 견적",
              images=photos, head_title=SVC_TITLE.get(s["slug"]))
 
 
@@ -5251,6 +5268,85 @@ def copy_static():
         shutil.copy(src, os.path.join(DIST, "images", "insta", code + ".jpg"))
 
 
+def verify_thumbnail_assets():
+    """Every published artwork and its previous URLs must agree with the generated template.
+    Audit metadata, image sitemap, and any displayed thumbnail, without replacing field photos."""
+    import xml.etree.ElementTree as ET
+    from urllib.parse import urlsplit, unquote
+    from pathlib import Path
+    root = Path(DIST)
+    problems = []
+    checked = set()
+    alias_count = 0
+    bodies = 0
+    low_detail = []
+    def same_color(a, b, tolerance=25):
+        return max(abs(x-y) for x, y in zip(a,b)) <= tolerance
+    for path, (size, aliases) in THUMB_ASSETS.items():
+        try:
+            current = root / path
+            with Image.open(current) as im:
+                im.load()
+                if im.size != size or current.stat().st_size <= 5000:
+                    problems.append((path, "dimensions or file size", im.size))
+                rgb = im.convert("RGB")
+                # All branded artwork uses the same horizontal gold line and cream
+                # title field. A green mascot background is not a legacy layout.
+                stripe_y = 366 if size == (1200,630) else 596 if size == (1000,1000) else 606
+                if not same_color(rgb.getpixel((8,stripe_y)), (246,201,69)):
+                    problems.append((path, "gold divider missing"))
+                if not same_color(rgb.getpixel((8,stripe_y+24)), (255,253,243)):
+                    problems.append((path, "cream title field missing"))
+                top = rgb.crop((0,0,size[0],stripe_y-8)).resize((64,32))
+                if max(ImageStat.Stat(top).stddev) < 3:
+                    low_detail.append(path)
+            data = current.read_bytes()
+            for alias in aliases:
+                if (root / alias).read_bytes() != data:
+                    problems.append((alias, "legacy image differs"))
+                alias_count += 1
+            checked.add(path)
+        except (OSError, ValueError) as exc:
+            problems.append((path, str(exc)))
+    sitemap = ET.parse(root / "sitemap.xml")
+    sitemap_entries = {node.find("{*}loc").text: {x.text for x in node.findall("{*}image/{*}loc")} for node in sitemap.getroot()}
+    for path, _, _, imgs, indexed in PAGES:
+        h = (root / path).read_text(encoding="utf-8")
+        expected = [url(i) for i in imgs[:2]]
+        og = re.findall(r'<meta property="og:image" content="([^"]+)"', h)
+        if og != expected or not all(i in checked for i in imgs[:2]):
+            problems.append((path, "OG reference mismatch"))
+        if f'<meta name="thumbnail" content="{expected[1]}">' not in h or f'"primaryImageOfPage":{{"@type":"ImageObject","url":"{expected[1]}"' not in h:
+            problems.append((path, "square thumbnail reference mismatch"))
+        if indexed and not set(expected).issubset(sitemap_entries.get(url(path), set())):
+            problems.append((path, "image sitemap reference mismatch"))
+        for src in re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', h):
+            parsed = urlsplit(urljoin(url(path), src))
+            if parsed.netloc != urlsplit(url("index.html")).netloc:
+                continue
+            target = unquote(parsed.path.lstrip("/"))
+            if target.startswith(("images/thumb/","images/og/","images/place-cards/")):
+                bodies += 1
+                if not (root / target).is_file():
+                    problems.append((path, "missing displayed thumbnail", target))
+        if path in {"services/" + k + ".html" for k in SERVICE_PAIR_REFRESH}:
+            if 'class="lead-thumb"' not in h or imgs[1].replace(".jpg",".webp") not in h:
+                problems.append((path, "verified before/after lead not displayed"))
+            body = os.path.splitext(imgs[1])[0] + ".webp"
+            if not (root / body).is_file():
+                problems.append((path, "body WebP missing"))
+            else:
+                for alias in THUMB_ASSETS[imgs[1]][1]:
+                    aw = root / (os.path.splitext(alias)[0] + ".webp")
+                    if not aw.is_file() or aw.read_bytes() != (root / body).read_bytes():
+                        problems.append((path, "legacy body WebP missing or different", str(aw)))
+    if problems:
+        raise ValueError(f"Thumbnail audit failed ({len(problems)}): {problems[:15]}")
+    print(f"Thumbnail audit: {len(PAGES)} pages, {len(sitemap_entries)} indexable, {len(checked)} generated OG/square/promo images, {alias_count} previous image aliases, {bodies} displayed thumbnails; 0 structural/asset errors; {len(low_detail)} low-detail top panels")
+    if low_detail:
+        print(f"Thumbnail low-detail review: {low_detail[:20]}")
+
+
 if __name__ == "__main__":
     if "--offline" not in sys.argv:
         import sync
@@ -5329,11 +5425,17 @@ if __name__ == "__main__":
         json.dump(dict(sorted(LASTMOD.items())), f, ensure_ascii=False, indent=0)
     import webp
     webp.run(DIST)  # 페이지에 보이는 사진은 가벼운 WebP로 (공유 섬네일·구조화 데이터는 JPG 유지)
-    # Retain previous WebP URLs for body thumbnails already collected by search engines.
-    for name in os.listdir(os.path.join(DIST, "images", "thumb")):
-        if name.endswith(THUMB_REV + ".webp"):
-            directory = os.path.join(DIST, "images", "thumb")
-            shutil.copyfile(os.path.join(directory, name), os.path.join(directory, name.replace(THUMB_REV + ".webp", ".webp")))
+    # Preserve all previous body-thumbnail URLs, including r2 for refreshed service art.
+    for name, (_, aliases) in THUMB_ASSETS.items():
+        if not name.startswith("images/thumb/"):
+            continue
+        body_path = os.path.splitext(name)[0] + ".webp"
+        body_file = os.path.join(DIST, body_path)
+        if os.path.isfile(body_file):
+            for alias in aliases:
+                alias_webp = os.path.join(DIST, os.path.splitext(alias)[0] + ".webp")
+                shutil.copyfile(body_file, alias_webp)
+    verify_thumbnail_assets()
     n_idx = sum(1 for p in PAGES if p[4])
     print(f"{len(PAGES)} pages ({n_idx} indexable, {len(CASES)} cases, {len(BLOG)} blog posts, {len(INSTA)} instagram) -> {DIST}")
 
