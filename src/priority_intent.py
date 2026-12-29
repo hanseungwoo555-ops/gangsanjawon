@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 """Frequently requested pickup situations. Public copy based on confirmed operating terms."""
 import content as C
+import service_policy as SP
+import field_cases as FC
+
+SP.apply(C, FC)
 
 PRICE = "price.html#one-ton-cost"
 SAME_DAY = "guide/same-day-pickup.html"
@@ -16,13 +20,13 @@ SOFA_CASE = "cases/detail/apartment-white-leather-corner-sofa.html"
 MASSAGE_CASE = "cases/detail/eunpyeong-sinsa-massage-chair-disassembly-pickup.html"
 
 LINKS = (
-    (PRICE, "폐기물 수거 1톤 비용", f"1톤 트럭 한 대 분량 {C.PRICE['ton1']} · 운반비·처리비 포함 기준"),
+    (PRICE, "폐기물 수거 1톤 비용", f"1톤 트럭 한 대 분량 {C.PRICE['ton1']} · 필요 해체·운반·폐기물 처리비 포함 총견적"),
     (SAME_DAY, "오늘 급한 폐기물 당일 수거", "오늘 안에 비워야 하는 집·사무실·매장, 배차와 반출 가능 시간 확인"),
     (NIGHT, "24시간 상담·새벽·야간 수거", "퇴근 후, 밤 9시·자정 이후, 오전 7시·주말 등 희망 시간 예약"),
     ("items/sofa.html", "소파·안마의자 방문수거 비용", "기본 배차비와 안마의자 별도 시작가, 분해·계단 반출 조건"),
     (REMOTE, "비대면 폐기물 방문수거", "현장에 없어도 수거 목록·출입 권한·완료 사진을 사전 협의"),
     ("items/plants.html", "개업 화분·화환 수거", "죽은 화분·흙·화환 받침대, 사무실·매장 방문수거"),
-    (INVOICE, "세금계산서 발행 가능 여부", "사업장 비용 증빙이 필요할 때 발행 일정과 견적 확인"),
+    (INVOICE, "세금계산서 발행 가능 여부", "현금·계좌이체, 카드 결제 불가 · 세금계산서 발행 가능"),
     ("local/index.html", "구·동별 폐기물 방문수거", "서울·경기·인천 지역별 안내와 실제 작업사진"),
     ("services/office.html", "사무실 야간 폐업 정리", "업무 종료 뒤 책상·의자·캐비닛·박스 수거 예약"),
     ("services/store.html", "식당·카페 야간 폐업 정리", "영업 종료 후 집기 수거와 고정 시설 철거 범위 구분"),
@@ -85,12 +89,14 @@ GUIDES = (
                ("수거가 완료되면 어떻게 확인하나요?", "합의한 작업 범위를 마친 후 작업 전후 사진을 보내 드립니다.")),
          cases=("cases/detail/gangnam-samseong-contactless-moving-waste-2-truckloads.html",), related=("estimate.html","services/moving.html","services/emigration.html","services/estate.html",PRICE,NIGHT)),
     dict(path=INVOICE, title="세금계산서 발행 가능한 폐기물 방문수거·사업장 견적",
-         desc="사무실·식당·카페·매장 폐기물 방문수거 세금계산서 발행 상담. 홍대 사무실 실제 발행 사례와 견적 확인 사항.",
-         answer="사업장 폐기물 수거 비용에 대한 세금계산서 발행이 필요하다면 강산자원에 견적을 요청할 때 말씀해 주세요. 서울 마포구 홍대 사무실 개업 화분 당일 수거에서 고객 요청에 따라 실제로 세금계산서를 발행했습니다. 발행에 필요한 정보, 공급가액·부가세 포함 여부와 발행 시점은 예약 전에 확인해 주세요.",
+         desc="사무실·식당·카페·매장·대학교 연구실 방문수거 세금계산서 발행 가능. 현금·계좌이체, 카드 결제 불가. 홍대 사무실 실제 발행 사례.",
+         answer=SP.PAYMENT_DOCUMENT_FAQ[1] + " 서울 마포구 홍대 사무실 개업 화분 당일 수거에서 고객 요청에 따라 실제로 세금계산서를 발행했습니다.",
          sections=(
              ("사업장 비용 증빙이 필요한 수거", (
                  "사무실 이전·폐업 시 책상·의자·캐비닛·박스, 식당·카페 폐업 시 테이블·의자·잔여 집기, 개업 후 죽은 화분이나 행사 화환의 방문수거를 상담할 수 있습니다.",
                  "기존 집기만 반출하는 작업인지 고정 시설 철거 또는 원상복구가 필요한지도 미리 구분해 주세요. 수거비와 별도 작업비는 사진 및 현장 조건으로 확인합니다.",
+                 SP.TOTAL_QUOTE_FAQ[1],
+                 SP.RESEARCH_PICKUP_FAQ[1],
              )),
              ("견적 전에 확인할 항목", (
                  "업체명, 수거할 품목과 수량, 건물의 층수·엘리베이터, 작업 희망일, 세금계산서 발행 필요 여부를 알려 주세요.",
@@ -99,8 +105,8 @@ GUIDES = (
          ),
          faqs=(("화분 몇 개만 수거해도 세금계산서 발행을 상담할 수 있나요?", "네. 홍대 사무실에서 개업 화분 3개를 수거하면서 요청받은 세금계산서를 발행한 실제 기록이 있습니다. 발행 조건은 견적 요청 시 확인해 주세요."),
                ("견적 금액에는 부가세가 포함되어 있나요?", "사업장 견적 시 공급가액과 부가세 포함 여부를 확인해 주세요. 작업 범위, 수량, 현장 조건을 확인해 최종 금액을 안내합니다."),
-               ("사무실·식당 영업 종료 후 작업도 예약하나요?", "업무·영업 종료 후 야간 방문을 상담할 수 있으며, 배차와 출입·반출 가능 시간을 확인해 예약합니다.")),
-         cases=(HONGDAE,), related=("services/office.html","services/store.html","items/plants.html",NIGHT,PRICE)),
+               ("사무실·식당 영업 종료 후 작업도 예약하나요?", "업무·영업 종료 후 야간 방문을 상담할 수 있으며, 배차와 출입·반출 가능 시간을 확인해 예약합니다."), *SP.INQUIRY_POLICY_FAQS, SP.RESEARCH_PICKUP_FAQ),
+         cases=(HONGDAE,), related=("services/office.html","services/store.html","items/plants.html","items/pallet-wood.html",NIGHT,PRICE)),
 )
 # Existing canonical pages get specific supporting answers and links rather than duplicate pages.
 CONTEXT = {
@@ -146,3 +152,25 @@ LABELS.update({
     SOFA_CASE: "목동 대형 코너 소파 수거",
     MASSAGE_CASE: "신사동 안마의자 분해 수거",
 })
+
+# Public policy answers on the existing canonical pages, without new landing-page duplication.
+_PUBLIC_POLICY_SUMMARY = "강산자원은 합의한 수거 물품의 필요한 해체·분해 비용, 운반비, 폐기물 처리비를 포함한 총비용을 견적으로 안내합니다. 직접 방문수거하며, 현금·계좌이체로 결제할 수 있습니다. 카드 결제는 불가능하고 세금계산서 발행은 가능합니다. 부가세 포함 여부와 발행 시점은 견적 때 확인해 주세요."
+def _add_policy_context(path, new_title, copy, links):
+    if path in CONTEXT:
+        title, old_copy, old_links = CONTEXT[path]
+        CONTEXT[path] = (title, old_copy + " " + copy, tuple(dict.fromkeys((*old_links, *links))))
+    else:
+        CONTEXT[path] = (new_title, copy, links)
+
+_add_policy_context("price.html", "해체·운반·폐기 포함 총견적 및 결제", SP.TOTAL_QUOTE_FAQ[1] + " " + SP.PAYMENT_DOCUMENT_FAQ[1], (INVOICE,"estimate.html"))
+_add_policy_context("estimate.html", "방문수거 견적과 결제 방법", _PUBLIC_POLICY_SUMMARY, (INVOICE, "price.html"))
+for _path in ("services/office.html", "services/business.html"):
+    _add_policy_context(_path, "기업·대학 연구실 방문수거 및 비용 증빙", SP.RESEARCH_PICKUP_FAQ[1] + " " + _PUBLIC_POLICY_SUMMARY, ("items/pallet-wood.html", INVOICE, "price.html"))
+for _path in ("services/academy-clearout.html", "services/store.html", "services/warehouse-clearout.html", "services/clinic-clearout.html", "services/household.html", "services/stair-carry.html"):
+    _add_policy_context(_path, "방문수거 총비용·결제 안내", _PUBLIC_POLICY_SUMMARY, (INVOICE, "price.html"))
+_add_policy_context("items/pallet-wood.html", "대학·연구실 대형 목재 포장박스·나무 팔레트 방문수거", SP.RESEARCH_PICKUP_FAQ[1] + " " + _PUBLIC_POLICY_SUMMARY, (INVOICE,"price.html","services/business.html"))
+_add_policy_context("items/office-furniture.html", "사업장 방문수거 총견적·세금계산서", _PUBLIC_POLICY_SUMMARY, (INVOICE,"price.html"))
+_add_policy_context("about.html", "결제 방법과 세금계산서", SP.PAYMENT_DOCUMENT_FAQ[1], (INVOICE,"price.html"))
+_add_policy_context("contact.html", "방문수거와 결제 방법", SP.VISIT_PICKUP_FAQ[1] + " " + SP.PAYMENT_DOCUMENT_FAQ[1], (INVOICE,"estimate.html"))
+
+LABELS.update({"price.html": "폐기물 수거 총비용 및 견적 기준", "items/pallet-wood.html": "목재 포장박스·나무 팔레트 수거 안내"})
