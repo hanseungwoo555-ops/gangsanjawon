@@ -429,15 +429,18 @@ def bright_cases():
 
 THUMB_BG, THUMB_Y, THUMB_K = "#fffdf3", "#f6c945", "#15211b"
 THUMB_LOG = []
-THUMB_REV = "-r2"  # stable image URLs for unchanged artwork
-# Only changed service artwork gets a new URL. Keep both older spellings valid.
+THUMB_REV = "-r2"  # stable URLs for unchanged 1080px promotion cards
+SEARCH_THUMB_REV = "-r4"  # all search/share artwork is now square
+SEARCH_THUMB_SIZE = 1080
+SEARCH_THUMB_PHOTO_HEIGHT = 637
+# Retain every previous search image URL, including the four r3 service cards.
 SERVICE_PAIR_REFRESH = {"emigration", "stair-carry", "studio-moveout", "academy-clearout"}
 THUMB_ASSETS = {}
 
 
 def revised_image(path):
     stem, ext = os.path.splitext(path)
-    rev = "-r3" if os.path.basename(stem) in {"services-" + k for k in SERVICE_PAIR_REFRESH} else THUMB_REV
+    rev = SEARCH_THUMB_REV if path.startswith(("images/og/", "images/thumb/")) else THUMB_REV
     return stem + rev + ext
 
 
@@ -447,10 +450,14 @@ def thumb_publish(im, path, **options):
     dest = os.path.join(DIST, new_path)
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     im.save(dest, **options)
+    stem, ext = os.path.splitext(path)
     aliases = [path]
-    if new_path != os.path.splitext(path)[0] + THUMB_REV + os.path.splitext(path)[1]:
-        stem, ext = os.path.splitext(path)
-        aliases.append(stem + THUMB_REV + ext)
+    for rev in (THUMB_REV, "-r3"):
+        if rev == "-r3" and os.path.basename(stem) not in {"services-" + k for k in SERVICE_PAIR_REFRESH}:
+            continue
+        alias = stem + rev + ext
+        if alias != new_path:
+            aliases.append(alias)
     for alias in aliases:
         shutil.copyfile(dest, os.path.join(DIST, alias))
     THUMB_ASSETS[new_path] = (im.size, aliases)
@@ -571,27 +578,26 @@ def _draw_card(im, pair, single, l1, kw, ph, text_w, badge_xs):
     _mixed(d, kw, W // 2, (top + bot) // 2, s2, THUMB_K)
 
 
-def make_og(key, title, sub, photo):
-    """1200x630 공유 이미지. 섬네일과 같은 모양(전후 사진 + 전/후 배지 + 노란 박스 키워드).
-    네이버 검색 결과는 가운데를 정사각형으로 잘라 보여주므로 배지와 글자는 가운데 630px 안에 둔다."""
-    out_rel = f"images/og/{key}.jpg"
+def _square_search_art(key, title, photo):
+    """공유 및 검색 대표 이미지는 동일한 1080×1080 원본과 템플릿으로 제작한다."""
     pair, single = resolve_thumbnail_photo(photo)
-    W, H = 1200, 630
-    im = Image.new("RGB", (W, H), THUMB_BG)
+    S = SEARCH_THUMB_SIZE
+    im = Image.new("RGB", (S, S), THUMB_BG)
     l1, kw = thumb_lines(key, title)
-    _draw_card(im, pair, single, l1, kw, 360, 600, (W // 2 - 300 + 12, W // 2 + 22))
-    return thumb_publish(im, out_rel, quality=86, optimize=True, progressive=True)
+    _draw_card(im, pair, single, l1, kw, SEARCH_THUMB_PHOTO_HEIGHT, S - 90, (24, S // 2 + 29))
+    return im
+
+
+def make_og(key, title, sub, photo):
+    """정사각형 공유 카드. 예전 가로형 주소도 동일한 정사각형 파일로 유지한다."""
+    return thumb_publish(_square_search_art(key, title, photo), f"images/og/{key}.jpg",
+                         quality=86, optimize=True, progressive=True)
 
 
 def make_thumb(key, title, photo):
     """정사각형 대표 썸네일. 한 장짜리 기록은 전후 표시 없는 동일 템플릿으로 생성한다."""
-    pair, single = resolve_thumbnail_photo(photo)
-    out_rel = f"images/thumb/{key}.jpg"
-    S = 1000
-    im = Image.new("RGB", (S, S), THUMB_BG)
-    l1, kw = thumb_lines(key, title)
-    _draw_card(im, pair, single, l1, kw, 590, S - 90, (24, S // 2 + 29))
-    return thumb_publish(im, out_rel, quality=86, optimize=True, progressive=True)
+    return thumb_publish(_square_search_art(key, title, photo), f"images/thumb/{key}.jpg",
+                         quality=86, optimize=True, progressive=True)
 
 
 def case_photo(cid, side="after"):
@@ -1220,14 +1226,14 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
         og_photo = case_photo(pool[int(hashlib.md5(path.encode()).hexdigest(), 16) % len(pool)]["id"], "after")
     og_rel = make_og(og_key, title if path != "index.html" else "버리기 힘든 짐,\n한 번에 비워드립니다",
                      og_sub or desc[:70], og_photo or DEFAULT_PHOTO)
-    # Every generated page receives both sizes; preserve the prior body layout and
+    # Both public preview URLs use the same square artwork; preserve the prior body layout and
     # only insert a before/after figure on pages where one was already intended.
     thumb_rel = make_thumb(og_key, title if path != "index.html" else "버리기 힘든 짐, 한 번에", og_photo or DEFAULT_PHOTO)
     old_lead_eligible = (path.startswith(("services/", "items/", "cases/", "guide/", "column/", "local/"))
                          and not path.endswith("index.html") and (lead_thumb or not path.startswith("column/")))
     pair, _ = resolve_thumbnail_photo(og_photo or DEFAULT_PHOTO)
     if lead_thumb and old_lead_eligible and pair and '<article class="prose">' in main and path != "index.html" and "pair-gallery" not in main:
-        fig = (f'<figure class="lead-thumb"><img src="{rel(path, thumb_rel)}" alt="{e(title)} 작업 전후 사진 - 강산자원" width="1000" height="1000" decoding="async">'
+        fig = (f'<figure class="lead-thumb"><img src="{rel(path, thumb_rel)}" alt="{e(title)} 작업 전후 사진 - 강산자원" width="1080" height="1080" decoding="async">'
                f'<figcaption>{e(title)} 실제 작업 전과 후</figcaption></figure>')
         main = main.replace('<article class="prose">', '<article class="prose">' + fig, 1)
     if path in PLACE_CARDS:
@@ -1277,7 +1283,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
     graph = [business, website_ld(), {
         "@type": "WebPage", "@id": url(path), "url": url(path), "name": full_title,
         "description": desc, "inLanguage": "ko-KR", "dateModified": mod,
-        "primaryImageOfPage": {"@type": "ImageObject", "url": url(thumb_rel), "width": 1000, "height": 1000},
+        "primaryImageOfPage": {"@type": "ImageObject", "url": url(thumb_rel), "width": SEARCH_THUMB_SIZE, "height": SEARCH_THUMB_SIZE},
         "image": [url(og_rel)] + ([url(thumb_rel)] if thumb_rel else []),
         "isPartOf": {"@id": url("index.html") + "#website"},
         "about": {"@id": url("index.html") + "#business"},
@@ -1336,11 +1342,11 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(canonical_url)}">
 <meta property="og:image" content="{url(og_rel)}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="{SEARCH_THUMB_SIZE}">
+<meta property="og:image:height" content="{SEARCH_THUMB_SIZE}">
 <meta property="og:image:alt" content="{e(title)} {("관련 현장 사진" if not (isinstance(og_photo, str) and og_photo.endswith("/logo.png")) else "업체 안내")} - 강산자원">
-{f'<meta property="og:image" content="{url(thumb_rel)}"><meta property="og:image:width" content="1000"><meta property="og:image:height" content="1000">' if thumb_rel else ''}
-<meta name="twitter:card" content="summary_large_image">
+{f'<meta property="og:image" content="{url(thumb_rel)}"><meta property="og:image:width" content="{SEARCH_THUMB_SIZE}"><meta property="og:image:height" content="{SEARCH_THUMB_SIZE}">' if thumb_rel else ''}
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="{e(full_title)}">
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{url(og_rel)}">
@@ -2567,7 +2573,7 @@ def build_home():
     cases = "".join(case_card(p, c) for c in home_cases)
     feats = home_features()
     details = "".join(
-        f'<article class="feat"><a href="{l}" tabindex="-1" aria-hidden="true"><img src="{th}" alt="{e(t)}" width="1000" height="1000" decoding="async"{" loading=\"lazy\"" if i > 3 else ""}></a>'
+        f'<article class="feat"><a href="{l}" tabindex="-1" aria-hidden="true"><img src="{th}" alt="{e(t)}" width="1080" height="1080" decoding="async"{" loading=\"lazy\"" if i > 3 else ""}></a>'
         f'<h3><a href="{l}">{e(t)}</a></h3><p>{e(sub)}</p></article>' for i, (l, t, sub, th) in enumerate(feats))
     vehicles = "".join(f'<div class="vehicle"><b>{e(v["name"])}</b><p><strong>주요 작업</strong> {e(v["use"])}</p><p>{e(v["note"])}</p></div>' for v in C.VEHICLES)
     area_rows = "".join(f'<tr><th scope="row"><a href="areas/{k}.html">{e(a["full"])}</a></th><td>{e(", ".join(a["districts"]))}</td></tr>' for k, a in C.AREAS.items())
@@ -2575,7 +2581,7 @@ def build_home():
     videos = "".join(insta_card(p, v) for v in INSTA[:12])
     posts = ""  # 2026-11-10: 블로그 글 목록은 홈에 싣지 않음
     index_rows = "".join(
-        f'<li><a href="{l}"><img src="{th}" alt="" width="1000" height="1000" decoding="async" loading="lazy"><b>{e(t)}</b><span>{e(sub)}</span></a></li>'
+        f'<li><a href="{l}"><img src="{th}" alt="" width="1080" height="1080" decoding="async" loading="lazy"><b>{e(t)}</b><span>{e(sub)}</span></a></li>'
         for l, t, sub, th in feats)
     item_words = "".join(f'<li><a href="items/{i["slug"]}.html">{e(i["name"])}</a></li>' for i in ITEMS)
     svc_rows = "".join(
@@ -5279,6 +5285,7 @@ def verify_thumbnail_assets():
     checked = set()
     alias_count = 0
     bodies = 0
+    body_checked = set()
     low_detail = []
     def same_color(a, b, tolerance=25):
         return max(abs(x-y) for x, y in zip(a,b)) <= tolerance
@@ -5287,12 +5294,12 @@ def verify_thumbnail_assets():
             current = root / path
             with Image.open(current) as im:
                 im.load()
-                if im.size != size or current.stat().st_size <= 5000:
+                if im.size != (1080, 1080) or size != (1080, 1080) or current.stat().st_size <= 5000:
                     problems.append((path, "dimensions or file size", im.size))
                 rgb = im.convert("RGB")
                 # All branded artwork uses the same horizontal gold line and cream
                 # title field. A green mascot background is not a legacy layout.
-                stripe_y = 366 if size == (1200,630) else 596 if size == (1000,1000) else 606
+                stripe_y = 606 if path.startswith("images/place-cards/") else SEARCH_THUMB_PHOTO_HEIGHT + 6
                 if not same_color(rgb.getpixel((8,stripe_y)), (246,201,69)):
                     problems.append((path, "gold divider missing"))
                 if not same_color(rgb.getpixel((8,stripe_y+24)), (255,253,243)):
@@ -5316,6 +5323,11 @@ def verify_thumbnail_assets():
         og = re.findall(r'<meta property="og:image" content="([^"]+)"', h)
         if og != expected or not all(i in checked for i in imgs[:2]):
             problems.append((path, "OG reference mismatch"))
+        for dimension in ("width", "height"):
+            if re.findall(rf'<meta property="og:image:{dimension}" content="([^"]+)"', h) != [str(SEARCH_THUMB_SIZE)] * len(expected):
+                problems.append((path, "non-square OG metadata", dimension))
+        if f'<meta name="twitter:image" content="{expected[0]}">' not in h:
+            problems.append((path, "share image reference mismatch"))
         if f'<meta name="thumbnail" content="{expected[1]}">' not in h or f'"primaryImageOfPage":{{"@type":"ImageObject","url":"{expected[1]}"' not in h:
             problems.append((path, "square thumbnail reference mismatch"))
         if indexed and not set(expected).issubset(sitemap_entries.get(url(path), set())):
@@ -5329,6 +5341,14 @@ def verify_thumbnail_assets():
                 bodies += 1
                 if not (root / target).is_file():
                     problems.append((path, "missing displayed thumbnail", target))
+                elif target not in body_checked:
+                    body_checked.add(target)
+                    try:
+                        with Image.open(root / target) as im:
+                            if im.size != (1080, 1080):
+                                problems.append((path, "non-square displayed thumbnail", target, im.size))
+                    except OSError as exc:
+                        problems.append((path, "unreadable displayed thumbnail", target, str(exc)))
         if path in {"services/" + k + ".html" for k in SERVICE_PAIR_REFRESH}:
             if 'class="lead-thumb"' not in h or imgs[1].replace(".jpg",".webp") not in h:
                 problems.append((path, "verified before/after lead not displayed"))
@@ -5342,7 +5362,7 @@ def verify_thumbnail_assets():
                         problems.append((path, "legacy body WebP missing or different", str(aw)))
     if problems:
         raise ValueError(f"Thumbnail audit failed ({len(problems)}): {problems[:15]}")
-    print(f"Thumbnail audit: {len(PAGES)} pages, {len(sitemap_entries)} indexable, {len(checked)} generated OG/square/promo images, {alias_count} previous image aliases, {bodies} displayed thumbnails; 0 structural/asset errors; {len(low_detail)} low-detail top panels")
+    print(f"Thumbnail audit: {len(PAGES)} pages, {len(sitemap_entries)} indexable, {len(checked)} generated 1080x1080 OG/square/promo images, {alias_count} previous image aliases, {bodies} displayed thumbnails; 0 structural/asset errors; {len(low_detail)} low-detail top panels")
     if low_detail:
         print(f"Thumbnail low-detail review: {low_detail[:20]}")
 
