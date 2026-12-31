@@ -2630,3 +2630,8 @@ DETAILS[:0] = [{'slug': 'dobong-changdong-villa-3f-desk-drawer-bed-stair-pickup'
               '장롱만 수거하거나 다른 가구를 함께 수거할 때는 요청 품목을 미리 구분해 주세요.'],
   'photos_first': True,
   'customer_only_meta': True}]
+
+
+# 2026-12-31 별도 현장 기록: 기존 사례 데이터는 그대로 유지한다.
+from field_cases_yeouido import DETAILS as YEOUIDO_OFFICE_DETAILS
+DETAILS[:0] = [d for d in YEOUIDO_OFFICE_DETAILS if d["slug"] not in {x["slug"] for x in DETAILS}]
