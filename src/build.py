@@ -917,13 +917,13 @@ SCENARIO_GROUPS = (
     ("stair", "엘리베이터 없는 빌라·높은 층수", "services/stair-carry.html",
      ("bucheon-villa-5f-no-elevator-whole-house-clear", "mapo-seongsan-villa-2f-stair-desk-bookcase-drawers-pickup")),
     ("narrow", "좁은 계단·복도·승강기", "services/stair-carry.html",
-     ("building-corridor-side-by-side-fridge-disassembly", "mangwon-villa-2nd-3rd-floor-whole-house-clear")),
+     ("building-corridor-side-by-side-fridge-disassembly", "mangwon-villa-2nd-3rd-floor-whole-house-clear", "incheon-namdong-wardrobe-same-day-disassembly-elevator")),
     ("furniture", "대형 가구 현장 분해", "items/wardrobe.html",
-     ("bucheon-villa-5f-no-elevator-whole-house-clear", "yeongdeungpo-dangsan-wardrobe-shelf")),
+     ("goyang-ilsanseo-apartment-large-bed-frame-disassembly-elevator", "incheon-namdong-wardrobe-same-day-disassembly-elevator", "bucheon-villa-5f-no-elevator-whole-house-clear", "yeongdeungpo-dangsan-wardrobe-shelf")),
     ("heavy", "안마의자·냉장고 분해 반출", "items/sofa.html#massage-chair",
      ("eunpyeong-sinsa-massage-chair-disassembly-pickup", "building-corridor-side-by-side-fridge-disassembly")),
     ("same-day", "당일 요청 후 방문수거", "guide/same-day-pickup.html",
-     ("night-event-wreath-same-day-pickup", "yeouido-office-closure-same-day-desk-chair-fridge")),
+     ("incheon-namdong-wardrobe-same-day-disassembly-elevator", "night-event-wreath-same-day-pickup", "yeouido-office-closure-same-day-desk-chair-fridge")),
     ("contactless", "비대면 수거", "guide/contactless-pickup.html",
      ("gangnam-samseong-contactless-moving-waste-2-truckloads",)),
     ("night", "주말·공휴일·새벽·야간 예약", "guide/night-pickup.html",
@@ -1021,6 +1021,36 @@ def gs_case_list(path, slugs):
         rows.append(f'<li>{gs_link(path, "cases/detail/" + slug + ".html", d["title"])}</li>')
     return '<ul class="checklist">' + "".join(rows) + '</ul>' if rows else ""
 
+def gs_scenario_cards(path, slugs):
+    """Existing case titles and square field-photo thumbnails, linked as one accessible card."""
+    cards = []
+    for slug in dict.fromkeys(slugs):
+        d = CDT.DETAIL[slug]
+        target = "cases/detail/" + slug + ".html"
+        key = re.sub(r"[^a-z0-9]+", "-", target.replace(".html", "").lower()).strip("-")
+        photo = revised_image(f"images/thumb/{key}.jpg")
+        cards.append(f'<a class="gs-scenario-card" href="{e(rel(path,target))}">{img(path, photo, d["title"] + " 현장 사진", 1080, 1080)}<span>{e(d["title"])}</span></a>')
+    return '<div class="gs-scenario-grid">' + "".join(cards) + '</div>' if cards else ""
+
+GS_SCENARIO_CSS = """
+#gs-scenarios .prose { max-width: none; gap: 0; }
+#gs-scenarios .more-list { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+#gs-scenarios .more-list > summary { cursor: pointer; padding-block: 12px; min-height: 44px; }
+#gs-scenarios .more-list > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+#gs-scenarios .gs-scenario-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 8px 0 12px; }
+#gs-scenarios a.gs-scenario-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
+#gs-scenarios a.gs-scenario-card:hover { border-color: var(--brand); }
+#gs-scenarios a.gs-scenario-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+#gs-scenarios .gs-scenario-card img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; margin: 0; border-radius: 0; }
+#gs-scenarios .gs-scenario-card span { display: block; padding: 10px 12px 12px; font-size: .92rem; font-weight: 600; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+#gs-scenarios .more-list > p { margin: 8px 0; font-size: .88rem; }
+@media(max-width: 760px) {
+  #gs-scenarios .gs-scenario-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  #gs-scenarios .gs-scenario-card span { padding: 8px 8px 10px; font-size: .86rem; line-height: 1.4; }
+}
+@media(max-width: 300px) { #gs-scenarios .gs-scenario-grid { grid-template-columns: minmax(0,1fr); } }
+"""
+
 def gs_cta():
     return f'<div class="btn-row">{btn_kakao("사진으로 무료 견적", "정보 안내")}{btn_call(loc="정보 안내")}</div>'
 
@@ -1096,7 +1126,7 @@ def gs_enhance_page(path, main, ld):
     elif path == "cases/index.html":
         parts = []
         for key,title,target,slugs in SCENARIO_GROUPS:
-            parts.append(f'<details id="gs-case-{key}" class="more-list"><summary>{e(title)}</summary>{gs_case_list(path,slugs)}<p>{gs_link(path,target,"관련 수거·예약 안내")}</p></details>')
+            parts.append(f'<details id="gs-case-{key}" class="more-list"><summary>{e(title)}</summary>{gs_scenario_cards(path,slugs)}<p>{gs_link(path,target,"관련 수거·예약 안내")}</p></details>')
         main = '<section class="section" id="gs-scenarios"><div class="wrap"><div class="prose"><h2>내 상황과 비슷한 작업 사례 찾기</h2><p>반출 조건과 방문 일정, 정리 범위별로 실제 작업 전후 사진을 확인하세요. 당일·야간은 예약 가능 여부에 따라 안내합니다.</p>' + "".join(parts) + '</div></div></section>' + main
     elif path.startswith("cases/detail/"):
         groups = [(f"cases/index.html#gs-case-{key}", title) for key,title,_,slugs in SCENARIO_GROUPS if slug in slugs]
@@ -1366,6 +1396,7 @@ def page(path, title, desc, main, head_html="", crumbs=None, ld=None, head_title
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="{r("assets/site.css")}">
 {("<style>" + HOME_PICKUP_CSS + HOME_REVIEW_CSS + HOME_BRAND_CSS + "</style>") if path == "index.html" else ""}
+{("<style>" + GS_SCENARIO_CSS + "</style>") if path == "cases/index.html" else ""}
 <script type="application/ld+json">{ld_json}</script>
 {analytics_html()}
 </head>
