@@ -69,3 +69,7 @@ DETAILS = [
         customer_only_meta=True,
     ),
 ]
+
+# 별도 공개 현장 기록 연결 (기존 여의도 사례 유지).
+from field_cases_20270101 import DETAILS as JANUARY_1_DETAILS
+DETAILS[:0] = [d for d in JANUARY_1_DETAILS if d['slug'] not in {x['slug'] for x in DETAILS}]
